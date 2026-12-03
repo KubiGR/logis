@@ -4,10 +4,12 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BcpSource, type TournamentSource } from '../bcp/source';
 import type { Db } from '../db/client';
-import { events, players, teams } from '../db/schema';
+import { events, fetchQueue, players, teams } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { NotFoundError } from '../errors';
+import { FetchQueueWorker } from '../fetch-queue/worker';
 import { findEvent, searchEvents, setEventBlocked } from '../repo/events';
+import { listEventPlayers } from '../repo/participants';
 import { getSyncRun } from '../repo/sync-runs';
 import { ALL_EVENTS, sampleSource, silentLogger, sourceWith } from '../test/helpers';
 import { SyncRunner } from './runner';
@@ -141,6 +143,63 @@ describe('SyncRunner', () => {
     expect(await rowCount(teams)).toBe(4);
     expect(await rowCount(players)).toBe(8);
     expect((await findEvent(db, EVENT))?.lastSyncedAt).toBeInstanceOf(Date);
+  });
+
+  it('event: gets records from scored rounds when the running roster has none', async () => {
+    const source = new BcpSource({
+      get({ path, query }) {
+        if (path === '/v2/events/live') {
+          return Promise.resolve({
+            id: 'live',
+            name: 'Live event',
+            dates: { start: '2026-12-03T07:00:00Z' },
+            status: { started: true, ended: false, numberOfRounds: 8, currentRound: 2 },
+          });
+        }
+        if (path === '/v1/pairings') {
+          return Promise.resolve({
+            data: [
+              {
+                id: `G${String(query?.round)}`,
+                round: query?.round,
+                player1: { id: 'P1' },
+                player2: { id: 'P2' },
+                metaData: query?.round === 1 ? { 'p1-gameResult': 2, 'p2-gameResult': 0 } : {},
+              },
+            ],
+          });
+        }
+        return Promise.resolve({ active: [{ id: 'P1' }, { id: 'P2' }] });
+      },
+    });
+    const runner = new SyncRunner({ db, source, logger: silentLogger, eventRule: ALL_EVENTS });
+    for (let i = 0; i < 2; i++) {
+      expect(await runToCompletion(runner, { kind: 'event', eventId: 'live' })).toMatchObject({
+        status: 'succeeded',
+      });
+    }
+    expect(
+      await db.select({ round: fetchQueue.round }).from(fetchQueue).orderBy(fetchQueue.round),
+    ).toEqual([{ round: 1 }, { round: 2 }]);
+    const worker = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 200 });
+    expect(await worker.tick()).toBe('fetched');
+    expect(await worker.tick()).toBe('fetched');
+    expect(await listEventPlayers(db, 'live')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ bcpId: 'P1', wins: 1, losses: 0, draws: 0 }),
+        expect.objectContaining({ bcpId: 'P2', wins: 0, losses: 1, draws: 0 }),
+      ]),
+    );
+    await runToCompletion(runner, { kind: 'event', eventId: 'live' });
+    expect(
+      await db.select({ round: fetchQueue.round, status: fetchQueue.status }).from(fetchQueue),
+    ).toEqual(
+      expect.arrayContaining([
+        { round: 1, status: 'done' },
+        { round: 2, status: 'done' },
+        { round: 2, status: 'queued' },
+      ]),
+    );
   });
 
   it('event: one BCP no longer has keeps its data and is marked removed, not failed', async () => {

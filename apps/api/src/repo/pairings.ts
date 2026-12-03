@@ -97,7 +97,17 @@ export async function replaceRoundPairings(
   });
 }
 
-/** How much of an event's pairings is stored: distinct rounds, team matchups and games. */
+/** Rounds whose stored individual games all have results. */
+export async function scoredGameRounds(db: Db, eventId: string): Promise<Set<number>> {
+  const rows = await db
+    .select({ round: games.round })
+    .from(games)
+    .where(eq(games.eventId, eventId))
+    .groupBy(games.round)
+    .having(eq(count(games.result), count()));
+  return new Set(rows.map(({ round }) => round));
+}
+
 /** The rounds of an event with any stored team matchups or games. */
 export async function storedPairingRounds(db: Db, eventId: string): Promise<Set<number>> {
   const [matchupRounds, gameRounds] = await Promise.all([

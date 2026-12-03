@@ -54,7 +54,12 @@ export const RawEventDetail = z.object({
   location: z.object({ city: z.string().nullish(), country: z.string().nullish() }).nullish(),
   format: z.object({ teamEvent: z.boolean().nullish() }).nullish(),
   status: z
-    .object({ ended: z.boolean().nullish(), numberOfRounds: z.number().nullish() })
+    .object({
+      started: z.boolean().nullish(),
+      ended: z.boolean().nullish(),
+      currentRound: z.int().nullish(),
+      numberOfRounds: z.number().nullish(),
+    })
     .nullish(),
   playerCounts: z.object({ total: z.number().nullish() }).nullish(),
   teamPlayerCounts: z.object({ total: z.number().nullish() }).nullish(),

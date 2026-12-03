@@ -53,6 +53,17 @@ describe('EventStatusBadges', () => {
     expect(screen.queryByText('Running')).toBeNull();
   });
 
+  it('shows just Synced when every available list has been fetched', () => {
+    renderWithProviders(
+      <EventStatusBadges
+        event={anEvent({
+          listProgress: { listsAvailable: 50, listsFetched: 50, listsQueued: 0 },
+        })}
+      />,
+    );
+    expect(screen.getByText('Synced').closest('[title]')).toBeNull();
+  });
+
   it('shows no phase badge once the event has finished', () => {
     vi.setSystemTime(new Date('2026-04-05T12:00:00.000Z'));
     renderWithProviders(<EventStatusBadges event={anEvent({ ended: false })} />);

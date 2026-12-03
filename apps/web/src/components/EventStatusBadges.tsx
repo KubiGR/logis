@@ -85,9 +85,9 @@ export function EventStatusBadges({
           variant="outline"
           color="gray"
           className={classes.neutralOutline}
-          title={available > 0 ? `${pending} of ${available} available lists pending` : undefined}
+          title={pending > 0 ? `${pending} of ${available} available lists pending` : undefined}
         >
-          Synced{available > 0 && ` · ${percent} lists pending`}
+          Synced{pending > 0 && ` · ${percent} lists pending`}
         </Badge>
       )}
     </Group>

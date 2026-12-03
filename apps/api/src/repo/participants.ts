@@ -3,6 +3,7 @@ import {
   opponentStrengths,
   type EventCounts,
   type EventPlayer,
+  type EventRecord,
   type Player,
   type Team,
 } from '@bcp/shared';
@@ -128,6 +129,8 @@ export function teamRecordOf(row: {
   return wins === null || losses === null || draws === null ? null : { wins, losses, draws };
 }
 
+const gamesPlayed = ({ wins, losses, draws }: EventRecord) => wins + losses + draws;
+
 /** An event's players, best placing first (unplaced last, by name), with team and list state. */
 export async function listEventPlayers(db: Db, eventId: string): Promise<EventPlayer[]> {
   const rules = await armyRules(db);
@@ -153,19 +156,43 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       .orderBy(sql`${players.placing} asc nulls last`, players.name),
     latestQueueRowsByPlayer(db, eventId),
     db
-      .select({ a: games.playerAId, b: games.playerBId })
+      .select({ a: games.playerAId, b: games.playerBId, result: games.result })
       .from(games)
       .where(eq(games.eventId, eventId)),
   ]);
+  const pairingRecords = new Map<string, EventRecord>();
+  const countResult = (playerId: string, outcome: keyof EventRecord) => {
+    const record = pairingRecords.get(playerId) ?? { wins: 0, losses: 0, draws: 0 };
+    record[outcome] += 1;
+    pairingRecords.set(playerId, record);
+  };
+  for (const { a, b, result } of paired) {
+    if (result === null || a === b) continue;
+    countResult(a, result === 'draw' ? 'draws' : result === 'a_win' ? 'wins' : 'losses');
+    if (b !== null) {
+      countResult(b, result === 'draw' ? 'draws' : result === 'b_win' ? 'wins' : 'losses');
+    }
+  }
+  // Keep the roster on ties. The pairings cache can cover fewer rounds than the roster.
+  const records = new Map(
+    rows.map(({ player }) => {
+      const pairedRecord = pairingRecords.get(player.id);
+      return [
+        player.id,
+        pairedRecord && gamesPlayed(pairedRecord) > gamesPlayed(player) ? pairedRecord : player,
+      ] as const;
+    }),
+  );
   // Opponents' strength from this event alone: their records here and their wh40k-elo.
   const strengths = opponentStrengths(
     paired,
-    new Map(rows.map(({ player }) => [player.id, player])),
+    records,
     new Map(rows.flatMap((row) => (row.elo === null ? [] : [[row.player.id, row.elo] as const]))),
   );
   return rows.map((row) => {
     const strength = strengths.get(row.player.id);
     const { player, teamName, teamPlacing, storedListId } = row;
+    const { wins, losses, draws } = records.get(player.id) ?? player;
     return {
       bcpId: player.id,
       name: player.name,
@@ -177,9 +204,9 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       ...rules.army(player.faction, row.parsedArmy, row.detachments ?? []),
       parentFaction: player.parentFaction,
       placing: player.placing,
-      wins: player.wins,
-      losses: player.losses,
-      draws: player.draws,
+      wins,
+      losses,
+      draws,
       dropped: player.dropped,
       disposition: player.disposition ?? knownDisposition(row.parsedDisposition),
       detachments: row.detachments ?? [],

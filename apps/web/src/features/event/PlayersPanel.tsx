@@ -26,6 +26,7 @@ import { Card, CardGroup, SidebarLayout, scoreboardClasses } from '../../compone
 import { renderFactionOption, renderFactionPill } from '../../components/FactionIcon';
 import { listPath, openHere } from '../../lib/open-link';
 import { sortRows, type SortValue } from '../../lib/table-sort';
+import { useRefreshWhenPairingsSettle } from '../analysis/useRefreshWhenPairingsSettle';
 import { PlayerName } from '../rankings/PlayerName';
 import { RankBadge } from '../rankings/RankBadge';
 import { topRanksQuery } from '../rankings/rankings-queries';
@@ -158,6 +159,7 @@ export function PlayersPanel({
   onPlayerSearchChange,
 }: PlayersPanelProps) {
   const players = useQuery(playersQuery(event.bcpId));
+  useRefreshWhenPairingsSettle(event.bcpId, event.pairings.queued);
   const typeToSearch = useTypeToSearch();
   const [localSearch, setLocalSearch] = useState<PlayerSearch>({});
   const search = playerSearch ?? localSearch;

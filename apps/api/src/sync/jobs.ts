@@ -12,6 +12,8 @@ import {
   upsertEventSummaries,
   type EventRow,
 } from '../repo/events';
+import { enqueueEventPairings, USER_WAITING_PRIORITY } from '../repo/fetch-queue';
+import { scoredGameRounds } from '../repo/pairings';
 import { replaceEventPlayers, replaceEventTeams } from '../repo/participants';
 
 export interface Progress {
@@ -81,6 +83,7 @@ async function withCataloguePlayerCount(
 export async function syncEvent(
   deps: Pick<JobContext, 'db' | 'source'>,
   eventId: string,
+  { queueLivePairings = false }: { queueLivePairings?: boolean } = {},
 ): Promise<EventRow> {
   if (await isEventBlocked(deps.db, eventId)) throw new EventBlockedError(eventId);
   let event;
@@ -104,6 +107,14 @@ export async function syncEvent(
     await replaceEventTeams(deps.db, eventId, await deps.source.getTeams(eventId));
   }
   await replaceEventPlayers(deps.db, eventId, roster ?? (await deps.source.getPlayers(eventId)));
+  const currentRound = Math.min(event.currentRound ?? 0, event.roundCount);
+  if (queueLivePairings && !event.ended && currentRound > 0) {
+    const scored = await scoredGameRounds(deps.db, eventId);
+    const rounds = Array.from({ length: currentRound }, (_, i) => i + 1).filter(
+      (round) => round === currentRound || !scored.has(round),
+    );
+    await enqueueEventPairings(deps.db, eventId, { rounds, priority: USER_WAITING_PRIORITY });
+  }
   await markEventSynced(deps.db, eventId);
 
   const row = await findEvent(deps.db, eventId);
@@ -123,6 +134,6 @@ export async function ensureEventSynced(
 
 async function syncEventJob(ctx: JobContext, { eventId }: RequestOf<'event'>): Promise<void> {
   await ctx.progress.setTotal(1);
-  await syncEvent(ctx, eventId);
+  await syncEvent(ctx, eventId, { queueLivePairings: true });
   await ctx.progress.succeeded();
 }

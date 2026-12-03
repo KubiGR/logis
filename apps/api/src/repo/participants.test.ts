@@ -90,6 +90,42 @@ describe('replaceEventTeams', () => {
 });
 
 describe('listEventPlayers', () => {
+  it('uses scored pairings when the roster has fewer results, and ignores unscored pairings', async () => {
+    await db
+      .update(players)
+      .set({ wins: 0, losses: 0, draws: 0 })
+      .where(eq(players.eventId, EVENT));
+    await db.update(players).set({ wins: 3 }).where(eq(players.id, 'PL-CARA'));
+    await db.insert(games).values([
+      {
+        id: 'G1',
+        eventId: EVENT,
+        round: 1,
+        playerAId: 'PL-ADA',
+        playerBId: 'PL-BEN',
+        result: 'a_win',
+        raw: {},
+      },
+      {
+        id: 'G2',
+        eventId: EVENT,
+        round: 2,
+        playerAId: 'PL-CARA',
+        playerBId: 'PL-ADA',
+        result: 'draw',
+        raw: {},
+      },
+      { id: 'G3', eventId: EVENT, round: 3, playerAId: 'PL-BEN', playerBId: 'PL-HAL', raw: {} },
+    ]);
+
+    const all = await listEventPlayers(db, EVENT);
+    const player = (id: string) => all.find((p) => p.bcpId === id);
+    expect(player('PL-ADA')).toMatchObject({ wins: 1, losses: 0, draws: 1 });
+    expect(player('PL-BEN')).toMatchObject({ wins: 0, losses: 1, draws: 0 });
+    expect(player('PL-CARA')).toMatchObject({ wins: 3, losses: 0, draws: 0 });
+    expect(player('PL-HAL')).toMatchObject({ wins: 0, losses: 0, draws: 0 });
+  });
+
   it('rates each player’s opponents at this event: their records here and their wh40k-elo', async () => {
     await db.update(players).set({ wins: 2, losses: 0, draws: 0 }).where(eq(players.id, 'PL-BEN'));
     await db.update(players).set({ wins: 0, losses: 2, draws: 0 }).where(eq(players.id, 'PL-CARA'));

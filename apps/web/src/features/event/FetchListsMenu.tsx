@@ -25,6 +25,14 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 export function FetchListsMenu({ event, players, selectedTeamIds = [] }: FetchListsMenuProps) {
   const queue = useQueueLists(event);
   const allMissing = missingListCount(players, null);
+  const hiddenListsNote = event.hideLists ? (
+    <Text size="xs" c="yellow" ta="right">
+      BCP marks this event's lists as hidden, so some may be unavailable.
+    </Text>
+  ) : null;
+  if (allMissing === 0 || event.blockedAt !== null || event.removedFromBcpAt !== null) {
+    return hiddenListsNote;
+  }
   const selectedMissing = missingListCountFor(players, new Set(selectedTeamIds));
   const teams = selectedTeamIds.length;
   const teamCount = new Set(players.flatMap((p) => (p.teamId === null ? [] : [p.teamId]))).size;
@@ -49,13 +57,12 @@ export function FetchListsMenu({ event, players, selectedTeamIds = [] }: FetchLi
     <Stack gap={4} align="flex-end" maw={360}>
       <Menu position="bottom-end">
         <Menu.Target>
-          <Button size="sm" loading={queue.isPending} disabled={event.counts.listsAvailable === 0}>
+          <Button size="sm" loading={queue.isPending}>
             Fetch lists
           </Button>
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Item
-            disabled={allMissing === 0}
             onClick={() => {
               queue.mutate({});
             }}
@@ -110,11 +117,7 @@ export function FetchListsMenu({ event, players, selectedTeamIds = [] }: FetchLi
           )}
         </Menu.Dropdown>
       </Menu>
-      {event.hideLists && (
-        <Text size="xs" c="yellow" ta="right">
-          BCP marks this event's lists as hidden, so some may be unavailable.
-        </Text>
-      )}
+      {hiddenListsNote}
     </Stack>
   );
 }

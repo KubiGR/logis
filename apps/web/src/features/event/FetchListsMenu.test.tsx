@@ -11,6 +11,20 @@ const players = [
 ];
 
 describe('FetchListsMenu', () => {
+  it('hides Fetch lists when there are no lists left to queue', () => {
+    renderWithProviders(
+      <FetchListsMenu
+        event={anEventDetail()}
+        players={[
+          aPlayer({ bcpId: 'A', listStatus: 'fetched' }),
+          aPlayer({ bcpId: 'B', listStatus: 'queued' }),
+          aPlayer({ bcpId: 'C', listStatus: 'none' }),
+        ]}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Fetch lists' })).toBeNull();
+  });
+
   it('offers every missing list and each possible result filter, with counts', () => {
     renderWithProviders(
       <FetchListsMenu

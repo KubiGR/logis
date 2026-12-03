@@ -36,7 +36,10 @@ const GAME_PAGE_SIZE = 500;
 export type Fetched<T> = T & { raw: unknown };
 
 /** A missing BCP count maps to zero in the summary until the roster can supply it. */
-export type FetchedEvent = Fetched<EventSummary> & { playerCountMissing?: boolean };
+export type FetchedEvent = Fetched<EventSummary> & {
+  playerCountMissing?: boolean;
+  currentRound?: number;
+};
 
 export interface Page<T> {
   items: T[];
@@ -125,9 +128,11 @@ export class BcpSource implements TournamentSource {
     const raw = await this.#transport.get({ path });
     const parsed = parseBcp(RawEventDetail, raw, path);
     const playerCount = parsed.playerCounts?.total;
+    const currentRound = parsed.status?.currentRound ?? 0;
     return {
       ...mapEventDetail(parsed),
       playerCountMissing: playerCount === undefined || playerCount === null,
+      ...(parsed.status?.started && currentRound > 0 && { currentRound }),
       raw,
     };
   }
