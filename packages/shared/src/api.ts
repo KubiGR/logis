@@ -671,11 +671,12 @@ export const PlayerRankingSchema = z.object({
 });
 export type PlayerRanking = z.infer<typeof PlayerRankingSchema>;
 
-/** GET /api/detachments/known: each faction's known detachment count (read from 39k.pro). */
+/** GET /api/detachments/known: each faction's effective detachment count and fallback coverage. */
 export const DetachmentsStatusSchema = z.object({
   factions: z.array(z.object({ faction: z.string(), detachments: z.number().int() })),
   /** BCP's factions with no known detachments: BCP's names count there. */
   uncovered: z.array(z.string()),
+  fallbackFactions: z.array(z.string()).optional(),
 });
 export type DetachmentsStatus = z.infer<typeof DetachmentsStatusSchema>;
 

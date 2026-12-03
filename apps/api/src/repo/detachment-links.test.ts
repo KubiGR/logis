@@ -84,7 +84,9 @@ describe('detachments outside an army’s BSData list', () => {
   it('lists them with the factions BSData has them for, until kept', async () => {
     await storeList(db, 'PL-EVE', gwList('World Eaters', 'Blood Legion'));
     const names = await detachmentNames(db);
-    expect(names.bsdataFactions).toEqual(['Chaos Daemons', 'World Eaters']);
+    expect(names.bsdataFactions).toEqual(
+      expect.arrayContaining(['Chaos Daemons', 'Orks', 'World Eaters']),
+    );
     expect(names.wrong).toEqual([
       {
         faction: 'World Eaters',
@@ -170,10 +172,12 @@ describe('detachments outside an army’s BSData list', () => {
     expect((await detachmentNames(db)).wrong).toEqual([]);
   });
 
-  it('never flags without an army, or for an army BSData doesn’t cover', async () => {
+  it('uses fallback rules for missing factions and leaves unknown armies alone', async () => {
     const wrong = await wrongPairCheck(db);
     expect(wrong(null, 'Anything')).toBe(false);
-    expect(wrong('Necrons', 'Anything')).toBe(false);
+    expect(wrong('Unknown army', 'Anything')).toBe(false);
+    expect(wrong('Necrons', 'Anything')).toBe(true);
+    expect(wrong('Necrons', 'Awakened Dynasty')).toBe(false);
     expect(wrong('World Eaters', 'Blood Legion')).toBe(true);
     expect(wrong('World Eaters', 'berzerker warband')).toBe(false);
   });
@@ -181,10 +185,15 @@ describe('detachments outside an army’s BSData list', () => {
 
 describe('detachment names', () => {
   it('lists the names BCP doesn’t use, most used first, with their factions', async () => {
-    await storeList(db, 'PL-EVE', gwList('Chaos Daemons', 'Wreckas'));
+    await db
+      .insert(factionDetachments)
+      .values({ faction: 'Chaos Daemons', name: 'Daemonic Incursion' });
+    await storeList(db, 'PL-EVE', gwList('Chaos Daemons', 'Furnace Raiders'));
     const names = await detachmentNames(db);
-    expect(names.unsure).toEqual([{ name: 'Wreckas', lists: 1, factions: ['Chaos Daemons'] }]);
-    expect(names.targets).toEqual([
+    expect(names.unsure).toEqual([
+      { name: 'Furnace Raiders', lists: 1, factions: ['Chaos Daemons'] },
+    ]);
+    expect(names.targets.filter((t) => t.factions.includes('Chaos Daemons') && !t.bsdata)).toEqual([
       { name: 'Blood Legion', factions: ['Chaos Daemons'], bsdata: false },
       { name: 'Shadow Legion', factions: ['Chaos Daemons'], bsdata: false },
     ]);
@@ -196,10 +205,10 @@ describe('detachment names', () => {
       .update(players)
       .set({ faction: 'Forces of the Hive Mind' })
       .where(eq(players.id, 'PL-EVE'));
-    await storeList(db, 'PL-EVE', gwList('Genestealer Cults', 'Xenocult Masses'));
+    await storeList(db, 'PL-EVE', gwList('Genestealer Cults', 'Brood Ambushers'));
     const names = await detachmentNames(db);
     // As BCP names the army.
-    expect(names.unsure.find((u) => u.name === 'Xenocult Masses')?.factions).toEqual([
+    expect(names.unsure.find((u) => u.name === 'Brood Ambushers')?.factions).toEqual([
       'Genestealer Cult',
     ]);
   });

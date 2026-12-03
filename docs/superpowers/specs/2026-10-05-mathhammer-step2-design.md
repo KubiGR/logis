@@ -20,6 +20,11 @@
 - Saving setups; sharing links.
 - Changing the engine's rules (step 1's engine is used as is).
 
+For faction and detachment matching, Logis uses the stored 39k.pro names for each faction.
+A faction without stored detachments uses the pinned
+[40kdc-data name catalog](../../../apps/api/src/rules/40kdc-detachments.md).
+Mathhammer’s unit and weapon data comes from its 39k.pro snapshot.
+
 ## 2. Choosing units (page)
 
 Each side, Attacker and Defender, has a **source** at its top:

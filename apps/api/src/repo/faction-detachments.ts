@@ -1,10 +1,11 @@
 import { BCP_FACTIONS, type DetachmentsStatus } from '@bcp/shared';
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { factionDetachments } from '../db/schema';
+import fallback from '../rules/40kdc-detachments.json' with { type: 'json' };
 
-/** Faction → its known detachments (A→Z); a faction missing here isn't covered. */
-export async function detachmentsByFaction(db: Db): Promise<Map<string, string[]>> {
+/** Read the effective catalog without persisting or overwriting anything with fallback data. */
+async function detachmentCatalog(db: Db) {
   const rows = await db
     .select()
     .from(factionDetachments)
@@ -12,7 +13,18 @@ export async function detachmentsByFaction(db: Db): Promise<Map<string, string[]
   const byFaction = new Map<string, string[]>();
   for (const row of rows)
     byFaction.set(row.faction, [...(byFaction.get(row.faction) ?? []), row.name]);
-  return byFaction;
+  const fallbackFactions: string[] = [];
+  for (const [faction, names] of Object.entries(fallback)) {
+    if (byFaction.has(faction)) continue;
+    fallbackFactions.push(faction);
+    byFaction.set(faction, [...names]);
+  }
+  return { byFaction, fallbackFactions };
+}
+
+/** Faction → known detachments, preferring the stored 39k.pro catalog for that faction. */
+export async function detachmentsByFaction(db: Db): Promise<Map<string, string[]>> {
+  return (await detachmentCatalog(db)).byFaction;
 }
 
 /**
@@ -32,14 +44,12 @@ export async function replaceFactionDetachments(
 
 /** Each covered faction's detachment count (A→Z), and BCP's factions with none known. */
 export async function detachmentsStatus(db: Db): Promise<DetachmentsStatus> {
-  const counts = await db
-    .select({ faction: factionDetachments.faction, detachments: sql<number>`count(*)::int` })
-    .from(factionDetachments)
-    .groupBy(factionDetachments.faction)
-    .orderBy(asc(factionDetachments.faction));
-  const covered = new Set(counts.map((row) => row.faction));
+  const { byFaction, fallbackFactions } = await detachmentCatalog(db);
   return {
-    factions: counts,
-    uncovered: BCP_FACTIONS.filter((faction) => !covered.has(faction)),
+    factions: [...byFaction]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([faction, names]) => ({ faction, detachments: names.length })),
+    uncovered: BCP_FACTIONS.filter((faction) => !byFaction.has(faction)),
+    fallbackFactions,
   };
 }

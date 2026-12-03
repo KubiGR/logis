@@ -61,14 +61,19 @@ describe('syncRules', () => {
       { faction: 'Necrons', name: 'Awakened Dynasty' },
     ]);
     await syncRules(db, fakeSite().client, NOW);
-    expect(await detachmentsByFaction(db)).toEqual(
-      new Map([
-        ['Blood Angels', ['Gladius Task Force', 'Liberator Assault Group']],
-        ['Necrons', ['Awakened Dynasty']],
-        ['Orks', ['War Horde']],
-        ['Space Marines (Astartes)', ['Gladius Task Force']],
-      ]),
-    );
+    const catalog = await detachmentsByFaction(db);
+    expect(
+      [...catalog].filter(([faction]) =>
+        ['Blood Angels', 'Necrons', 'Orks', 'Space Marines (Astartes)'].includes(faction),
+      ),
+    ).toEqual([
+      ['Blood Angels', ['Gladius Task Force', 'Liberator Assault Group']],
+      ['Necrons', ['Awakened Dynasty']],
+      ['Orks', ['War Horde']],
+      ['Space Marines (Astartes)', ['Gladius Task Force']],
+    ]);
+    expect(catalog.get('Black Templars')).toContain('Vow-sworn Crusaders');
+    expect(catalog.get('Black Templars')).not.toContain('Gladius Task Force');
   });
 
   it('skips a script it has already read', async () => {

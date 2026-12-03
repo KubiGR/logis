@@ -1,4 +1,4 @@
-import type { MathhammerUnits, RulesStatus } from '@bcp/shared';
+import { DetachmentsStatusSchema, type MathhammerUnits, type RulesStatus } from '@bcp/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import type { Db } from '../db/client';
@@ -54,6 +54,29 @@ describe('rules routes', () => {
     expect(response.status).toBe(200);
     const status = (await response.json()) as RulesStatus;
     expect(status.counts).toEqual({ factions: 3, datasheets: 5, weapons: 6 });
+  });
+
+  it('uses the pinned fallback for missing factions without supplying Mathhammer rules', async () => {
+    const app = appWith(client);
+    const known = async () =>
+      DetachmentsStatusSchema.parse(await (await app.request('/api/detachments/known')).json());
+
+    expect(await known()).toMatchObject({
+      factions: expect.arrayContaining([
+        { faction: 'Black Templars', detachments: 18 },
+        expect.objectContaining({ faction: 'Orks' }),
+      ]),
+      fallbackFactions: expect.arrayContaining(['Black Templars', 'Orks']),
+      uncovered: [],
+    });
+    expect((await app.request('/api/mathhammer/factions')).status).toBe(404);
+
+    expect((await app.request('/api/rules/refresh', { method: 'POST' })).status).toBe(200);
+    const primary = await known();
+    expect(primary.factions).toContainEqual({ faction: 'Orks', detachments: 1 });
+    expect(primary.fallbackFactions).toContain('Black Templars');
+    expect(primary.fallbackFactions).not.toContain('Orks');
+    expect((await app.request('/api/mathhammer/factions')).status).toBe(200);
   });
 
   it('says when 39k.pro reading isn’t set up', async () => {

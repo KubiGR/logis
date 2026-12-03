@@ -157,9 +157,9 @@ describe('matchups routes', () => {
   });
 
   it('takes detachments separated by |', async () => {
-    await storeList(db, 'PB-R1', gwList('Adepta Sororitas', 'Martyrs, Saints and Relics'));
+    await storeList(db, 'PB-R1', gwList('Adepta Sororitas', 'Hallowed Martyrs'));
     const row = await get<MatchupsResponse>(
-      `/api/events/EVTBRACKET01/matchups?detachments=${encodeURIComponent('Martyrs|Other')}&side=row`,
+      `/api/events/EVTBRACKET01/matchups?detachments=${encodeURIComponent('Hallowed Martyrs|Other')}&side=row`,
     );
     expect(row.body.matrix.games).toBeGreaterThan(0);
   });
