@@ -139,11 +139,8 @@ export interface ArmyRules {
   offered: (army: string | null, name: string) => boolean;
 }
 
-export async function armyRules(db: Db): Promise<ArmyRules> {
-  const [{ bsdata, wrong }, foreign] = await Promise.all([
-    bsdataRules(db),
-    foreignDetachmentCheck(db),
-  ]);
+async function bsdataArmyRules(db: Db) {
+  const { bsdata, wrong } = await bsdataRules(db);
   const owners = new Map<string, Set<string>>();
   for (const [faction, names] of bsdata) {
     for (const name of names) {
@@ -161,16 +158,31 @@ export async function armyRules(db: Db): Promise<ArmyRules> {
       .reduce((all, next) => new Set([...all].filter((army) => next.has(army))));
     return shared.size === 1 ? ([...shared][0] ?? null) : null;
   };
+  const army: ArmyRules['army'] = (bcpFaction, parsedArmy, names) =>
+    countedFaction(bcpFaction, parsedArmy, soleOwner(bcpFaction, names));
+  const offered: ArmyRules['offered'] = (army, name) => {
+    const factions = owners.get(looseDetachmentKey(name));
+    if (factions === undefined) return false;
+    return army === null || !bsdata.has(army) || factions.has(army);
+  };
+  return { army, offered, wrong };
+}
+
+export async function loadFactionResolver(db: Db): Promise<ArmyRules['army']> {
+  const { army } = await bsdataArmyRules(db);
+  return army;
+}
+
+export async function armyRules(db: Db): Promise<ArmyRules> {
+  const [{ army, offered, wrong }, foreign] = await Promise.all([
+    bsdataArmyRules(db),
+    foreignDetachmentCheck(db),
+  ]);
   return {
-    army: (bcpFaction, parsedArmy, names) =>
-      countedFaction(bcpFaction, parsedArmy, soleOwner(bcpFaction, names)),
-    detachments: (army, names) =>
-      names.some((name) => foreign(name) || wrong(army, name)) ? [] : names,
-    offered: (army, name) => {
-      const factions = owners.get(looseDetachmentKey(name));
-      if (factions === undefined) return false;
-      return army === null || !bsdata.has(army) || factions.has(army);
-    },
+    army,
+    offered,
+    detachments: (faction, names) =>
+      names.some((name) => foreign(name) || wrong(faction, name)) ? [] : names,
   };
 }
 

@@ -17,7 +17,7 @@ import {
 } from '@bcp/shared';
 import { and, eq, gt, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { armyRules } from './detachment-links';
+import { loadFactionResolver, type ArmyRules } from './detachment-links';
 import { fieldElos } from './field-elo';
 import { armyLists, events, players, teams } from '../db/schema';
 import { storedCurrentList } from './lists';
@@ -97,8 +97,9 @@ export async function loadRankings(
   db: Db,
   rule: EventSizeRule,
   today: Date,
+  resolveFaction?: ArmyRules['army'],
 ): Promise<RankedPlayer[]> {
-  const rules = await armyRules(db);
+  const factionOf = resolveFaction ?? (await loadFactionResolver(db));
   const counted = await countedEvents(db, rule, today);
   if (counted.length === 0) return [];
   const ids = counted.map((event) => event.id);
@@ -132,7 +133,7 @@ export async function loadRankings(
         field: n,
         players: event.playerCount,
         fieldElo: strength.get(event.id) ?? null,
-        faction: rules.army(row.faction, row.parsedArmy, row.detachments ?? []).faction,
+        faction: factionOf(row.faction, row.parsedArmy, row.detachments ?? []).faction,
       },
     ];
   });
@@ -253,8 +254,9 @@ export async function playerRanking(
   ranked: RankedPlayer[],
   userId: string,
   sources: EloSources = NO_ELO,
+  resolveFaction?: ArmyRules['army'],
 ): Promise<PlayerRanking | null> {
-  const rules = await armyRules(db);
+  const factionOf = resolveFaction ?? (await loadFactionResolver(db));
   const rows = await db
     .select({
       ...resultColumns,
@@ -294,7 +296,7 @@ export async function playerRanking(
         eventStart: isoDay(row.startDate),
         isTeamEvent: row.isTeamEvent,
         teamName: row.isTeamEvent ? row.teamName : null,
-        faction: rules.army(row.faction, row.parsedArmy, row.detachments ?? []).faction,
+        faction: factionOf(row.faction, row.parsedArmy, row.detachments ?? []).faction,
         detachments: row.detachments ?? [],
         placing,
         field: placing === null ? null : n,

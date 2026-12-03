@@ -1,9 +1,10 @@
 import type { PlayerRanking, RankingsResponse, TopRanks } from '@bcp/shared';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import type { Db } from '../db/client';
 import { wh40kElo } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
+import * as factionDetachments from '../repo/faction-detachments';
 import { syncEvent } from '../sync/jobs';
 import { SyncRunner } from '../sync/runner';
 import { ALL_EVENTS, sampleSource, silentLogger, testFetchQueue } from '../test/helpers';
@@ -57,6 +58,21 @@ describe('GET /api/rankings', () => {
     const ada = (await (await app.request('/api/rankings/US-ADA')).json()) as PlayerRanking;
     expect(ada.history).toHaveLength(1);
     expect((await app.request('/api/rankings/US-NOBODY')).status).toBe(404);
+  });
+
+  it('shares one faction lookup when opening a profile without scanning detachment names', async () => {
+    const distinct = vi.spyOn(db, 'selectDistinct');
+    const factions = vi.spyOn(factionDetachments, 'detachmentsByFaction');
+    try {
+      const response = await app.request('/api/rankings/US-ADA');
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ userId: 'US-ADA', ranked: 8 });
+      expect(distinct).not.toHaveBeenCalled();
+      expect(factions).toHaveBeenCalledTimes(1);
+    } finally {
+      distinct.mockRestore();
+      factions.mockRestore();
+    }
   });
 
   it('gives the wh40k-elo rating of every stored player who has one, for their badges', async () => {
