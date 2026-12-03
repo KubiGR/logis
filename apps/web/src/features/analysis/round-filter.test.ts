@@ -78,4 +78,41 @@ describe('filterRound', () => {
       games: [],
     });
   });
+
+  it('matches a name prefix without picking up fragments inside names, armies, or detachments', () => {
+    const ron = game(ref('Ron Harper', 'Orks'), ref('Opponent', 'Drukhari'));
+    const unrelated = game(
+      ref('Jeremy Cronin', 'Necrons'),
+      ref('Other Opponent', 'Black Templars', ['Ironstorm Spearhead']),
+    );
+    const pairings = { ...round, matchups: [], games: [unrelated, ron] };
+
+    expect(filterRound(pairings, 'RON').games).toEqual([ron]);
+    expect(filterRound(pairings, 'ironstorm').games).toEqual([unrelated]);
+    expect(filterRound(pairings, 'jer cr').games).toEqual([unrelated]);
+  });
+
+  it('ranks exact names, exact name words, and name prefixes above army and list matches', () => {
+    const listMatch = game(ref('Other', 'Orks', ['Ron Guard']), ref('One', 'Drukhari'));
+    const prefix = game(ref('Ronald', 'Orks'), ref('Two', 'Drukhari'));
+    const word = game(ref('Ron Harper', 'Orks'), ref('Three', 'Drukhari'));
+    const exact = game(ref('Ron', 'Orks'), ref('Four', 'Drukhari'));
+    const pairings = {
+      ...round,
+      matchups: [
+        matchup('list', 'Side A', 'Side B', [listMatch]),
+        matchup('names', 'Side C', 'Side D', [prefix, exact]),
+      ],
+      games: [listMatch, prefix, word, exact],
+    };
+
+    expect(ids(filterRound(pairings, 'ron'))).toEqual({
+      matchups: [
+        ['names', [exact.id, prefix.id]],
+        ['list', [listMatch.id]],
+      ],
+      games: [exact.id, word.id, prefix.id, listMatch.id],
+    });
+    expect(filterRound(pairings, 'ron orks').games).toEqual([word, exact, prefix, listMatch]);
+  });
 });
