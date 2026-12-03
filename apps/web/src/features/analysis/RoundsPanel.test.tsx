@@ -62,7 +62,7 @@ const rounds: RoundsResponse = {
 };
 
 describe('RoundsPanel', () => {
-  it('lists a round’s matchups; expanding one shows its games with "–" for missing VP', async () => {
+  it('lists a round’s matchups; expanding one shows its games without a missing VP line', async () => {
     stubFetchRoutes({ 'GET /api/events/EVT1/rounds': rounds });
     renderWithRouter(
       <RoundsPanel
@@ -88,7 +88,8 @@ describe('RoundsPanel', () => {
     expect(screen.getByText('Bye')).toBeInTheDocument();
     fireEvent.click(matchup);
     expect(await screen.findByText('Rhea Stone')).toBeInTheDocument();
-    expect(screen.getByText('VP –')).toBeInTheDocument(); // VP A and B unknown
+    expect(screen.getByText('Game points')).toBeInTheDocument();
+    expect(screen.queryByText(/^(VP|Victory points)/)).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Round 2 · Bracket' })).toBeInTheDocument();
     // Mantine's Accordion.Panel stays `display: none` until its collapse transition ends, which
     // jsdom never fires, so the link is present but not yet part of the accessibility tree —
