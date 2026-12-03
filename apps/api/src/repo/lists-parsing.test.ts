@@ -66,20 +66,20 @@ describe('parsed lists', () => {
   });
 
   it('splits joined detachments only once each part has been seen alone', async () => {
-    await storeList(db, 'PL-ADA', gwList('Orks', 'Kult of Speed and Wreckas'));
-    expect((await rowOf('PL-ADA')).detachments).toEqual(['Kult of Speed and Wreckas']);
+    await storeList(db, 'PL-ADA', gwList('Orks', 'Rivet Krew and Bolt Brigade'));
+    expect((await rowOf('PL-ADA')).detachments).toEqual(['Rivet Krew and Bolt Brigade']);
 
-    await storeList(db, 'PL-BEN', gwList('Orks', 'Kult of Speed'));
-    await storeList(db, 'PL-CARA', gwList('Orks', 'Wreckas'));
+    await storeList(db, 'PL-BEN', gwList('Orks', 'Rivet Krew'));
+    await storeList(db, 'PL-CARA', gwList('Orks', 'Bolt Brigade'));
     const known = await knownDetachments(db);
-    expect(known.has('Kult of Speed') && known.has('Wreckas')).toBe(true);
-    expect(known.has('Kult of Speed and Wreckas')).toBe(false);
+    expect(known.has('Rivet Krew') && known.has('Bolt Brigade')).toBe(true);
+    expect(known.has('Rivet Krew and Bolt Brigade')).toBe(false);
     await reparseLists(db, silentLogger);
-    expect((await rowOf('PL-ADA')).detachments).toEqual(['Kult of Speed', 'Wreckas']);
+    expect((await rowOf('PL-ADA')).detachments).toEqual(['Rivet Krew', 'Bolt Brigade']);
 
     // Saved after both are known: split straight away.
-    await storeList(db, 'PL-DAN', gwList('Orks', 'Wreckas and Kult of Speed'));
-    expect((await rowOf('PL-DAN')).detachments).toEqual(['Wreckas', 'Kult of Speed']);
+    await storeList(db, 'PL-DAN', gwList('Orks', 'Bolt Brigade and Rivet Krew'));
+    expect((await rowOf('PL-DAN')).detachments).toEqual(['Bolt Brigade', 'Rivet Krew']);
   });
 
   it('keeps a joined name when no part is known', async () => {

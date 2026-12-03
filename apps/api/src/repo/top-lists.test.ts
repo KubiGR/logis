@@ -336,10 +336,12 @@ describe('searchTopLists', () => {
     expect(await offered('Da Big Hunt')).toEqual([]);
   });
 
-  it('offers nothing while BSData hasn’t been read', async () => {
+  it('offers a known detachment from the fallback before 39k.pro has been read', async () => {
     await record('PL-ADA', 3, 0, 0);
     await storeList(db, 'PL-ADA', gwList('Orks', 'War Horde'));
-    expect((await searchTopLists(db, query({}), ALL_EVENTS, TODAY)).detachmentOptions).toEqual([]);
+    expect((await searchTopLists(db, query({}), ALL_EVENTS, TODAY)).detachmentOptions).toEqual([
+      'War Horde',
+    ]);
   });
 
   it('counts a detachment that isn’t English as unknown, as Meta does, and still shows it', async () => {

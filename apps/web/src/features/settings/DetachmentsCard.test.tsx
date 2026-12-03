@@ -25,6 +25,12 @@ describe('DetachmentsCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('identifies factions using 40kdc-data', async () => {
+    stubFetchRoutes({ 'GET /api/detachments/known': status({ fallbackFactions: ['Orks'] }) });
+    renderWithProviders(<DetachmentsCard />);
+    expect(await screen.findByText('40kdc-data fallback: Orks')).toBeInTheDocument();
+  });
+
   it('says when none have been read yet', async () => {
     stubFetchRoutes({ 'GET /api/detachments/known': status({ factions: [] }) });
     renderWithProviders(<DetachmentsCard />);

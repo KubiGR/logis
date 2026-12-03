@@ -45,15 +45,16 @@ describe('lists and BSData', () => {
     expect(await detachmentsOf('PL-ADA')).toEqual(['Kult of Speed']);
   });
 
-  it('matches against every faction’s detachments for an army BSData doesn’t cover', async () => {
+  it('matches against every faction’s detachments when the army is unknown', async () => {
     await bsdata('Necrons', 'Awakened Dynasty');
-    await storeList(db, 'PL-ADA', gwList('Tyranids', 'awakened dynasty'));
+    await db.update(players).set({ faction: null }).where(eq(players.id, 'PL-ADA'));
+    await storeList(db, 'PL-ADA', 'Factions used: Not an army\nDetachment: awakened dynasty');
     expect(await detachmentsOf('PL-ADA')).toEqual(['Awakened Dynasty']);
   });
 
   it('never guesses across factions: only exact or loose matches there', async () => {
     await bsdata('Necrons', 'Awakened Dynasty');
-    // 2 letters off a Necrons detachment, in a Tyranids list (BSData has no Tyranids here).
+    // A misspelled Necrons detachment in a Tyranids list.
     await storeList(db, 'PL-ADA', gwList('Tyranids', 'Awakened Dynosty'));
     expect(await detachmentsOf('PL-ADA')).toEqual(['Awakened Dynosty']);
   });
@@ -68,10 +69,10 @@ describe('lists and BSData', () => {
   });
 
   it('re-tidies stored lists after BSData changes', async () => {
-    await storeList(db, 'PL-ADA', gwList('Orks', 'War-horde'));
-    expect(await detachmentsOf('PL-ADA')).toEqual(['War-horde']);
-    await bsdata('Orks', 'War Horde');
+    await storeList(db, 'PL-ADA', gwList('Orks', 'Rivet-Krew'));
+    expect(await detachmentsOf('PL-ADA')).toEqual(['Rivet-Krew']);
+    await bsdata('Orks', 'Rivet Krew');
     await tidyDetachments(db);
-    expect(await detachmentsOf('PL-ADA')).toEqual(['War Horde']);
+    expect(await detachmentsOf('PL-ADA')).toEqual(['Rivet Krew']);
   });
 });

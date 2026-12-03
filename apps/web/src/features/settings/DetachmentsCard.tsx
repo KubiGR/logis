@@ -6,10 +6,11 @@ import { plural } from '../../lib/format';
 import { knownDetachmentsQuery } from './known-detachments-queries';
 import { PanelSkeleton } from '../../components/Skeletons';
 
-/** Each faction's detachments, read from 39k.pro with the unit data: how many, and who has none. */
+/** Each faction’s known detachments and which factions use the fallback. */
 export function DetachmentsCard() {
   const status = useQuery(knownDetachmentsQuery);
   const data = status.data;
+  const fallbackFactions = data?.fallbackFactions ?? [];
   const detachments = data?.factions.reduce((sum, f) => sum + f.detachments, 0) ?? 0;
 
   return (
@@ -23,13 +24,18 @@ export function DetachmentsCard() {
             <Anchor href="https://39k.pro" target="_blank" inherit>
               39k.pro
             </Anchor>
-            , read with the rules data. (BSData, read until November 2026, was taken down.)
+            . Factions without stored detachments use the pinned 40kdc-data catalog.
           </Text>
           {data.factions.length === 0 ? (
             <Text size="sm">No detachments read yet.</Text>
           ) : (
             <Text size="sm" className="numeric">
               {`${plural(data.factions.length, 'faction')} · ${plural(detachments, 'detachment')}`}
+            </Text>
+          )}
+          {fallbackFactions.length > 0 && (
+            <Text size="sm" c="dimmed">
+              {`40kdc-data fallback: ${fallbackFactions.join(', ')}`}
             </Text>
           )}
           {data.factions.length > 0 && data.uncovered.length > 0 && (
