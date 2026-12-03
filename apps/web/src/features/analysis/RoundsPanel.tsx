@@ -1,5 +1,5 @@
-import type { EventDetail, MatchupView } from '@bcp/shared';
-import { Accordion, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import type { EventDetail, MatchupView, RoundView } from '@bcp/shared';
+import { Accordion, Group, Paper, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AnchorLink } from '../../components/AnchorLink';
@@ -56,6 +56,64 @@ function MatchupControl({ matchup }: { matchup: MatchupView }) {
   );
 }
 
+function RoundGames({
+  round,
+  eventId,
+  knownPlayerIds,
+  onShowList,
+  openAll = false,
+  opened,
+  onChange,
+}: {
+  round: RoundView;
+  eventId: string;
+  knownPlayerIds: Set<string>;
+  onShowList: (playerId: string) => void;
+  openAll?: boolean;
+  opened?: string[];
+  onChange?: (opened: string[]) => void;
+}) {
+  return (
+    <>
+      {round.matchups.length > 0 && (
+        <Accordion
+          multiple
+          variant="separated"
+          chevronPosition="left"
+          // Filtering opens every matchup that still has a matching game.
+          value={openAll ? round.matchups.map((m) => m.id) : opened}
+          onChange={onChange}
+        >
+          {round.matchups.map((matchup) => (
+            <Accordion.Item key={matchup.id} value={matchup.id}>
+              <Accordion.Control>
+                <MatchupControl matchup={matchup} />
+              </Accordion.Control>
+              <Accordion.Panel>
+                <MatchupTeamLinks eventId={eventId} matchup={matchup} />
+                <GamesTable
+                  games={matchup.games}
+                  onShowList={onShowList}
+                  eventId={eventId}
+                  knownPlayerIds={knownPlayerIds}
+                />
+              </Accordion.Panel>
+            </Accordion.Item>
+          ))}
+        </Accordion>
+      )}
+      {round.games.length > 0 && (
+        <GamesTable
+          games={round.games}
+          onShowList={onShowList}
+          eventId={eventId}
+          knownPlayerIds={knownPlayerIds}
+        />
+      )}
+    </>
+  );
+}
+
 export function RoundsPanel({ event }: { event: EventDetail }) {
   const rounds = useQuery(roundsQuery(event.bcpId, event.pairings.queued > 0));
   const players = useQuery(playersQuery(event.bcpId));
@@ -72,8 +130,12 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
   if (all.length === 0) return <Text c="dimmed">No rounds stored yet.</Text>;
   const round = all.find((r) => String(r.round) === selected) ?? all[0];
   if (!round) return null;
-  const current = filterRound(round, query);
+  const { primary: current, related } = filterRound(round, query);
   const filtering = query.trim() !== '';
+  const relatedCount = related
+    ? related.games.length +
+      related.matchups.reduce((count, matchup) => count + matchup.games.length, 0)
+    : 0;
   const nothing = filtering && current.matchups.length === 0 && current.games.length === 0;
 
   const knownPlayerIds = new Set((players.data?.items ?? []).map((p) => p.bcpId));
@@ -100,43 +162,40 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
       />
       {nothing && (
         <Text c="dimmed" size="sm">
-          No games match “{query.trim()}” in this round.
+          {relatedCount > 0
+            ? 'No close matches.'
+            : 'No games match “' + query.trim() + '” in this round.'}
         </Text>
       )}
-      {current.matchups.length > 0 && (
-        <Accordion
-          multiple
-          variant="separated"
-          chevronPosition="left"
-          // Filtering opens every matchup that still has a matching game.
-          value={filtering ? current.matchups.map((m) => m.id) : opened}
-          onChange={setOpened}
+      <RoundGames
+        round={current}
+        eventId={event.bcpId}
+        knownPlayerIds={knownPlayerIds}
+        onShowList={setOpenPlayerId}
+        openAll={filtering}
+        opened={opened}
+        onChange={setOpened}
+      />
+      {related && relatedCount > 0 && (
+        <Paper
+          key={String(current.round) + '/' + query.trim().toLowerCase()}
+          component="details"
+          withBorder
+          p="sm"
         >
-          {current.matchups.map((matchup) => (
-            <Accordion.Item key={matchup.id} value={matchup.id}>
-              <Accordion.Control>
-                <MatchupControl matchup={matchup} />
-              </Accordion.Control>
-              <Accordion.Panel>
-                <MatchupTeamLinks eventId={event.bcpId} matchup={matchup} />
-                <GamesTable
-                  games={matchup.games}
-                  onShowList={setOpenPlayerId}
-                  eventId={event.bcpId}
-                  knownPlayerIds={knownPlayerIds}
-                />
-              </Accordion.Panel>
-            </Accordion.Item>
-          ))}
-        </Accordion>
-      )}
-      {current.games.length > 0 && (
-        <GamesTable
-          games={current.games}
-          onShowList={setOpenPlayerId}
-          eventId={event.bcpId}
-          knownPlayerIds={knownPlayerIds}
-        />
+          <Text component="summary" size="sm" fw={600} style={{ cursor: 'pointer' }}>
+            Other matches ({relatedCount})
+          </Text>
+          <Stack gap="sm" mt="sm">
+            <RoundGames
+              round={related}
+              eventId={event.bcpId}
+              knownPlayerIds={knownPlayerIds}
+              onShowList={setOpenPlayerId}
+              openAll
+            />
+          </Stack>
+        </Paper>
       )}
       <ListDrawer
         eventId={event.bcpId}

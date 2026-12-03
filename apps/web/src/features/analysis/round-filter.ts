@@ -7,6 +7,7 @@ const escapePattern = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$
 const wordCharacters = '\\p{L}\\p{M}\\p{N}';
 
 interface Rank {
+  substringWords: number;
   exactName: number;
   exactNameWords: number;
   namePrefixes: number;
@@ -14,19 +15,21 @@ interface Rank {
 }
 
 const byRelevance = (a: Rank, b: Rank) =>
+  a.substringWords - b.substringWords ||
   b.exactName - a.exactName ||
   b.exactNameWords - a.exactNameWords ||
   b.namePrefixes - a.namePrefixes ||
   b.exactListWords - a.exactListWords;
 
-/** Match all query terms at word starts and keep the original round order for tied results. */
-export function filterRound(round: RoundView, query: string): RoundView {
+/** Separate word-start matches from games that need a substring match for any term. */
+export function filterRound(round: RoundView, query: string) {
   const name = normalise(query);
-  if (!name) return round;
+  if (!name) return { primary: round, related: null };
 
   const terms = name.split(' ').map((word) => {
     const start = '(?:^|[^' + wordCharacters + '])' + escapePattern(word);
     return {
+      word,
       prefix: new RegExp(start, 'u'),
       exact: new RegExp(start + '(?![' + wordCharacters + '])', 'u'),
     };
@@ -40,18 +43,21 @@ export function filterRound(round: RoundView, query: string): RoundView {
         const nameText = names.join(' ');
         const lists = normalise(listDetails(playerA) + ' ' + listDetails(playerB));
         const rank = {
+          substringWords: 0,
           exactName: Number(names.includes(name)),
           exactNameWords: 0,
           namePrefixes: 0,
           exactListWords: 0,
         };
 
-        for (const { prefix, exact } of terms) {
+        for (const { word, prefix, exact } of terms) {
           if (prefix.test(nameText)) {
             rank.namePrefixes++;
             if (exact.test(nameText)) rank.exactNameWords++;
           } else if (prefix.test(lists)) {
             if (exact.test(lists)) rank.exactListWords++;
+          } else if (nameText.includes(word) || lists.includes(word)) {
+            rank.substringWords++;
           } else {
             return [];
           }
@@ -61,18 +67,34 @@ export function filterRound(round: RoundView, query: string): RoundView {
       .sort((a, b) => byRelevance(a.rank, b.rank));
   }
 
-  return {
-    ...round,
-    matchups: round.matchups
-      .flatMap((matchup) => {
-        const ranked = rankGames(matchup.games, [matchup.teamA.name, matchup.teamB?.name ?? '']);
-        const best = ranked[0];
-        return best
-          ? [{ matchup: { ...matchup, games: ranked.map(({ game }) => game) }, rank: best.rank }]
-          : [];
-      })
-      .sort((a, b) => byRelevance(a.rank, b.rank))
-      .map(({ matchup }) => matchup),
-    games: rankGames(round.games).map(({ game }) => game),
-  };
+  const matchups = round.matchups.map((matchup) => ({
+    matchup,
+    ranked: rankGames(matchup.games, [matchup.teamA.name, matchup.teamB?.name ?? '']),
+  }));
+  const games = rankGames(round.games);
+
+  function results(related: boolean): RoundView {
+    const belongs = ({ rank }: { rank: Rank }) => rank.substringWords > 0 === related;
+    return {
+      ...round,
+      matchups: matchups
+        .flatMap(({ matchup, ranked }) => {
+          const matching = ranked.filter(belongs);
+          const best = matching[0];
+          return best
+            ? [
+                {
+                  matchup: { ...matchup, games: matching.map(({ game }) => game) },
+                  rank: best.rank,
+                },
+              ]
+            : [];
+        })
+        .sort((a, b) => byRelevance(a.rank, b.rank))
+        .map(({ matchup }) => matchup),
+      games: games.filter(belongs).map(({ game }) => game),
+    };
+  }
+
+  return { primary: results(false), related: results(true) };
 }
