@@ -1,4 +1,4 @@
-import type { UnitDatasheet } from '@bcp/shared';
+import { SPACE_MARINES, type UnitDatasheet } from '@bcp/shared';
 import { Alert, Button, Group, MultiSelect, Select, Stack } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -14,6 +14,32 @@ const sizeLabel = (sheet: UnitDatasheet, index: number) => {
     size?.points === null || size?.points === undefined ? '' : ` (${String(size.points)} pts)`;
   return `${String(models)} model${models === 1 ? '' : 's'}${points}`;
 };
+
+const datasheetName = (sheet: UnitDatasheet) =>
+  sheet.legends ? `${sheet.name} (Legends)` : sheet.name;
+
+function datasheetLabels(sheets: UnitDatasheet[]) {
+  const byName = new Map<string, UnitDatasheet[]>();
+  for (const sheet of sheets) {
+    const name = datasheetName(sheet);
+    const group = byName.get(name);
+    if (group === undefined) byName.set(name, [sheet]);
+    else group.push(sheet);
+  }
+
+  return (sheet: UnitDatasheet) => {
+    const name = datasheetName(sheet);
+    const variants = byName.get(name) ?? [];
+    const distinguishingFactions = sheet.factions.filter(
+      (faction) =>
+        faction !== SPACE_MARINES &&
+        variants.some((variant) => !variant.factions.includes(faction)),
+    );
+    return distinguishingFactions.length > 0
+      ? `${name} (${distinguishingFactions.join(', ')})`
+      : name;
+  };
+}
 
 /**
  * Picks a unit from 39k.pro's datasheets: faction, unit, size and attached characters (only
@@ -42,6 +68,7 @@ export function UnitPicker({
     );
   }
   const sheets = units.data?.datasheets ?? [];
+  const labelOf = datasheetLabels(sheets);
   const sheet = sheets.find((s) => s.id === unitId);
   const characters = sheets.filter(
     (s) =>
@@ -74,7 +101,7 @@ export function UnitPicker({
           disabled={faction === null}
           data={sheets.map((s) => ({
             value: s.id,
-            label: s.legends ? `${s.name} (Legends)` : s.name,
+            label: labelOf(s),
           }))}
           value={unitId}
           onChange={(next) => {
@@ -103,7 +130,7 @@ export function UnitPicker({
             size="xs"
             label="Attached characters"
             w={300}
-            data={characters.map((c) => ({ value: c.id, label: c.name }))}
+            data={characters.map((c) => ({ value: c.id, label: labelOf(c) }))}
             value={attachIds}
             onChange={setAttachIds}
           />

@@ -5,6 +5,7 @@ import { renderWithProviders, stubFetchRoutes } from '../../test/render';
 import { CAPTAIN, INTERCESSORS } from './unit-fixtures';
 import { defaultForm, toCalculation } from './form-state';
 import { MathhammerPage } from './MathhammerPage';
+import { UnitPicker } from './UnitPicker';
 import { percent } from './ResultPanel';
 import { expected } from './expected';
 
@@ -185,6 +186,44 @@ describe('picking units', () => {
     fireEvent.click(await screen.findByRole('combobox', { name: label }));
     fireEvent.click(await screen.findByRole('option', { name: option }));
   };
+
+  it('distinguishes chapter variants while selecting the matching datasheet ID', async () => {
+    const impulsor = { ...INTERCESSORS, id: 'impulsor', name: 'Impulsor' };
+    const templar = {
+      ...impulsor,
+      id: 'templar-impulsor',
+      factions: ['Black Templars', 'Space Marines (Astartes)'],
+    };
+    const repulsor = { ...impulsor, id: 'repulsor', name: 'Repulsor' };
+    stubFetchRoutes({
+      'GET /api/mathhammer/factions': {
+        factions: [{ faction: 'Space Marines (Astartes)', units: 5 }],
+      },
+      'GET /api/mathhammer/units': {
+        faction: 'Space Marines (Astartes)',
+        datasheets: [
+          impulsor,
+          templar,
+          repulsor,
+          { ...templar, id: 'templar-repulsor', name: 'Repulsor' },
+          { ...templar, id: 'unique', name: 'Templar-only unit' },
+        ],
+      },
+    });
+    const onPick = vi.fn();
+    renderWithProviders(<UnitPicker label="Defender" onPick={onPick} />);
+    await choose('Defender faction', 'Space Marines (Astartes)');
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Defender unit' }));
+    expect(await screen.findByRole('option', { name: 'Impulsor' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'Repulsor (Black Templars)' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'Templar-only unit' })).toBeVisible();
+    fireEvent.click(screen.getByRole('option', { name: 'Impulsor (Black Templars)' }));
+    expect(screen.getByRole('combobox', { name: 'Defender unit' })).toHaveValue(
+      'Impulsor (Black Templars)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'templar-impulsor' }), 0, []);
+  });
 
   it('fills the attacker from a datasheet with an attached leader', async () => {
     stubFetchRoutes({
