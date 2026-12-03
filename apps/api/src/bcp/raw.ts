@@ -124,6 +124,14 @@ export const RawTeamPairing = z.object({
 });
 export type RawTeamPairing = z.output<typeof RawTeamPairing>;
 
+// BCP sometimes omits an expanded player while still publishing their entry ID.
+const gamePlayers = {
+  player1Id: z.string().nullish(),
+  player2Id: z.string().nullish(),
+  player1: z.object({ id: z.string() }).nullish(),
+  player2: z.object({ id: z.string() }).nullish(),
+};
+
 /** An individual game from `/v1/events/{id}/pairings?pairingType=Pairing`: results, no metaData.
  * `round` is occasionally absent; the sync falls back to the round being fetched. */
 export const RawEventGame = z.object({
@@ -131,8 +139,7 @@ export const RawEventGame = z.object({
   round: z.number().nullish(),
   table: z.number().nullish(),
   teamPairingId: z.string().nullish(),
-  player1: z.object({ id: z.string() }).nullish(),
-  player2: z.object({ id: z.string() }).nullish(),
+  ...gamePlayers,
   player1Game: RawSideResult,
   player2Game: RawSideResult,
 });
@@ -143,8 +150,7 @@ export const RawPairing = z.object({
   round: z.number(),
   table: z.number().nullish(),
   teamPairingId: z.string().nullish(),
-  player1: z.object({ id: z.string() }).nullish(),
-  player2: z.object({ id: z.string() }).nullish(),
+  ...gamePlayers,
   metaData: z.record(z.string(), z.unknown()).nullish(),
 });
 export type RawPairing = z.output<typeof RawPairing>;

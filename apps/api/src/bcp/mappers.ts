@@ -142,7 +142,9 @@ function firstTurn(meta: Record<string, unknown>): Side | null {
 }
 
 export function mapPairing(raw: RawPairing, eventId: string): Game | null {
-  if (!raw.player1) return null;
+  const playerA = raw.player1Id ?? raw.player1?.id;
+  if (!playerA) return null;
+  const playerB = raw.player2Id ?? raw.player2?.id ?? null;
   const meta = raw.metaData ?? {};
   const stat = (player: 1 | 2, name: string) => toNumberOrNull(meta[`p${player}-${name}`]);
   return {
@@ -151,8 +153,8 @@ export function mapPairing(raw: RawPairing, eventId: string): Game | null {
     round: raw.round,
     tableNo: raw.table ?? null,
     teamMatchupBcpId: raw.teamPairingId ?? null,
-    playerABcpId: raw.player1.id,
-    playerBBcpId: raw.player2?.id ?? null,
+    playerABcpId: playerA,
+    playerBBcpId: playerB,
     vpA: stat(1, 'victoryPoints'),
     vpB: stat(2, 'victoryPoints'),
     primaryA: stat(1, 'primary'),
@@ -167,26 +169,24 @@ export function mapPairing(raw: RawPairing, eventId: string): Game | null {
 }
 
 /**
- * A game from the event-level endpoint (bracket/GW team events). It carries each side's result
- * and game points but no VP, primary, secondary or first turn. A game without player 2 is a
- * bye, which BCP scores as a win for player 1. `round` is the round being synced, used when the
- * raw game doesn't carry its own (which happens occasionally).
+ * An event-level pairing carries each side's result and game points. Detailed scorecard stats
+ * come from the paginated feed. Use the requested round when the pairing omits its round number.
  */
 export function mapEventGame(raw: RawEventGame, eventId: string, round: number): Game | null {
-  if (!raw.player1) return null;
+  const playerA = raw.player1Id ?? raw.player1?.id;
+  if (!playerA) return null;
+  const playerB = raw.player2Id ?? raw.player2?.id ?? null;
   const pointsA = raw.player1Game?.points ?? null;
   const pointsB = raw.player2Game?.points ?? null;
-  const result = raw.player2
-    ? toGameResult(raw.player1Game?.result ?? null, raw.player2Game?.result ?? null)
-    : 'a_win';
+  const result = toGameResult(raw.player1Game?.result ?? null, raw.player2Game?.result ?? null);
   return {
     bcpId: raw.id,
     eventBcpId: eventId,
     round: raw.round ?? round,
     tableNo: raw.table ?? null,
     teamMatchupBcpId: raw.teamPairingId ?? null,
-    playerABcpId: raw.player1.id,
-    playerBBcpId: raw.player2?.id ?? null,
+    playerABcpId: playerA,
+    playerBBcpId: playerB,
     vpA: null,
     vpB: null,
     primaryA: null,

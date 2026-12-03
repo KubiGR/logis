@@ -481,6 +481,12 @@ describe('mapEventGame', () => {
     expect(bye).toMatchObject({ playerBBcpId: null, result: 'a_win', gamePointsB: null });
   });
 
+  it('leaves a bye without a submitted score unplayed', () => {
+    expect(
+      mapEventGame({ ...base, player2: null, player1Game: null, player2Game: null }, 'E1', 1),
+    ).toMatchObject({ playerBBcpId: null, result: null });
+  });
+
   it('skips a game without player 1', () => {
     expect(mapEventGame({ ...base, player1: null }, 'E1', 1)).toBeNull();
   });

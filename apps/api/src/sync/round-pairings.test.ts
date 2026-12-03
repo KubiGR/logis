@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import pino from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { BcpSource } from '../bcp/source';
 import type { Db } from '../db/client';
 import { games, teamMatchups } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
@@ -24,6 +25,69 @@ describe('syncRoundPairings', () => {
     await upsertEventDetail(db, await source.getEvent('EVTTEAM0001'));
     const outcome = await syncRoundPairings(deps(), { id: 'EVTTEAM0001', isTeamEvent: true }, 1);
     expect(outcome).toEqual({ matchups: 2, games: 4, gamesFrom: 'pairings' });
+  });
+
+  it('reconciles partial paginated games with the event feed, preserving detailed scores', async () => {
+    const eventId = 'EVTSINGLE01';
+    await upsertEventDetail(db, {
+      ...(await source.getEvent('EVTTEAM0001')),
+      bcpId: eventId,
+      isTeamEvent: false,
+      teamCount: null,
+    });
+    const game = (id: string, table: number) => ({
+      id,
+      round: 1,
+      table,
+      player1Id: `P${table * 2 - 1}`,
+      player2Id: `P${table * 2}`,
+    });
+    const first = game('G1', 1);
+    const second = game('G2', 2);
+    const third = game('G3', 3);
+    const bcp = new BcpSource({
+      get({ path }) {
+        if (path === '/v1/pairings') {
+          return Promise.resolve({
+            data: [
+              { ...first, player1: { id: 'P1' }, metaData: { 'p1-victoryPoints': 84 } },
+              { ...second, player2: { id: 'P4' }, metaData: { 'p2-firstTurn': true } },
+            ],
+          });
+        }
+        return Promise.resolve({
+          active: [first, second, third].map((pairing) => ({
+            ...pairing,
+            player1Game: { result: 2, points: 15 },
+            player2Game: { result: 0, points: 5 },
+          })),
+        });
+      },
+    });
+
+    await syncRoundPairings({ ...deps(), source: bcp }, { id: eventId, isTeamEvent: false }, 1);
+    const stored = await db.select().from(games).where(eq(games.eventId, eventId));
+    expect(stored).toHaveLength(3);
+    expect(stored.find((g) => g.id === 'G1')).toMatchObject({
+      playerAId: 'P1',
+      playerBId: 'P2',
+      result: 'a_win',
+      gamePointsA: 15,
+      gamePointsB: 5,
+      vpA: 84,
+    });
+    expect(stored.find((g) => g.id === 'G2')).toMatchObject({
+      playerAId: 'P3',
+      playerBId: 'P4',
+      result: 'a_win',
+      firstTurn: 'b',
+    });
+    expect(stored.find((g) => g.id === 'G3')).toMatchObject({
+      playerAId: 'P5',
+      playerBId: 'P6',
+      result: 'a_win',
+      vpA: null,
+    });
   });
 
   it('links each stored game to its team matchup', async () => {

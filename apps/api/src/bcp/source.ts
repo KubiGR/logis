@@ -59,7 +59,7 @@ export interface TournamentSource {
   getTeams(eventId: string): Promise<Fetched<Team>[]>;
   getTeamMatchups(eventId: string, round: number): Promise<Fetched<TeamMatchup>[]>;
   getGames(eventId: string, round: number): Promise<Fetched<Game>[]>;
-  /** A round's individual games from the event-level endpoint; BCP serves bracket events' games only here. */
+  /** The event-level pairings feed supplies outcomes even when the paginated feed is incomplete. */
   getEventGames(eventId: string, round: number): Promise<Fetched<Game>[]>;
   /** Null when BCP has no such list. */
   getList(listId: string): Promise<Fetched<ArmyList> | null>;
