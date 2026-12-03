@@ -24,7 +24,8 @@
 
 Each side, Attacker and Defender, has a **source** at its top:
 
-- **Any unit:** faction → unit (A→Z, Legends marked).
+- **Any unit:** faction → unit (A→Z, Legends marked). When datasheets have the same display name,
+  show the faction tag that distinguishes a chapter variant, such as `Impulsor (Black Templars)`.
 - **From a list:** "Paste" (a text box) or "Pick from BCP" (search box: player or event, newest
   first). The unit picker then lists that list's units as written ("Intercessor Squad ×5",
   "Captain").
