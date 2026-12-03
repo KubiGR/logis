@@ -32,13 +32,18 @@ function RoundCell({ cell }: { cell: PlayerRound | null }) {
     <Stack gap={0}>
       <Text size="sm">
         {outcomeLabel(cell.outcome)}{' '}
+        <Text span size="xs" c="dimmed">
+          Game points
+        </Text>{' '}
         <span className="numeric">
           {formatPoints(cell.gamePoints)}–{formatPoints(cell.opponentGamePoints)}
         </span>
       </Text>
       {(cell.vp !== null || cell.opponentVp !== null) && (
         <Text size="sm">
-          VP{' '}
+          <Text span size="xs" c="dimmed">
+            Victory points
+          </Text>{' '}
           <span className="numeric">
             {formatPoints(cell.vp)}–{formatPoints(cell.opponentVp)}
           </span>

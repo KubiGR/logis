@@ -75,14 +75,20 @@ export function GamesTable({ games, onShowList, eventId, knownPlayerIds }: Games
           </span>
           {side(game.playerA, game.firstTurn === 'a')}
           <div className={classes.score}>
-            <span className={classes.points}>
-              {formatPoints(game.gamePointsA)}–{formatPoints(game.gamePointsB)}
-            </span>
-            <span className={classes.vp}>
-              {game.vpA === null && game.vpB === null
-                ? 'VP –'
-                : `VP ${formatPoints(game.vpA)}–${formatPoints(game.vpB)}`}
-            </span>
+            <div className={classes.scoreLine}>
+              <span className={classes.scoreLabel}>Game points</span>{' '}
+              <span className={classes.points}>
+                {formatPoints(game.gamePointsA)}–{formatPoints(game.gamePointsB)}
+              </span>
+            </div>
+            {(game.vpA !== null || game.vpB !== null) && (
+              <div className={classes.scoreLine}>
+                <span className={classes.scoreLabel}>Victory points</span>{' '}
+                <span className={classes.vp}>
+                  {formatPoints(game.vpA)}–{formatPoints(game.vpB)}
+                </span>
+              </div>
+            )}
           </div>
           {game.playerB ? (
             side(game.playerB, game.firstTurn === 'b', true)

@@ -54,7 +54,7 @@ describe('TeamPage', () => {
     expect(await screen.findByRole('heading', { name: 'Red Legion' })).toBeInTheDocument();
     expect(screen.getByText('Rhea Stone')).toBeInTheDocument();
     expect(
-      screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'W 20–0'),
+      screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'W Game points 20–0'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Bea Moss/)).toBeInTheDocument();
     // The player's own and the opponent's disposition badges.
@@ -63,9 +63,7 @@ describe('TeamPage', () => {
     expect(screen.getByRole('link', { name: /Sample Team Open/ }).getAttribute('href')).toBe(
       '/events/EVT1?tab=standings',
     );
-    expect(
-      screen.queryByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('VP ')),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^(VP|Victory points)/)).not.toBeInTheDocument();
   });
 
   it('shows each player’s detachments and a guessed army’s ⚠', async () => {
@@ -88,7 +86,7 @@ describe('TeamPage', () => {
     expect(screen.getByLabelText('Guessed from the list')).toBeInTheDocument();
   });
 
-  it('shows VP for a round when known', async () => {
+  it('labels both score types for a round with VP', async () => {
     const withVp: TeamDetailResponse = {
       ...detail,
       players: [
@@ -114,8 +112,9 @@ describe('TeamPage', () => {
     renderWithRouter(<TeamPage eventId="EVT1" teamId="RED" />);
     expect(await screen.findByRole('heading', { name: 'Red Legion' })).toBeInTheDocument();
     expect(
-      screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'VP 80–60'),
+      screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Victory points 80–60'),
     ).toBeInTheDocument();
+    expect(screen.getByText('Game points')).toBeInTheDocument();
   });
 
   it('invalidates the event’s queries once queued pairings settle to 0', async () => {

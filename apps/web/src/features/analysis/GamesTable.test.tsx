@@ -34,6 +34,23 @@ function renderTable(games: GameView[]) {
 }
 
 describe('GamesTable', () => {
+  it('labels game points and hides victory points when both sides are missing', () => {
+    renderTable([game()]);
+    expect(screen.getByText('Game points')).toBeInTheDocument();
+    expect(screen.getByText('20–0')).toBeInTheDocument();
+    expect(screen.queryByText(/^(VP|Victory points)/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { vpA: 80, vpB: 60, expected: '80–60' },
+    { vpA: null, vpB: 0, expected: '––0' },
+  ])('shows the victory points label when BCP supplies a score', ({ vpA, vpB, expected }) => {
+    renderTable([game({ vpA, vpB })]);
+    expect(screen.getByText('Game points')).toBeInTheDocument();
+    expect(screen.getByText('Victory points')).toBeInTheDocument();
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
   it('shows both players’ rank and Elo badges', async () => {
     stubFetchRoutes({
       'GET /api/rankings/top': {
