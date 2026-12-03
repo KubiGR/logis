@@ -1,5 +1,5 @@
 import type { EventDetail, MatchupView, RoundView } from '@bcp/shared';
-import { Accordion, Group, Paper, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { Accordion, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AnchorLink } from '../../components/AnchorLink';
@@ -177,25 +177,18 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
         onChange={setOpened}
       />
       {related && relatedCount > 0 && (
-        <Paper
-          key={String(current.round) + '/' + query.trim().toLowerCase()}
-          component="details"
-          withBorder
-          p="sm"
-        >
-          <Text component="summary" size="sm" fw={600} style={{ cursor: 'pointer' }}>
-            Other matches ({relatedCount})
+        <Stack gap="sm">
+          <Text c="dimmed" size="sm" ta="center">
+            ··· less relevant matches ···
           </Text>
-          <Stack gap="sm" mt="sm">
-            <RoundGames
-              round={related}
-              eventId={event.bcpId}
-              knownPlayerIds={knownPlayerIds}
-              onShowList={setOpenPlayerId}
-              openAll
-            />
-          </Stack>
-        </Paper>
+          <RoundGames
+            round={related}
+            eventId={event.bcpId}
+            knownPlayerIds={knownPlayerIds}
+            onShowList={setOpenPlayerId}
+            openAll
+          />
+        </Stack>
       )}
       <ListDrawer
         eventId={event.bcpId}

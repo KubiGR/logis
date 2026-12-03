@@ -162,17 +162,21 @@ describe('RoundsPanel', () => {
     expect(screen.getByText('No games match “tyranids” in this round.')).toBeInTheDocument();
   });
 
-  it('keeps substring matches in a collapsed disclosure with a count', async () => {
+  it('shows substring matches inline under a dotted divider', async () => {
     stubFetchRoutes({ 'GET /api/events/EVT1/rounds': rounds });
     renderWithRouter(<RoundsPanel event={anEventDetail()} />);
     const filter = await screen.findByRole('textbox', { name: 'Filter games' });
     fireEvent.change(filter, { target: { value: 'ron' } });
 
-    const disclosure = screen.getByText('Other matches (1)');
-    expect(disclosure.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('··· less relevant matches ···')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Red Legion/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByText('Bea Moss')).toBeVisible();
     expect(screen.getByText('No close matches.')).toBeInTheDocument();
     fireEvent.change(filter, { target: { value: 'necrons' } });
-    expect(screen.queryByText('Other matches (1)')).not.toBeInTheDocument();
+    expect(screen.queryByText('··· less relevant matches ···')).not.toBeInTheDocument();
     expect(screen.getByText('Bea Moss')).toBeVisible();
   });
 });
