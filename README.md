@@ -132,7 +132,17 @@ automatic fetching is on. Variables:
 `MIN_EVENT_ROUNDS` (default 4) and `MIN_EVENT_PLAYERS` (default 20) are the finder's size rule:
 events smaller than this are not stored or shown (RTTs and small events). Existing small events
 are deleted at API startup. Set both to `0` with `TOURNAMENT_SOURCE=fixtures` so the tiny sample
-fixtures show up in dev and e2e.
+fixtures show up in dev and e2e. Events another app tracks (below) are kept whatever their size.
+
+### Service API for other apps
+
+Other apps (Yafka) read BCP events through Logis instead of calling BCP themselves. They track an
+event with `PUT /api/v1/tracked/{bcpId}` (`{"refresh": "live"}` for every 15 minutes while it runs,
+else every 2 hours), read it with `GET /api/v1/events/{bcpId}/snapshot`, and stop with `DELETE`.
+Each app sends `Authorization: Bearer <token>`; `SERVICE_TOKENS` lists the apps as
+`name:sha256hex` pairs (the SHA-256 of each token, from `printf %s "$TOKEN" | sha256sum`).
+The design, statuses and snapshot format are in
+[docs/superpowers/specs/2026-12-04-bcp-service-api-design.md](docs/superpowers/specs/2026-12-04-bcp-service-api-design.md).
 
 ## Hosting
 

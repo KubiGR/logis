@@ -6,10 +6,10 @@ import type {
   EventSizeRule,
   EventSummary,
 } from '@bcp/shared';
-import { and, asc, desc, eq, gte, ilike, lt, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, lt, lte, notExists, or, sql, type SQL } from 'drizzle-orm';
 import type { Fetched } from '../bcp/source';
 import type { Db } from '../db/client';
-import { events } from '../db/schema';
+import { events, serviceTrackers } from '../db/schema';
 import { fieldElos } from './field-elo';
 import { listProgressByEvent } from './lists';
 import { excludedColumns } from './upsert';
@@ -121,12 +121,22 @@ export async function findEvent(db: Db, id: string): Promise<EventRow | undefine
  * Deletes every stored event that isn't big under `rule` (foreign keys cascade to its teams,
  * players, army lists, team matchups, games and fetch-queue jobs; `sync_runs` has no event FK
  * and keeps its history). An event opened directly by URL is stored for that session but removed
- * again here at the next startup if it's small.
+ * again here at the next startup if it's small. Events another app tracks are kept.
  */
 export async function deleteSmallEvents(db: Db, rule: EventSizeRule): Promise<number> {
   const rows = await db
     .delete(events)
-    .where(or(lt(events.roundCount, rule.minRounds), lt(events.playerCount, rule.minPlayers)))
+    .where(
+      and(
+        or(lt(events.roundCount, rule.minRounds), lt(events.playerCount, rule.minPlayers)),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(serviceTrackers)
+            .where(eq(serviceTrackers.eventId, events.id)),
+        ),
+      ),
+    )
     .returning({ id: events.id });
   return rows.length;
 }

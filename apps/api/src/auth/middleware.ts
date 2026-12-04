@@ -6,6 +6,7 @@ import type { Db } from '../db/client';
 import { ForbiddenError, UnauthorizedError } from '../errors';
 import { findOrCreateAccessUser, touchLastSeen } from '../repo/users';
 import { ACCESS_JWT_HEADER, verifyAccessToken, type AccessOptions } from './access';
+import { SERVICE_API_PREFIX } from './service-token';
 import { resolveSession, type SessionUser } from './sessions';
 
 export const SESSION_COOKIE = 'bcp_session';
@@ -61,7 +62,8 @@ export function authMiddleware(deps: {
   return createMiddleware<AuthEnv>(async (c, next) => {
     const path = c.req.path;
     const api = path.startsWith('/api/');
-    if (!options.required || path === '/api/health') {
+    // The service API authenticates other apps by bearer token itself (serviceTokenAuth).
+    if (!options.required || path === '/api/health' || path.startsWith(SERVICE_API_PREFIX)) {
       await next();
       return;
     }

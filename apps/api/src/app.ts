@@ -1,6 +1,7 @@
 import type { ApiErrorBody, BcpStatus, EventSizeRule } from '@bcp/shared';
 import { Hono } from 'hono';
 import { authMiddleware, securityHeaders, type AuthOptions } from './auth/middleware';
+import { SERVICE_API_PREFIX } from './auth/service-token';
 import { LoginLimiter } from './auth/rate-limit';
 import type { Db } from './db/client';
 import { AppError, BcpRateLimitedError, LoginRateLimitedError, toErrorBody } from './errors';
@@ -23,6 +24,7 @@ import { rulesRoutes } from './routes/rules';
 import { gameUpdateRoutes } from './routes/game-updates';
 import { playersSearchRoutes } from './routes/players-search';
 import { rankingsRoutes } from './routes/rankings';
+import { serviceApiRoutes } from './routes/service-api';
 import { syncRoutes } from './routes/sync';
 import { userRoutes } from './routes/users';
 import type { SyncRunner } from './sync/runner';
@@ -46,6 +48,8 @@ export interface AppDeps {
   autoFetch?: AutoFetchPlanner;
   /** 39k.pro, for Mathhammer's unit data; Refresh answers 404 without it. */
   rules?: RulesClient;
+  /** The service API's clients (see serviceTokensOf); without any, every /api/v1 call is refused. */
+  serviceTokens?: Map<string, string>;
 }
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -91,6 +95,12 @@ export function createApp(deps: AppDeps) {
 
   app.use(securityHeaders);
   app.use(async (c, next) => {
+    // The service API is reached by other apps under their own name for us, and only with a
+    // bearer token, which a browser never sends by itself: DNS rebinding can't use it.
+    if (c.req.path.startsWith(SERVICE_API_PREFIX)) {
+      await next();
+      return;
+    }
     const host = c.req.header('host') ?? new URL(c.req.url).host;
     const hostname = hostnameOf(host);
     if (hostname === null || !allowedHosts.has(hostname)) {
@@ -105,6 +115,15 @@ export function createApp(deps: AppDeps) {
   app.use(authMiddleware({ db: deps.db, options: auth, allowedHosts, now }));
 
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
+  app.route(
+    '/api/v1',
+    serviceApiRoutes({
+      db: deps.db,
+      runner: deps.runner,
+      tokens: deps.serviceTokens ?? new Map<string, string>(),
+      now,
+    }),
+  );
   const limiters = {
     perUser: new LoginLimiter({ limit: 5, windowMs: LOGIN_WINDOW_MS, now }),
     perIp: new LoginLimiter({ limit: 50, windowMs: LOGIN_WINDOW_MS, now }),
