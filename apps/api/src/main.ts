@@ -3,9 +3,10 @@ import { createApp } from './app';
 import { accessOptionsOf } from './auth/access';
 import { ensureAdmin } from './auth/bootstrap';
 import { createSource } from './bcp/create-source';
-import { allowedHostsOf, loadConfig, mailSettingsOf, siteUrlOf } from './config';
+import { allowedHostsOf, loadConfig, mailSettingsOf, serviceTokensOf, siteUrlOf } from './config';
 import { createDb } from './db/client';
 import { AutoFetchPlanner } from './fetch-queue/auto-fetch';
+import { TrackedRefreshPlanner } from './fetch-queue/tracked-refresh';
 import { FetchQueueWorker } from './fetch-queue/worker';
 import { createLogger } from './logger';
 import { deleteSmallEvents } from './repo/events';
@@ -69,6 +70,13 @@ const autoFetch = config.AUTO_FETCH_ENABLED
     })
   : undefined;
 autoFetch?.start();
+// Events other apps track through the service API (/api/v1): kept current whatever auto-fetch does.
+const trackedRefresh = new TrackedRefreshPlanner({
+  db: database.db,
+  runner,
+  logger: logger.child({ module: 'tracked-refresh' }),
+});
+trackedRefresh.start();
 
 // 39k.pro (Mathhammer's unit data and each faction's detachments): checked hourly, read again once a day.
 const rules = config.RULES_ENABLED ? httpRulesClient() : undefined;
@@ -167,6 +175,7 @@ const app = createApp({
   allowedHosts: allowedHostsOf(config),
   autoFetch,
   rules,
+  serviceTokens: serviceTokensOf(config),
   auth: {
     required: config.AUTH_REQUIRED || access !== undefined,
     secret: config.SESSION_SECRET ?? '',
@@ -188,6 +197,7 @@ async function shutdown(signal: string): Promise<void> {
   clearInterval(digestTimer);
   clearInterval(wh40kEloTimer);
   await autoFetch?.stop();
+  await trackedRefresh.stop();
   // Let a list fetch in flight finish writing before the database closes.
   await fetchQueue.stop();
   await database.close();

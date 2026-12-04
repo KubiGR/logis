@@ -434,3 +434,23 @@ export const wh40kElo = pgTable('wh40k_elo', {
   lastActive: timestamptz('last_active'),
   importedAt: timestamptz('imported_at').notNull(),
 });
+
+/**
+ * Events another app (a service-token client, e.g. Yafka) asked Logis to keep current. No FK to
+ * `events`: a tracker can come before Logis has ever loaded the event. A tracked event is never
+ * deleted as small, and the tracked-events planner refreshes it.
+ */
+export const serviceTrackers = pgTable(
+  'service_trackers',
+  {
+    client: text('client').notNull(),
+    eventId: text('event_id').notNull(),
+    /** 'live' refreshes a running event about every 15 minutes, 'standard' every 2 hours. */
+    refresh: text('refresh').$type<'standard' | 'live'>().notNull(),
+    trackedSince: timestamptz('tracked_since').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.client, t.eventId] }),
+    index('service_trackers_event_idx').on(t.eventId),
+  ],
+);

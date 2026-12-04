@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedHostsOf, loadConfig, mailSettingsOf, siteUrlOf } from './config';
+import { allowedHostsOf, loadConfig, mailSettingsOf, serviceTokensOf, siteUrlOf } from './config';
 
 describe('loadConfig', () => {
   it('applies defaults when the environment is empty', () => {
@@ -168,5 +168,20 @@ describe('loadConfig', () => {
       AUTO_FETCH_DAYS: 30,
       AUTO_FETCH_INTERVAL_MS: 1000,
     });
+  });
+
+  it('reads service tokens as client names keyed by the token hash', () => {
+    const hash = 'a'.repeat(64);
+    const other = 'B'.repeat(64);
+    const config = loadConfig({ SERVICE_TOKENS: `yafka:${hash}, other-app:${other}` });
+    expect(serviceTokensOf(config)).toEqual(
+      new Map([
+        [hash, 'yafka'],
+        [other.toLowerCase(), 'other-app'],
+      ]),
+    );
+    expect(serviceTokensOf(loadConfig({}))).toEqual(new Map());
+    expect(() => loadConfig({ SERVICE_TOKENS: 'yafka:not-a-hash' })).toThrow(/SERVICE_TOKENS/);
+    expect(() => loadConfig({ SERVICE_TOKENS: `Yafka App:${hash}` })).toThrow(/SERVICE_TOKENS/);
   });
 });

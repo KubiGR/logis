@@ -16,6 +16,7 @@ import {
 } from './events';
 import { enqueueLists } from './fetch-queue';
 import { saveArmyList } from './lists';
+import { trackEvent } from './service-trackers';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -221,6 +222,13 @@ describe('deleteSmallEvents', () => {
     expect(deleted).toBe(2);
     const remaining = (await searchEvents(db, query({}), ALL_EVENTS)).items.map((e) => e.bcpId);
     expect(remaining).toEqual(['EVTSINGLE01']);
+  });
+
+  it('keeps a small event that a client tracks', async () => {
+    await trackEvent(db, 'yafka', 'EVTSMALL001', 'live', new Date('2026-12-04T10:00:00Z'));
+    expect(await deleteSmallEvents(db, BIG_EVENTS)).toBe(1);
+    const remaining = (await searchEvents(db, query({}), ALL_EVENTS)).items.map((e) => e.bcpId);
+    expect(remaining.sort()).toEqual(['EVTSINGLE01', 'EVTSMALL001']);
   });
 
   it('deletes nothing for a rule that keeps everything', async () => {

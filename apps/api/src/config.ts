@@ -55,6 +55,17 @@ const EnvSchema = z.object({
     .enum(['true', 'false', '1', '0'])
     .default('false')
     .transform((value) => value === 'true' || value === '1'),
+  /**
+   * Other apps allowed to call /api/v1 (the service API), comma-separated `name:sha256hex`
+   * pairs: the client's name and the SHA-256 of its bearer token, e.g. `yafka:3f2a…`.
+   */
+  SERVICE_TOKENS: z
+    .string()
+    .regex(
+      /^\s*[a-z0-9-]{1,40}:[0-9a-fA-F]{64}\s*(,\s*[a-z0-9-]{1,40}:[0-9a-fA-F]{64}\s*)*$/,
+      'Use comma-separated name:sha256hex pairs (lower-case names, letters, digits and -)',
+    )
+    .optional(),
   /** Keys the session id hashes; at least 32 characters. Required when AUTH_REQUIRED is on. */
   SESSION_SECRET: z.string().min(32).optional(),
   /** With both set, sign-in is Cloudflare Access's: its token says who the visitor is. */
@@ -100,6 +111,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('Invalid environment:\nSESSION_SECRET is required when AUTH_REQUIRED is true');
   }
   return result.data;
+}
+
+/** The service API's clients: the SHA-256 (lower-case hex) of each bearer token → client name. */
+export function serviceTokensOf(config: Config): Map<string, string> {
+  const tokens = new Map<string, string>();
+  for (const entry of (config.SERVICE_TOKENS ?? '').split(',')) {
+    const [name, hash] = entry.trim().split(':');
+    if (name && hash) tokens.set(hash.toLowerCase(), name);
+  }
+  return tokens;
 }
 
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
