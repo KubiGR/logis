@@ -76,7 +76,7 @@ The calculations are pure functions in `@bcp/shared` (`analysis/*.ts`). The API 
    - Teams are ordered by BCP `placing` when present, otherwise by total team points, then by name.
    - Each team row shows its points and result (W/L/D against the opposing team) for each round, plus totals.
    - A round is flagged `bracket: true` (labelled "Bracket") when its team matchups involve fewer than half of the teams that played round 1. For example, The Summer I.T.T.'s round 6 has 1 matchup against 36 in round 1.
-2. **Rounds:** for each round, its team matchups ordered by table: teams, team points and result. Each matchup has its games: table, players, factions, result, game points, and VP and first turn when known. Singles events list their games directly.
+2. **Rounds:** for each round, its team matchups ordered by table: teams, team points and result. Each matchup has its games: table, players, factions, result, game points, and VP and first turn when known. The game score is centered below its Game points label. Singles events list their games directly.
 3. **Team detail** (`computeTeamContribution`):
    - The team's players, ordered by total game points (descending).
    - Each player's faction, with a line per round: opponent, opposing faction, result, game points and VP (when known).
