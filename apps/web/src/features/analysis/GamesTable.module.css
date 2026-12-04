@@ -42,6 +42,12 @@
   white-space: nowrap;
 }
 
+.gameScore {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
 .scoreLabel {
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-xs);
