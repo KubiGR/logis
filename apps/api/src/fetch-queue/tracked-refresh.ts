@@ -11,7 +11,7 @@ import {
   roundFetchIsFinal,
 } from '../repo/fetch-queue';
 import { trackedEventRefresh, type TrackerRefresh } from '../repo/service-trackers';
-import { findActiveSyncRun, latestEventSyncRuns } from '../repo/sync-runs';
+import { latestEventSyncRuns } from '../repo/sync-runs';
 import type { SyncRunner } from '../sync/runner';
 
 /** How long a running tracked event's data is good for, by the refresh its clients asked for. */
@@ -30,11 +30,13 @@ interface Deps {
 
 /**
  * First load of an event Logis never loaded: as a sync run, the way opening it by link does.
- * One that failed (BCP had no such event, or a restart cut it off) is tried again an interval later.
+ * One that failed (a restart cut it off, BCP was down) is tried again an interval later. One BCP
+ * answered 404 for is not: a typo'd id would cost BCP requests forever. A new PUT tries again.
  */
 async function loadIfDue(deps: Deps, eventId: string, intervalMs: number, now: Date) {
-  if (await findActiveSyncRun(deps.db, 'event', eventId)) return;
   const { event: last } = await latestEventSyncRuns(deps.db, eventId);
+  if (last?.errorCode === 'NOT_FOUND') return;
+  // A run still queued or running has no finish time: leave it be.
   const finishedAt = last?.finishedAt ? new Date(last.finishedAt).getTime() : null;
   if (last && (finishedAt === null || now.getTime() - finishedAt < intervalMs)) return;
   await deps.runner.start({ kind: 'event', eventId });

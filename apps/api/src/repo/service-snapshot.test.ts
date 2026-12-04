@@ -218,6 +218,51 @@ describe('eventSnapshot', () => {
     });
   });
 
+  it('names a departed player from their latest pairing that is really theirs', async () => {
+    await db.insert(events).values(event('RTT1'));
+    await db.insert(players).values(player('P1', { name: 'Anna Alpha', placing: 1 }));
+    const gone = (firstName: string, id = 'GONE') => ({
+      player2: { id, firstName, lastName: 'Gone', faction: { name: 'Necrons' } },
+    });
+    await db.insert(games).values([
+      // Ids sort against rounds here, so the pick can't come from the query order.
+      game('G9', {
+        round: 1,
+        playerAId: 'P1',
+        playerBId: 'GONE',
+        result: 'a_win',
+        raw: gone('Old'),
+      }),
+      game('G1', {
+        round: 2,
+        playerAId: 'P1',
+        playerBId: 'GONE',
+        result: 'a_win',
+        raw: gone('New'),
+      }),
+      // A pairing whose side B is someone else's entry says nothing about GONE.
+      game('G0', {
+        round: 3,
+        playerAId: 'P1',
+        playerBId: 'GONE',
+        result: 'draw',
+        raw: gone('Wrong', 'OTHER'),
+      }),
+    ]);
+    const departed = (await eventSnapshot(db, 'RTT1'))?.players.find((p) => p.id === 'GONE');
+    expect(departed).toEqual({
+      id: 'GONE',
+      name: 'New Gone',
+      faction: 'Necrons',
+      bcpUserId: null,
+      placing: null,
+      wins: 0,
+      draws: 1,
+      losses: 2,
+      dropped: true,
+    });
+  });
+
   it('includes teams and team pairings for a team event', async () => {
     await db
       .insert(events)

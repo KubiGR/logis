@@ -97,13 +97,13 @@ Response `200` (already tracked by this client) or `201` (new tracker): a **trac
 
 `state` is one of:
 
-| `state`   | Meaning                                                                                                                                                  |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pending` | Queued; no data yet.                                                                                                                                     |
-| `ready`   | A snapshot is available.                                                                                                                                 |
-| `failed`  | The last load failed. A first load is tried again an interval later; a failed refresh job waits for an admin's Retry in Logis, as for every other event. |
-| `removed` | BCP no longer has the event (`removedFromBcpAt`). Not retried.                                                                                           |
-| `blocked` | A Logis admin blocked the event. Not fetched.                                                                                                            |
+| `state`   | Meaning                                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pending` | Queued; no data yet.                                                                                                                                                                                                           |
+| `ready`   | A snapshot is available.                                                                                                                                                                                                       |
+| `failed`  | The last load failed. A first load is tried again an interval later, unless BCP said it has no such event (then only a new `PUT` retries); a failed refresh job waits for an admin's Retry in Logis, as for every other event. |
+| `removed` | BCP no longer has the event (`removedFromBcpAt`). Not retried.                                                                                                                                                                 |
+| `blocked` | A Logis admin blocked the event. Not fetched.                                                                                                                                                                                  |
 
 ### `DELETE /api/v1/tracked/{bcpId}` — stop tracking
 

@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/client';
-import { events, fetchQueue } from '../db/schema';
+import { events, fetchQueue, syncRuns } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { findEvent } from '../repo/events';
 import { trackEvent } from '../repo/service-trackers';
@@ -28,7 +28,26 @@ afterAll(() => close());
 beforeEach(async () => {
   await runner.idle();
   await resetDb(db);
+  vi.restoreAllMocks();
 });
+
+/** A first load of `eventId` that ended `minutes` ago (or is still running when status says so). */
+async function firstLoad(
+  eventId: string,
+  status: 'failed' | 'running',
+  minutes: number,
+  errorCode: 'NOT_FOUND' | 'INTERNAL' | null = null,
+) {
+  await db.insert(syncRuns).values({
+    kind: 'event',
+    eventId,
+    params: { kind: 'event', eventId },
+    status,
+    errorCode,
+    startedAt: minutesAgo(minutes + 1),
+    finishedAt: status === 'failed' ? minutesAgo(minutes) : null,
+  });
+}
 
 /** A 3-round RTT that started at 10:00 today and runs until 20:00. */
 async function runningRtt(id: string, lastSyncedAt: Date) {
@@ -81,6 +100,34 @@ describe('planTrackedRefresh', () => {
     expect((await findEvent(db, 'EVTTEAM0001'))?.lastSyncedAt).not.toBeNull();
   });
 
+  it('retries a first load that failed for another reason, but only an interval later', async () => {
+    const start = vi.spyOn(runner, 'start');
+    await trackEvent(db, 'yafka', 'SOON', 'live', now);
+    await firstLoad('SOON', 'failed', 10, 'INTERNAL');
+    await trackEvent(db, 'yafka', 'LATER', 'live', now);
+    await firstLoad('LATER', 'failed', 16, 'INTERNAL');
+    await planTrackedRefresh({ db, runner }, now);
+    expect(start.mock.calls.map(([request]) => request)).toEqual([
+      { kind: 'event', eventId: 'LATER' },
+    ]);
+  });
+
+  it('never retries an event BCP said it does not have', async () => {
+    const start = vi.spyOn(runner, 'start');
+    await trackEvent(db, 'yafka', 'TYPO', 'live', now);
+    await firstLoad('TYPO', 'failed', 600, 'NOT_FOUND');
+    await planTrackedRefresh({ db, runner }, now);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('leaves a first load that is still running alone', async () => {
+    const start = vi.spyOn(runner, 'start');
+    await trackEvent(db, 'yafka', 'BUSY', 'live', now);
+    await firstLoad('BUSY', 'running', 0);
+    await planTrackedRefresh({ db, runner }, now);
+    expect(start).not.toHaveBeenCalled();
+  });
+
   it('refreshes a running live event, and its rounds, after 15 minutes', async () => {
     await runningRtt('LIVE', minutesAgo(16));
     await roundsFetched('LIVE', minutesAgo(16));
@@ -113,6 +160,25 @@ describe('planTrackedRefresh', () => {
     await planTrackedRefresh({ db, runner }, now);
     expect((await queued()).map((job) => job.kind)).toEqual([
       'event',
+      'pairings-round',
+      'pairings-round',
+      'pairings-round',
+    ]);
+  });
+
+  it('leaves a failed load for an admin to retry, but still fetches the rounds', async () => {
+    await runningRtt('FAILED', minutesAgo(16));
+    await roundsFetched('FAILED', minutesAgo(16));
+    await db.insert(fetchQueue).values({
+      kind: 'event',
+      eventId: 'FAILED',
+      status: 'failed',
+      queuedAt: minutesAgo(16),
+      finishedAt: minutesAgo(16),
+    });
+    await trackEvent(db, 'yafka', 'FAILED', 'live', now);
+    await planTrackedRefresh({ db, runner }, now);
+    expect((await queued()).map((job) => job.kind)).toEqual([
       'pairings-round',
       'pairings-round',
       'pairings-round',

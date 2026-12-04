@@ -56,13 +56,21 @@ describe('service trackers', () => {
   });
 
   it('refreshes each tracked event as often as its most eager client asks', async () => {
-    await trackEvent(db, 'yafka', 'EVT1', 'standard', monday);
-    await trackEvent(db, 'other', 'EVT1', 'live', monday);
+    // Both orders: whichever row comes back first, live wins.
+    await trackEvent(db, 'a-app', 'EVT1', 'live', monday);
+    await trackEvent(db, 'b-app', 'EVT1', 'standard', monday);
+    await trackEvent(db, 'c-app', 'EVT1', 'live', monday);
+    await trackEvent(db, 'a-app', 'EVT3', 'standard', monday);
+    await trackEvent(db, 'b-app', 'EVT3', 'live', monday);
+    await trackEvent(db, 'a-app', 'EVT4', 'live', monday);
+    await trackEvent(db, 'b-app', 'EVT4', 'standard', monday);
     await trackEvent(db, 'yafka', 'EVT2', 'standard', monday);
     expect(await trackedEventRefresh(db)).toEqual(
       new Map([
         ['EVT1', 'live'],
         ['EVT2', 'standard'],
+        ['EVT3', 'live'],
+        ['EVT4', 'live'],
       ]),
     );
   });
