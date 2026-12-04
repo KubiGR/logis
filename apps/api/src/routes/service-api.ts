@@ -14,9 +14,13 @@ import { trackerBody } from '../tracked-events';
 import { parseInput } from '../validation';
 
 const BcpIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/, 'Not a BCP event id');
-/** A strong ETag over exactly the snapshot, so it changes when (and only when) the data does. */
-const etagOf = (snapshot: unknown) =>
-  `"${createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')}"`;
+/**
+ * A strong ETag over the snapshot and `complete`: it changes when the data does, or when the event
+ * becomes complete (often with the same data), so a client polling with If-None-Match sees both.
+ * Not over the sync times: a refresh that found nothing new stays a 304.
+ */
+const etagOf = (snapshot: unknown, complete: boolean) =>
+  `"${createHash('sha256').update(JSON.stringify({ snapshot, complete })).digest('hex')}"`;
 
 const TrackBodySchema = z.object({ refresh: z.enum(['standard', 'live']).default('standard') });
 
@@ -75,7 +79,12 @@ export function serviceApiRoutes(deps: {
       const snapshot = event?.lastSyncedAt ? await eventSnapshot(db, bcpId) : null;
       if (!event || !snapshot) return c.json(await trackerBody(db, tracker), 202);
 
-      const etag = etagOf(snapshot);
+      // Loaded after it ended and every round's pairings are final: nothing more will change.
+      const complete =
+        eventPhase(event, deps.now()) === 'finished' &&
+        !syncedBeforeEnd(event) &&
+        event.pairingsSyncedAt !== null;
+      const etag = etagOf(snapshot, complete);
       c.header('ETag', etag);
       c.header('Cache-Control', 'no-cache');
       const wanted = (c.req.header('if-none-match') ?? '').split(',').map((tag) => tag.trim());
@@ -83,11 +92,7 @@ export function serviceApiRoutes(deps: {
       return c.json({
         syncedAt: event.lastSyncedAt?.toISOString() ?? null,
         pairingsSyncedAt: event.pairingsSyncedAt?.toISOString() ?? null,
-        // Loaded after it ended and every round's pairings are final: nothing more will change.
-        complete:
-          eventPhase(event, deps.now()) === 'finished' &&
-          !syncedBeforeEnd(event) &&
-          event.pairingsSyncedAt !== null,
+        complete,
         snapshot,
       });
     })

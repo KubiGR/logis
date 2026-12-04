@@ -130,7 +130,7 @@ knows that client depends on.
 | `410 NOT_FOUND`     | BCP removed the event.                                                 |
 | `409 EVENT_BLOCKED` | A Logis admin blocked it (Logis's existing status for blocked events). |
 
-Headers: `ETag` (a hash of the `snapshot` object only, so it changes exactly when the data does) and
+Headers: `ETag` (a hash of the `snapshot` and `complete`, so it changes when the data does or the event becomes complete) and
 `Cache-Control: no-cache`.
 
 Body:

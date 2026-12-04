@@ -262,12 +262,18 @@ describe('event snapshots', () => {
     const app = makeApp();
     await call(app, 'PUT', '/api/v1/tracked/EVTTEAM0001');
     await runner.idle();
+    const before = await call(app, 'GET', snapshotPath);
+    expect(((await before.json()) as { complete: boolean }).complete).toBe(false);
     await db
       .update(events)
       .set({ pairingsSyncedAt: new Date('2026-04-01T00:00:00Z') })
       .where(eq(events.id, 'EVTTEAM0001'));
-    const body = (await (await call(app, 'GET', snapshotPath)).json()) as { complete: boolean };
-    expect(body.complete).toBe(true);
+    // The standings didn't change, but becoming complete must not be hidden behind a 304.
+    const after = await call(app, 'GET', snapshotPath, {
+      headers: { 'if-none-match': before.headers.get('etag') ?? '' },
+    });
+    expect(after.status).toBe(200);
+    expect(((await after.json()) as { complete: boolean }).complete).toBe(true);
   });
 
   it('answers 410 for an event BCP removed and 409 for one an admin blocked', async () => {
