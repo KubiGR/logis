@@ -15,7 +15,7 @@ const ref = (id: string, name: string, faction: string): PlayerRef => ({
   detachments: [],
   userId: null,
 });
-const ana = ref('P1', 'Ana Unbeaten', 'Orks');
+const ana = { ...ref('P1', 'Ana Unbeaten', 'Orks'), detachments: ['War Horde'] };
 const bo = ref('P2', 'Bo Drawn', 'Necrons');
 const cy = ref('P3', 'Cy Lost', 'Aeldari');
 const ed = ref('P5', 'Ed Lost', 'Tyranids');
@@ -89,9 +89,11 @@ describe('LiveSection', () => {
     expect(entries).toHaveLength(2);
     expect(entries[0]).toHaveTextContent('Ana Unbeaten');
     expect(entries[0]).toHaveTextContent('2-0-0');
+    expect(entries[0]).toHaveTextContent('Orks · War Horde');
     expect(entries[0]).toHaveTextContent('Cy Lost');
     expect(entries[0]).toHaveTextContent(/playing/i);
     expect(entries[1]).toHaveTextContent('1-0-1');
+    expect(entries[1]).toHaveTextContent('Necrons');
     expect(entries[1]).toHaveTextContent('55–50');
     expect(entries[1]).not.toHaveTextContent(/playing/i);
 

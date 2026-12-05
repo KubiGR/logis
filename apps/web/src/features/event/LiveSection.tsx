@@ -4,6 +4,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
+import { PlayerLine } from '../../components/PlayerLine';
 import { formatPoints, roundName } from '../analysis/format';
 import { liveQuery } from './event-queries';
 import classes from './LiveSection.module.css';
@@ -34,6 +35,14 @@ function RaceCard({ entry }: { entry: TitleRaceEntry }) {
           {entry.wins}-0-{entry.draws}
         </Text>
       </div>
+      <Text size="xs" c="dimmed" className={`${classes.name} ${classes.army}`}>
+        <PlayerLine
+          faction={player.faction}
+          factionGuessed={player.factionGuessed}
+          detachments={player.detachments}
+          disposition={player.disposition}
+        />
+      </Text>
       <div className={classes.line}>
         <Text size="xs" c="dimmed" className={classes.name}>
           {game === null
