@@ -203,4 +203,23 @@ describe('EventPage', () => {
     expect(playersTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('tab', { name: 'Standings' })).toBeNull();
   });
+
+  it('shows a Live section above the tabs while the event runs', async () => {
+    stubFetchRoutes({
+      'GET /api/auth/me': { authRequired: false, user: null },
+      'GET /api/events/EVT1/players': { items: [] },
+      'GET /api/events/EVT1/live': { round: 1, titleRace: [], recent: [] },
+      'GET /api/events/EVT1': anEventDetail({
+        isTeamEvent: false,
+        ended: false,
+        pairings: { ...anEventDetail().pairings, roundsDone: 1 },
+      }),
+    });
+    renderWithProviders(<EventPage eventId="EVT1" {...tabProps} />);
+    const live = await screen.findByRole('region', { name: 'Live' });
+    expect(live).toHaveTextContent('No unbeaten players.');
+    expect(live.compareDocumentPosition(screen.getByRole('tablist'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
 });

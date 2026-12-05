@@ -198,6 +198,8 @@ export const games = pgTable(
     gamePointsB: real('game_points_b'),
     firstTurn: side('first_turn'),
     result: gameResult('result'),
+    /** When the game first got a result in Logis (not BCP's updated_at); null while unreported. */
+    reportedAt: timestamptz('reported_at'),
     raw: jsonb('raw').notNull(),
     ...auditColumns,
   },
