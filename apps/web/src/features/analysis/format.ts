@@ -26,3 +26,9 @@ export const formatTotals = (totals: Totals): string =>
 /** A round's name: BCP's label when it has one (WCW's 4.5 is "Shadow Round"), else "Round N". */
 export const roundName = (round: number, labels: Record<string, string> = {}): string =>
   labels[String(round)] ?? `Round ${String(round)}`;
+
+/** A round's compact name for team views: BCP's label, else "R2"; " · Bracket" for bracket rounds. */
+export const shortRoundName = (
+  { round, bracket }: { round: number; bracket: boolean },
+  labels: Record<string, string> = {},
+): string => `${labels[String(round)] ?? `R${String(round)}`}${bracket ? ' · Bracket' : ''}`;

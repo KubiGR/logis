@@ -12,7 +12,7 @@ import { eventQuery, playersQuery } from '../event/event-queries';
 import { ListDrawer } from '../event/ListDrawer';
 import { roundsQuery, teamQuery } from './analysis-queries';
 import { GamesTable } from './GamesTable';
-import { formatPoints, formatTotals, outcomeLabel } from './format';
+import { formatPoints, formatTotals, outcomeLabel, shortRoundName } from './format';
 import { matchupFor, type TeamMatchup } from './team-matches';
 import { useRefreshWhenPairingsSettle } from './useRefreshWhenPairingsSettle';
 import { PlayerName } from '../rankings/PlayerName';
@@ -67,8 +67,16 @@ interface TeamRoundMatch {
   view: TeamMatchup;
 }
 
-function TeamMatchRow({ round, view }: { round: RoundView; view: TeamMatchup }) {
-  const prefix = round.bracket ? `R${round.round} · Bracket` : `R${round.round}`;
+function TeamMatchRow({
+  round,
+  view,
+  labels,
+}: {
+  round: RoundView;
+  view: TeamMatchup;
+  labels: Record<string, string> | undefined;
+}) {
+  const prefix = shortRoundName(round, labels);
   return (
     <Text size="sm">
       {prefix} ·{' '}
@@ -99,6 +107,7 @@ function TeamMatches({
 }) {
   const rounds = useQuery(roundsQuery(eventId, live));
   const players = useQuery(playersQuery(eventId));
+  const labels = useQuery(eventQuery(eventId)).data?.pairings.roundLabels;
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(null);
 
   if (rounds.isPending) return <CardsSkeleton label="Loading rounds" groups={0} cards={3} dense />;
@@ -126,7 +135,7 @@ function TeamMatches({
             {teamRounds.map(({ round, view }) => (
               <Accordion.Item key={view.matchupId} value={view.matchupId}>
                 <Accordion.Control>
-                  <TeamMatchRow round={round} view={view} />
+                  <TeamMatchRow round={round} view={view} labels={labels} />
                 </Accordion.Control>
                 <Accordion.Panel>
                   <GamesTable
@@ -221,9 +230,7 @@ export function TeamPage({ eventId, teamId }: { eventId: string; teamId: string 
                     <Text size="xs" c="dimmed" className="numeric">
                       {round === undefined
                         ? ''
-                        : round.bracket
-                          ? `R${String(round.round)} · Bracket`
-                          : `R${String(round.round)}`}
+                        : shortRoundName(round, event.data?.pairings.roundLabels)}
                     </Text>
                     <RoundCell cell={cell} />
                   </div>

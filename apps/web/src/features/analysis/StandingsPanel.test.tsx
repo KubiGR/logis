@@ -62,6 +62,31 @@ describe('StandingsPanel', () => {
     expect(screen.getByText('2-0-0')).toBeInTheDocument();
   });
 
+  it("names a labelled round by BCP's name and keeps the short form for the others", async () => {
+    stubFetchRoutes({ 'GET /api/events/EVT1/standings': standings });
+    renderWithRouter(
+      <StandingsPanel
+        event={anEventDetail({
+          pairings: {
+            syncedAt: null,
+            roundCount: 2,
+            roundsDone: 2,
+            queued: 0,
+            queuedRounds: 0,
+            failed: 0,
+            failedRounds: [],
+            loadFailed: false,
+            gamesAvailable: true,
+            roundLabels: { '1': 'Opening Round' },
+          },
+        })}
+      />,
+    );
+    expect((await screen.findAllByText('Opening Round')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('R1')).not.toBeInTheDocument();
+    expect(screen.getAllByText('R2 · Bracket').length).toBeGreaterThan(0);
+  });
+
   it('sorts by the order picked', async () => {
     stubFetchRoutes({ 'GET /api/events/EVT1/standings': standings });
     renderWithRouter(<StandingsPanel event={anEventDetail()} />);

@@ -363,6 +363,8 @@ const jobColumns = {
   eventName: events.name,
   playerName: players.name,
   round: fetchQueue.round,
+  // round_labels is keyed like String(round) in JS ("4.5", "1"), which is how Postgres prints a real.
+  roundLabel: sql<string | null>`${events.roundLabels} ->> (${fetchQueue.round}::text)`,
 };
 
 /**

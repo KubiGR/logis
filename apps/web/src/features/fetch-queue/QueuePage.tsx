@@ -20,13 +20,13 @@ import { QueueControls } from './QueueControls';
 type Job = QueueDetails['next'][number];
 type Failure = QueueDetails['failures'][number];
 
-/** "Ada Archer", "Round 4" or "Event load": what a job fetches. */
-function whatOf(job: Pick<Job, 'kind' | 'playerName' | 'round'>): string {
+/** "Ada Archer", "Round 4", "Shadow Round" or "Event load": what a job fetches. */
+function whatOf(job: Pick<Job, 'kind' | 'playerName' | 'round' | 'roundLabel'>): string {
   switch (job.kind) {
     case 'list':
       return job.playerName ?? 'A list';
     case 'pairings-round':
-      return job.round === null ? 'Pairings' : `Round ${String(job.round)}`;
+      return job.round === null ? 'Pairings' : (job.roundLabel ?? `Round ${String(job.round)}`);
     case 'event':
       return 'Event load';
   }
@@ -44,7 +44,7 @@ function JobCard({
   note,
   noteColor,
 }: {
-  job: Pick<Job, 'kind' | 'playerName' | 'round' | 'eventId' | 'eventName'>;
+  job: Pick<Job, 'kind' | 'playerName' | 'round' | 'roundLabel' | 'eventId' | 'eventName'>;
   note: string;
   noteColor?: string;
 }) {

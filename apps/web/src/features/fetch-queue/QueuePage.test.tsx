@@ -20,6 +20,7 @@ const job = {
   eventId: 'EVT1',
   eventName: 'Sample Team Open',
   round: null,
+  roundLabel: null,
 };
 
 const details = (overrides: Partial<QueueDetails> = {}): QueueDetails => ({
@@ -116,6 +117,32 @@ describe('QueuePage', () => {
     expect(rows[0]?.textContent).toContain('Cara Cole');
     expect(rows[0]?.textContent).toContain('Fetching');
     expect(rows[1]?.textContent).toContain('Background');
+  });
+
+  it("names a pairings round by BCP's label when it has one", async () => {
+    stubFetchRoutes(
+      routes(
+        details({
+          next: [
+            {
+              ...job,
+              id: 6,
+              kind: 'pairings-round',
+              eventName: 'WCW 2026',
+              playerName: null,
+              round: 4.5,
+              roundLabel: 'Shadow Round',
+              status: 'queued',
+              origin: 'user',
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithRouter(<QueuePage />);
+    const next = within(await screen.findByRole('list', { name: 'Up next' }));
+    expect(next.getByText('Shadow Round')).toBeInTheDocument();
+    expect(next.queryByText('Round 4.5')).not.toBeInTheDocument();
   });
 
   it('says when nothing failed and nothing waits', async () => {
