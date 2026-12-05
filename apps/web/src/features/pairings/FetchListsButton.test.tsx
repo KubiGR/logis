@@ -24,6 +24,10 @@ const player = (bcpId: string, teamId: string, faction: string) => ({
   detachments: ['Fresh Detachment'],
   listStatus: 'fetched',
   listError: null,
+  group: null,
+  region: null,
+  pod: null,
+  countryCode: null,
   listErrorCode: null,
 });
 const ids = [0, 1, 2, 3, 4];

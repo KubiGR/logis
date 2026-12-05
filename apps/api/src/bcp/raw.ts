@@ -17,6 +17,22 @@ export function toNumberOrNull(value: unknown): number | null {
 
 const bcpNumber = z.unknown().transform(toNumberOrNull);
 
+/** An optional whole number that fits a database integer; anything else (absent, text) is null. */
+const optionalInt = z
+  .unknown()
+  .optional()
+  .transform((value) =>
+    typeof value === 'number' && Number.isInteger(value) && Math.abs(value) <= 2_147_483_647
+      ? value
+      : null,
+  );
+
+/** An optional, trimmed text; anything else (absent, blank, not text) is null. */
+const optionalText = z
+  .unknown()
+  .optional()
+  .transform((value) => (typeof value === 'string' ? value.trim() || null : null));
+
 export const RawPageEnvelope = z.object({
   data: z.array(z.unknown()),
   // A string cursor means more pages. BCP sometimes sends an object instead (seen on the page
@@ -48,12 +64,6 @@ export const RawEventSearchItem = z.object({
 export type RawEventSearchItem = z.output<typeof RawEventSearchItem>;
 
 const optionalNumber = z.unknown().optional().transform(toNumberOrNull);
-
-/** Optional text: trimmed, null when absent, blank or not a string. */
-const optionalText = z
-  .unknown()
-  .optional()
-  .transform((value) => (typeof value === 'string' ? value.trim() || null : null));
 
 /** An optional list whose items we can't read are dropped; anything but an array is empty. */
 function leniently<S extends z.ZodType>(item: S) {
@@ -164,6 +174,15 @@ export const RawPlayer = z.object({
   dropped: z.boolean().nullish(),
   listId: z.string().nullish(),
   total_games: z.array(RawGameSummary).nullish(),
+  /**
+   * Grouped events (WCW): the player's group, the region they entered from (BCP calls it
+   * groupName), their pod once the pod phase starts, and their country. Optional extras: a value
+   * we can't read is null, never a failed sync.
+   */
+  groupID: optionalInt,
+  groupName: optionalText,
+  podNum: optionalInt,
+  countryCode: optionalText,
 });
 export type RawPlayer = z.output<typeof RawPlayer>;
 

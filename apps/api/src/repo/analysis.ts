@@ -21,6 +21,7 @@ export async function loadEventAnalysis(db: Db, eventId: string): Promise<EventA
         faction: players.faction,
         teamId: players.teamId,
         disposition: players.disposition,
+        group: players.groupId,
         parsedArmy: armyLists.parsedArmy,
         detachments: armyLists.detachments,
         parsedDisposition: armyLists.parsedDisposition,
@@ -66,6 +67,7 @@ export async function loadEventAnalysis(db: Db, eventId: string): Promise<EventA
       userId: row.userId,
       ...army,
       teamId: row.teamId,
+      group: row.group,
       disposition: row.disposition ?? knownDisposition(row.parsedDisposition),
       // Detachment unknown when one isn't English or is outside the army's BSData list.
       detachments: rules.detachments(army.faction, row.detachments ?? []),

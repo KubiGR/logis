@@ -98,3 +98,16 @@ export function filterRound(round: RoundView, query: string) {
 
   return { primary: results(false), related: results(true) };
 }
+
+/** A round's games where either player is in `group` (null: every game); emptied matchups go. */
+export function filterRoundByGroup(round: RoundView, group: number | null): RoundView {
+  if (group === null) return round;
+  const inGroup = (game: GameView) => game.playerA.group === group || game.playerB?.group === group;
+  return {
+    ...round,
+    matchups: round.matchups
+      .map((matchup) => ({ ...matchup, games: matchup.games.filter(inGroup) }))
+      .filter((matchup) => matchup.games.length > 0),
+    games: round.games.filter(inGroup),
+  };
+}

@@ -56,6 +56,10 @@ export async function upsertPlayers(db: Db, list: Fetched<Player>[]): Promise<vo
         dropped: player.dropped,
         listId: player.listBcpId,
         disposition: player.disposition,
+        groupId: player.group,
+        region: player.region,
+        pod: player.pod,
+        countryCode: player.countryCode,
         raw: player.raw,
       })),
     )
@@ -210,6 +214,10 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       dropped: player.dropped,
       disposition: player.disposition ?? knownDisposition(row.parsedDisposition),
       detachments: row.detachments ?? [],
+      group: player.groupId,
+      region: player.region,
+      pod: player.pod,
+      countryCode: player.countryCode,
       ...listStateOf(player.listId, storedListId, queue.get(player.id)),
       ...(strength && {
         opponents: {

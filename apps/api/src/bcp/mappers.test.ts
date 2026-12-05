@@ -457,6 +457,45 @@ describe('mapPlayer', () => {
       dropped: false,
       listBcpId: 'L1',
       disposition: null,
+      group: null,
+      region: null,
+      pod: null,
+      countryCode: null,
+    });
+  });
+
+  it('reads the group, region (BCP’s groupName), pod and country', () => {
+    const raw = parseBcp(
+      RawPlayer,
+      {
+        id: 'P6',
+        groupID: 13,
+        groupName: 'Southern Europe',
+        extendedGroupName: 'Group 13: Southern Europe',
+        podNum: 5,
+        countryCode: 'ES',
+      },
+      'test',
+    );
+    expect(mapPlayer(raw, 'E1')).toMatchObject({
+      group: 13,
+      region: 'Southern Europe',
+      pod: 5,
+      countryCode: 'ES',
+    });
+  });
+
+  it('treats a group, region, pod or country it can’t read as unknown, not a failed sync', () => {
+    const raw = parseBcp(
+      RawPlayer,
+      { id: 'P7', groupID: 'thirteen', groupName: '  ', podNum: { n: 1 }, countryCode: 34 },
+      'test',
+    );
+    expect(mapPlayer(raw, 'E1')).toMatchObject({
+      group: null,
+      region: null,
+      pod: null,
+      countryCode: null,
     });
   });
 

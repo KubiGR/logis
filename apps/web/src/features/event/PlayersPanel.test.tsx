@@ -1,7 +1,9 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter, stubFetchRoutes } from '../../test/render';
 import { anEventDetail, aPlayer as samplePlayer } from '../../test/sample-data';
+import type { PlayerSearch } from './event-search';
 import { PlayersPanel } from './PlayersPanel';
 
 // mantine-datatable decides per-column visibility with `useMediaQuery`, which calls
@@ -37,6 +39,14 @@ const pickSort = async (label: string) => {
   if (input === undefined) throw new Error('no Sort by input');
   fireEvent.click(input);
   fireEvent.click(await screen.findByRole('option', { name: label }));
+};
+
+/** Picks an option from a single-choice filter. */
+const pickOption = async (label: string, option: string) => {
+  const [input] = screen.getAllByLabelText(label);
+  if (input === undefined) throw new Error(`no ${label} input`);
+  fireEvent.click(input);
+  fireEvent.click(await screen.findByRole('option', { name: option }));
 };
 
 /** The card a player's name is on. */
@@ -427,6 +437,81 @@ describe('PlayersPanel', () => {
     expect(await screen.findByText('Ada Archer')).toBeInTheDocument();
     expect(screen.getByText('Cara Cole')).toBeInTheDocument();
     expect(screen.queryByText('Nyx None')).not.toBeInTheDocument();
+  });
+
+  it('shows each player’s group, and group and region filters kept in the address', async () => {
+    stubFetchRoutes({
+      'GET /api/events/EVT1/players': {
+        items: [
+          aPlayer({ bcpId: 'P1', name: 'Ron Eliyahoo', group: 13, region: 'Southern Europe' }),
+          aPlayer({ bcpId: 'P2', name: 'Cara Cole', group: 2, region: 'Western Europe' }),
+          aPlayer({ bcpId: 'P3', name: 'Wim Wolf', group: 13, region: 'Western Europe' }),
+        ],
+      },
+    });
+    // Stands in for the event page: the search lives in the address.
+    const changes: PlayerSearch[] = [];
+    function WithAddress() {
+      const [search, setSearch] = useState<PlayerSearch>({});
+      return (
+        <PlayersPanel
+          event={anEventDetail({ isTeamEvent: false })}
+          loadingFromBcp={false}
+          playerSearch={search}
+          onPlayerSearchChange={(change) => {
+            changes.push(change);
+            setSearch((previous) => ({ ...previous, ...change }));
+          }}
+        />
+      );
+    }
+    renderWithRouter(<WithAddress />);
+
+    await screen.findByRole('link', { name: 'Ron Eliyahoo' });
+    expect(within(cardOf('Ron Eliyahoo')).getByText('Group 13')).toBeInTheDocument();
+    expect(within(cardOf('Cara Cole')).getByText('Group 2')).toBeInTheDocument();
+
+    await pickOption('Group', 'Group 13');
+    expect(await screen.findByText('2 of 3 players')).toBeInTheDocument();
+    expect(screen.queryByText('Cara Cole')).not.toBeInTheDocument();
+
+    await pickOption('Region', 'Western Europe');
+    expect(await screen.findByText('1 of 3 players')).toBeInTheDocument();
+    expect(screen.getByText('Wim Wolf')).toBeInTheDocument();
+    expect(changes).toEqual([{ group: 13 }, { region: 'Western Europe' }]);
+  });
+
+  it('restores the group and region filters from the address', async () => {
+    stubFetchRoutes({
+      'GET /api/events/EVT1/players': {
+        items: [
+          aPlayer({ bcpId: 'P1', name: 'Ron Eliyahoo', group: 13, region: 'Southern Europe' }),
+          aPlayer({ bcpId: 'P3', name: 'Wim Wolf', group: 13, region: 'Western Europe' }),
+        ],
+      },
+    });
+    renderWithRouter(
+      <PlayersPanel
+        event={anEventDetail({ isTeamEvent: false })}
+        loadingFromBcp={false}
+        playerSearch={{ group: 13, region: 'Western Europe' }}
+      />,
+    );
+    expect(await screen.findByText('1 of 2 players')).toBeInTheDocument();
+    expect(screen.getByText('Wim Wolf')).toBeInTheDocument();
+  });
+
+  it('offers no group or region filter when no player has one', async () => {
+    stubFetchRoutes({
+      'GET /api/events/EVT1/players': { items: [aPlayer({ bcpId: 'P1', name: 'Ada Archer' })] },
+    });
+    renderWithRouter(
+      <PlayersPanel event={anEventDetail({ isTeamEvent: false })} loadingFromBcp={false} />,
+    );
+    await screen.findByRole('link', { name: 'Ada Archer' });
+    expect(screen.queryByLabelText('Group')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Region')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Group \d+$/)).not.toBeInTheDocument();
   });
 
   it('shows each player’s detachments, a detachment filter, and ⚠ on a guessed army', async () => {

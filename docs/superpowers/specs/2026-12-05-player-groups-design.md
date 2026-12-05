@@ -1,6 +1,6 @@
 # Player groups, regions and pods — design
 
-Status: not started. Needs: nothing. Unblocks: Groups view.
+Status: implemented (PR pending review). Needs: nothing. Unblocks: Groups view.
 
 ## Goal
 

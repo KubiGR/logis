@@ -122,6 +122,11 @@ export const players = pgTable(
     dropped: boolean('dropped').notNull(),
     listId: text('list_id'),
     disposition: text('disposition'),
+    /** Grouped events (WCW): the player's group, region (BCP's groupName), pod and country. */
+    groupId: integer('group_id'),
+    region: text('region'),
+    pod: integer('pod'),
+    countryCode: text('country_code'),
     raw: jsonb('raw').notNull(),
     ...auditColumns,
   },
