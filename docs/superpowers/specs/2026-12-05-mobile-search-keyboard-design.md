@@ -1,6 +1,6 @@
 # Phone keyboard over search results — design
 
-Status: not started. Needs: nothing.
+Status: implemented (`SearchField`), awaiting the on-device keyboard check and merge. Needs: nothing.
 
 ## Goal
 
