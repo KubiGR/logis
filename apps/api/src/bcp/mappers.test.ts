@@ -162,6 +162,21 @@ describe('mapEventDetail', () => {
     expect(mapEventDetail(raw)).toMatchObject({ roundCount: 8, extraRounds: [4.5, 6.5] });
   });
 
+  it('skips phase rounds it cannot read rather than failing the event', () => {
+    const raw = parseBcp(
+      RawEventDetail,
+      {
+        id: 'P',
+        name: 'Phased',
+        dates: { start: '2026-12-03T07:00:00.000Z' },
+        status: { numberOfRounds: 4 },
+        phases: [{ rounds: [{ label: 'TBD' }, { round: '2.5' }, { round: null }] }, {}],
+      },
+      'test',
+    );
+    expect(mapEventDetail(raw).extraRounds).toEqual([2.5]);
+  });
+
   it('has no in-between rounds without phases', () => {
     const raw = parseBcp(
       RawEventDetail,

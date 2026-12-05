@@ -56,7 +56,8 @@ export function mapEventDetail(raw: RawEventDetail): EventSummary {
     ...new Set(
       phaseRounds
         .map(({ round }) => round)
-        .filter((round) => round > 0 && !(Number.isInteger(round) && round <= roundCount)),
+        .filter((round): round is number => round !== null && round > 0)
+        .filter((round) => !(Number.isInteger(round) && round <= roundCount)),
     ),
   ].sort((a, b) => a - b);
   return {
