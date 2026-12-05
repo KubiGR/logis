@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { GameResultSchema, SideSchema } from '../domain';
 
 const nullableNumber = z.number().nullable();
-const round = z.number().int().positive();
+/** A BCP round number; in-between rounds such as WCW's Shadow Round 4.5 aren't whole. */
+const round = z.number().positive();
 
 /** A result from one side's point of view. A bye counts as a win in totals. */
 export const OutcomeSchema = z.enum(['win', 'loss', 'draw', 'bye']);

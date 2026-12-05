@@ -21,6 +21,11 @@ export const EventSummarySchema = z.object({
   isTeamEvent: z.boolean(),
   isOnline: z.boolean(),
   roundCount: z.number().int().nonnegative(),
+  /**
+   * Rounds BCP lists besides 1..roundCount, such as WCW's Shadow Round 4.5. Only event detail
+   * knows them; undefined in search results.
+   */
+  extraRounds: z.array(z.number().positive()).optional(),
   ended: z.boolean(),
   hideLists: z.boolean(),
 });
@@ -64,7 +69,7 @@ export type Player = z.infer<typeof PlayerSchema>;
 export const TeamMatchupSchema = z.object({
   bcpId: z.string().min(1),
   eventBcpId: z.string().min(1),
-  round: z.number().int().positive(),
+  round: z.number().positive(),
   tableNo: z.number().int().nullable(),
   teamABcpId: z.string().min(1),
   teamBBcpId: z.string().nullable(),
@@ -77,7 +82,7 @@ export type TeamMatchup = z.infer<typeof TeamMatchupSchema>;
 export const GameSchema = z.object({
   bcpId: z.string().min(1),
   eventBcpId: z.string().min(1),
-  round: z.number().int().positive(),
+  round: z.number().positive(),
   tableNo: z.number().int().nullable(),
   teamMatchupBcpId: z.string().nullable(),
   playerABcpId: z.string().min(1),

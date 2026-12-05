@@ -8,6 +8,7 @@ import { eventPairingsJobs } from './repo/fetch-queue';
 import { storedPairingsSummary } from './repo/pairings';
 import { countEventParticipants } from './repo/participants';
 import { latestEventSyncRuns } from './repo/sync-runs';
+import { eventRounds } from './lib/rounds';
 
 /** Everything the event page header needs, or null when the event isn't in the catalogue. */
 export async function getEventDetail(
@@ -36,7 +37,8 @@ export async function getEventDetail(
     queueSeconds,
     pairings: {
       syncedAt: row.pairingsSyncedAt?.toISOString() ?? null,
-      roundCount: row.roundCount,
+      // Counts in-between rounds too, as roundsDone does once they're stored.
+      roundCount: eventRounds(row).length,
       roundsDone: stored.rounds,
       queued: jobs.queued,
       queuedRounds: jobs.queuedRounds,

@@ -4,6 +4,7 @@ import { EventBlockedError, NotFoundError } from '../errors';
 import { findEvent } from '../repo/events';
 import { enqueueEventPairings, eventPairingsJobs } from '../repo/fetch-queue';
 import type { FetchQueueWorker } from './worker';
+import { eventRounds } from '../lib/rounds';
 
 /**
  * Queues an event's pairings for the background worker; never fetches anything itself. An event
@@ -18,9 +19,7 @@ export async function queueEventPairings(
   const event = await findEvent(deps.db, eventId);
   if (!event) throw new NotFoundError(`Event ${eventId} is not in the local catalogue`);
   if (event.blockedAt) throw new EventBlockedError(eventId);
-  const rounds = event.lastSyncedAt
-    ? Array.from({ length: event.roundCount }, (_, index) => index + 1)
-    : null;
+  const rounds = event.lastSyncedAt ? eventRounds(event) : null;
   const queued = await enqueueEventPairings(deps.db, eventId, { rounds, priority });
   return { ...queued, estimatedSeconds: await deps.fetchQueue.estimateSecondsFor(eventId) };
 }

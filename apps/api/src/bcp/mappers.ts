@@ -50,6 +50,15 @@ export function mapEventSearchItem(raw: RawEventSearchItem): EventSummary {
 
 export function mapEventDetail(raw: RawEventDetail): EventSummary {
   const isTeamEvent = raw.format?.teamEvent ?? false;
+  const roundCount = raw.status?.numberOfRounds ?? 0;
+  const phaseRounds = (raw.phases ?? []).flatMap((phase) => phase.rounds ?? []);
+  const extraRounds = [
+    ...new Set(
+      phaseRounds
+        .map(({ round }) => round)
+        .filter((round) => round > 0 && !(Number.isInteger(round) && round <= roundCount)),
+    ),
+  ].sort((a, b) => a - b);
   return {
     bcpId: raw.id,
     name: raw.name.trim(),
@@ -61,7 +70,8 @@ export function mapEventDetail(raw: RawEventDetail): EventSummary {
     teamCount: isTeamEvent ? (raw.teamPlayerCounts?.total ?? null) : null,
     isTeamEvent,
     isOnline: raw.isOnlineEvent ?? false,
-    roundCount: raw.status?.numberOfRounds ?? 0,
+    roundCount,
+    extraRounds,
     ended: raw.status?.ended ?? false,
     hideLists: raw.flags?.hideLists ?? false,
   };

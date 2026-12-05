@@ -13,6 +13,7 @@ import {
 import { trackedEventRefresh, type TrackerRefresh } from '../repo/service-trackers';
 import { latestEventSyncRuns } from '../repo/sync-runs';
 import type { SyncRunner } from '../sync/runner';
+import { eventRounds } from '../lib/rounds';
 
 /** How long a running tracked event's data is good for, by the refresh its clients asked for. */
 export const TRACKED_REFRESH_MS: Record<TrackerRefresh, number> = {
@@ -60,14 +61,12 @@ async function queueDueWork(db: Db, event: EventRow, intervalMs: number, now: Da
 
   const { doneRounds } = await failedTargets(db, event.id);
   const failed = new Set(jobs.failedRounds);
-  const rounds = Array.from({ length: event.roundCount }, (_, index) => index + 1).filter(
-    (round) => {
-      if (failed.has(round)) return false;
-      const fetched = doneRounds.get(round) ?? null;
-      if (finished && roundFetchIsFinal(event, fetched, false, now)) return false;
-      return fetched === null || now.getTime() - fetched.getTime() >= intervalMs;
-    },
-  );
+  const rounds = eventRounds(event).filter((round) => {
+    if (failed.has(round)) return false;
+    const fetched = doneRounds.get(round) ?? null;
+    if (finished && roundFetchIsFinal(event, fetched, false, now)) return false;
+    return fetched === null || now.getTime() - fetched.getTime() >= intervalMs;
+  });
   if (rounds.length > 0) await enqueueEventPairings(db, event.id, { ...OPTIONS, rounds });
 }
 

@@ -4,7 +4,7 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BcpSource, type TournamentSource } from '../bcp/source';
 import type { Db } from '../db/client';
-import { events, fetchQueue, players, teams } from '../db/schema';
+import { events, fetchQueue, games, players, teams } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { NotFoundError } from '../errors';
 import { FetchQueueWorker } from '../fetch-queue/worker';
@@ -199,6 +199,74 @@ describe('SyncRunner', () => {
         { round: 2, status: 'done' },
         { round: 2, status: 'queued' },
       ]),
+    );
+  });
+
+  it('event: fetches a shadow round BCP numbers between two rounds (WCW round 4.5)', async () => {
+    // As BCP served WCW 2026: the group phase ends with "Shadow Round" 4.5, which numberOfRounds
+    // and currentRound don't count.
+    const asked: unknown[] = [];
+    const source = new BcpSource({
+      get({ path, query }) {
+        if (path === '/v2/events/wcw') {
+          return Promise.resolve({
+            id: 'wcw',
+            name: 'World Championships',
+            dates: { start: '2026-12-03T07:00:00Z' },
+            status: { started: true, ended: false, numberOfRounds: 8, currentRound: 5 },
+            phases: [
+              {
+                phase: 1,
+                label: 'Group Phase',
+                rounds: [
+                  { round: 1, label: 'Round 1' },
+                  { round: 2, label: 'Round 2' },
+                  { round: 3, label: 'Round 3' },
+                  { round: 4, label: 'Round 4' },
+                  { round: 4.5, label: 'Shadow Round', shadow: true },
+                ],
+              },
+              {
+                phase: 2,
+                label: 'Pod Phase',
+                rounds: [5, 6, 7, 8].map((round) => ({ round, label: `Round ${round}` })),
+              },
+            ],
+          });
+        }
+        if (path === '/v1/pairings') {
+          asked.push(query?.round);
+          if (query?.round !== 4.5) return Promise.resolve({ data: [] });
+          return Promise.resolve({
+            data: [
+              {
+                id: 'SHADOW26',
+                round: 4.5,
+                table: 26,
+                player1: { id: 'RON' },
+                player2: { id: 'JAKUB' },
+                metaData: { 'p1-gameResult': 0, 'p2-gameResult': 2, 'p1-gamePoints': 37 },
+              },
+            ],
+          });
+        }
+        return Promise.resolve({ active: [{ id: 'RON' }, { id: 'JAKUB' }] });
+      },
+    });
+    const runner = new SyncRunner({ db, source, logger: silentLogger, eventRule: ALL_EVENTS });
+    await runToCompletion(runner, { kind: 'event', eventId: 'wcw' });
+    expect(
+      (await db.select({ round: fetchQueue.round }).from(fetchQueue)).map(({ round }) => round),
+    ).toContain(4.5);
+
+    const worker = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 200 });
+    while ((await worker.tick()) === 'fetched');
+    expect(asked).toContain(4.5);
+    expect(await db.select({ id: games.id, round: games.round }).from(games)).toEqual([
+      { id: 'SHADOW26', round: 4.5 },
+    ]);
+    expect(await listEventPlayers(db, 'wcw')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ bcpId: 'RON', wins: 0, losses: 1 })]),
     );
   });
 

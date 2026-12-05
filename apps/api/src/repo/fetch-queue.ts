@@ -22,6 +22,7 @@ import type { Db } from '../db/client';
 import { events, fetchQueue, players } from '../db/schema';
 import { isEventBlocked } from './events';
 import { storedPairingRounds } from './pairings';
+import { eventRounds } from '../lib/rounds';
 
 export type FetchJobKind = (typeof fetchQueue.$inferSelect)['kind'];
 
@@ -562,7 +563,8 @@ export function roundFetchIsFinal(
 
 /**
  * Sets `events.pairings_synced_at` when no pairings job of the event is open and every round
- * 1..roundCount has a newest pairings-round job that is done and final (see roundFetchIsFinal).
+ * of the event (see eventRounds) has a newest pairings-round job that is done and final (see
+ * roundFetchIsFinal).
  * Returns whether it did.
  */
 export async function markPairingsSyncedIfComplete(
@@ -584,7 +586,7 @@ export async function markPairingsSyncedIfComplete(
   const done = new Map(
     newest.filter((row) => row.status === 'done').map((row) => [row.round, row.finishedAt]),
   );
-  for (let round = 1; round <= event.roundCount; round += 1) {
+  for (const round of eventRounds(event)) {
     if (!done.has(round)) return false;
     if (!roundFetchIsFinal(event, done.get(round) ?? null, stored.has(round), now)) return false;
   }

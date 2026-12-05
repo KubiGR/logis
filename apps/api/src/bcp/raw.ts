@@ -65,6 +65,13 @@ export const RawEventDetail = z.object({
   teamPlayerCounts: z.object({ total: z.number().nullish() }).nullish(),
   flags: z.object({ hideLists: z.boolean().nullish() }).nullish(),
   isOnlineEvent: z.boolean().nullish(),
+  /**
+   * Phased events (WCW) list their rounds here, including in-between rounds that
+   * `numberOfRounds` doesn't count, such as the Shadow Round 4.5.
+   */
+  phases: z
+    .array(z.object({ rounds: z.array(z.object({ round: z.number() })).nullish() }))
+    .nullish(),
 });
 export type RawEventDetail = z.output<typeof RawEventDetail>;
 
