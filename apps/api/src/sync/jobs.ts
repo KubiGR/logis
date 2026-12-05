@@ -15,6 +15,7 @@ import {
 import { enqueueEventPairings, USER_WAITING_PRIORITY } from '../repo/fetch-queue';
 import { scoredGameRounds } from '../repo/pairings';
 import { replaceEventPlayers, replaceEventTeams } from '../repo/participants';
+import { eventRounds } from '../lib/rounds';
 
 export interface Progress {
   setTotal(total: number): Promise<void>;
@@ -110,8 +111,10 @@ export async function syncEvent(
   const currentRound = Math.min(event.currentRound ?? 0, event.roundCount);
   if (queueLivePairings && !event.ended && currentRound > 0) {
     const scored = await scoredGameRounds(deps.db, eventId);
-    const rounds = Array.from({ length: currentRound }, (_, i) => i + 1).filter(
-      (round) => round === currentRound || !scored.has(round),
+    // Up to the current round, with an in-between round after it (WCW's Shadow Round 4.5 runs
+    // while BCP still says round 4); those and the current round are live, so always refetched.
+    const rounds = eventRounds(event).filter(
+      (round) => round < currentRound + 1 && (round >= currentRound || !scored.has(round)),
     );
     await enqueueEventPairings(deps.db, eventId, { rounds, priority: USER_WAITING_PRIORITY });
   }

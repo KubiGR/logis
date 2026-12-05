@@ -29,6 +29,7 @@ function toRow(event: EventSummary) {
     isTeamEvent: event.isTeamEvent,
     isOnline: event.isOnline,
     roundCount: event.roundCount,
+    extraRounds: event.extraRounds ?? [],
     ended: event.ended,
     hideLists: event.hideLists,
   };
@@ -52,6 +53,8 @@ export async function upsertEventSummaries(db: Db, list: Fetched<EventSummary>[]
           'city',
           'teamCount',
           'rawDetail',
+          // Only event detail knows the in-between rounds.
+          'extraRounds',
           'lastSyncedAt',
           // Our own bookkeeping, not BCP's: a re-save must not reset it.
           'pairingsSyncedAt',

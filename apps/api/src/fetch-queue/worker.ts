@@ -27,6 +27,7 @@ import {
 import { saveArmyList } from '../repo/lists';
 import { syncEvent } from '../sync/jobs';
 import { syncRoundPairings } from '../sync/round-pairings';
+import { eventRounds } from '../lib/rounds';
 
 /** Waits after the 1st and 2nd failed attempt; the 3rd failure is final. */
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000] as const;
@@ -212,7 +213,8 @@ export class FetchQueueWorker {
     const loading = order.some(
       (row) => row.eventId === eventId && row.kind === 'event' && row.followUp === 'pairings',
     );
-    const rounds = loading ? ((await findEvent(this.#options.db, eventId))?.roundCount ?? 0) : 0;
+    const loaded = loading ? await findEvent(this.#options.db, eventId) : undefined;
+    const rounds = loaded ? eventRounds(loaded).length : 0;
     return Math.ceil(((last + rounds) * this.intervalMs) / 1000);
   }
 
@@ -363,7 +365,7 @@ export class FetchQueueWorker {
     if (job.followUp === 'pairings' && event.removedFromBcpAt === null) {
       // Before markJobDone, so a failure here retries this job rather than a done row. Queueing
       // again is a no-op for rounds already open.
-      const rounds = Array.from({ length: event.roundCount }, (_, index) => index + 1);
+      const rounds = eventRounds(event);
       // The rounds inherit the load's priority and origin as they are now, not as claimed.
       const { priority, origin } = (await jobPriorityAndOrigin(db, job.id)) ?? job;
       await enqueueEventPairings(db, job.eventId, { rounds, priority, origin });

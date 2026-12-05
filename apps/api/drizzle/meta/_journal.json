@@ -190,6 +190,13 @@
       "when": 1796385641499,
       "tag": "0026_service-trackers",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796471795756,
+      "tag": "0027_decimal-rounds",
+      "breakpoints": true
     }
   ]
 }

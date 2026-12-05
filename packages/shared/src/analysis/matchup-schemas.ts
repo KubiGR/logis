@@ -66,7 +66,7 @@ export const CellGameSchema = z.object({
   id: z.string(),
   eventId: z.string(),
   eventName: z.string(),
-  round: z.number().int().positive(),
+  round: z.number().positive(),
   tableNo: z.number().int().nullable(),
   row: z.object({
     name: z.string(),

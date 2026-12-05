@@ -47,6 +47,11 @@ export const events = pgTable(
     isTeamEvent: boolean('is_team_event').notNull(),
     isOnline: boolean('is_online').notNull(),
     roundCount: integer('round_count').notNull(),
+    /** In-between rounds from event detail's phases, such as WCW's Shadow Round 4.5. */
+    extraRounds: real('extra_rounds')
+      .array()
+      .notNull()
+      .default(sql`'{}'::real[]`),
     ended: boolean('ended').notNull(),
     hideLists: boolean('hide_lists').notNull(),
     /** When event detail, teams and players were last fetched. Null = only seen in the catalogue. */
@@ -144,7 +149,7 @@ export const teamMatchups = pgTable(
     eventId: text('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
-    round: integer('round').notNull(),
+    round: real('round').notNull(),
     tableNo: integer('table_no'),
     teamAId: text('team_a_id').notNull(),
     teamBId: text('team_b_id'),
@@ -163,7 +168,7 @@ export const games = pgTable(
     eventId: text('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
-    round: integer('round').notNull(),
+    round: real('round').notNull(),
     tableNo: integer('table_no'),
     teamMatchupId: text('team_matchup_id'),
     playerAId: text('player_a_id').notNull(),
@@ -236,7 +241,7 @@ export const fetchQueue = pgTable(
     /** BCP list id when queued; the worker fetches exactly this list. */
     listId: text('list_id'),
     /** Only pairings-round jobs have a round. */
-    round: integer('round'),
+    round: real('round'),
     /** 'pairings' on an event job queued so pairings can follow: it queues the rounds when done. */
     followUp: text('follow_up'),
     /** 0 = normal, 10 = work someone is waiting for, -10 = automatic. Higher is claimed first. */

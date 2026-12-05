@@ -28,6 +28,7 @@ import { storedPairingRounds } from '../repo/pairings';
 import { findPlayersMissingLists, tidyDetachments } from '../repo/lists';
 import type { SyncRunner } from '../sync/runner';
 import { syncedBeforeEnd } from '../freshness';
+import { eventRounds } from '../lib/rounds';
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -216,7 +217,7 @@ export class AutoFetchPlanner {
       // A round fetched while the event ran may have come back empty (not played yet): fetch it
       // again, once, after the event is over by its dates (so it can't repeat every pass).
       const pastCutoff = eventFinishedBy(event) <= now;
-      const rounds = Array.from({ length: event.roundCount }, (_, i) => i + 1).filter((round) => {
+      const rounds = eventRounds(event).filter((round) => {
         if (!failed.doneRounds.has(round)) return true;
         const fetchedAt = failed.doneRounds.get(round) ?? null;
         return pastCutoff && !roundFetchIsFinal(event, fetchedAt, stored.has(round), now);

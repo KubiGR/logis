@@ -525,7 +525,7 @@ const QueueJobSchema = z.object({
   eventId: z.string(),
   eventName: z.string(),
   playerName: z.string().nullable(),
-  round: z.number().int().nullable(),
+  round: z.number().nullable(),
 });
 
 /** GET /api/fetch-queue/details: failures by reason, and what runs next. */
