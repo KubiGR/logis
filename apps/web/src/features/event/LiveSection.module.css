@@ -38,6 +38,16 @@
   white-space: nowrap;
 }
 
+.army {
+  /* The faction icon sits on this line, so give it room without growing the card much. */
+  line-height: 22px;
+}
+
+.army img {
+  width: 16px;
+  height: 16px;
+}
+
 .recent {
   margin: 0;
   padding: 0;
