@@ -173,3 +173,47 @@ export const TeamDetailResponseSchema = z.object({
   totals: TotalsSchema,
 });
 export type TeamDetailResponse = z.infer<typeof TeamDetailResponseSchema>;
+
+/** A qualifier's Shadow Round game, from their side. */
+export const ShadowResultSchema = z.object({
+  /** Null for a bye. */
+  opponent: PlayerRefSchema.nullable(),
+  /** Null while the game is being played. */
+  outcome: OutcomeSchema.nullable(),
+  /** The player's score first: VP when BCP serves it, else game points. */
+  points: z.tuple([nullableNumber, nullableNumber]),
+});
+export type ShadowResult = z.infer<typeof ShadowResultSchema>;
+
+export const GroupRowSchema = z.object({
+  player: PlayerRefSchema,
+  rank: z.number().int().positive(),
+  wins: z.number().int().nonnegative(),
+  losses: z.number().int().nonnegative(),
+  draws: z.number().int().nonnegative(),
+  /** Game points over the group rounds. */
+  points: z.number(),
+  /** In the group's top N, or (once it has pairings) playing the shadow round. */
+  qualified: z.boolean(),
+  /** The Shadow Round game; null without one. */
+  shadow: ShadowResultSchema.nullable(),
+});
+export type GroupRow = z.infer<typeof GroupRowSchema>;
+
+/** Grouped events (WCW): each group's standings over the group phase. */
+export const GroupsResponseSchema = z.object({
+  qualifiersPerGroup: z.number().int().nullable(),
+  /** The group phase's rounds, without the shadow round ([1, 2, 3, 4] at WCW). */
+  groupRounds: z.array(round),
+  /** The group phase's shadow round (4.5 at WCW); null without one. */
+  shadowRound: round.nullable(),
+  groups: z.array(
+    z.object({
+      group: z.number().int(),
+      /** True while the qualifiers are our guess: the shadow round has no pairings for the group yet. */
+      provisional: z.boolean(),
+      rows: z.array(GroupRowSchema),
+    }),
+  ),
+});
+export type GroupsResponse = z.infer<typeof GroupsResponseSchema>;

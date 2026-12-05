@@ -1,0 +1,75 @@
+/* One card per group: two or three across on a laptop, one on a phone. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.card {
+  min-width: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+}
+
+.rows {
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Rank | player (name, army, shadow round) | record | points */
+.row {
+  display: grid;
+  grid-template-columns: 2.5ch minmax(0, 1fr) auto 4ch;
+  column-gap: var(--mantine-spacing-xs);
+  align-items: baseline;
+  padding: 4px 0;
+}
+
+.row + .row {
+  border-top: 1px solid rgb(255 255 255 / 0.04);
+}
+
+.who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rank,
+.record,
+.points {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank {
+  color: var(--mantine-color-dimmed);
+  text-align: right;
+}
+
+.points {
+  text-align: right;
+}
+
+.name {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+button.name:hover {
+  text-decoration: underline;
+}
+
+/* The qualifying line, under the last qualifier. */
+.cut {
+  height: 0;
+  margin: 2px 0;
+  border-top: 2px dashed var(--mantine-color-blue-7);
+}
+
+.shadow {
+  color: var(--mantine-color-blue-3);
+}

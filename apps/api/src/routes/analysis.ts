@@ -1,4 +1,4 @@
-import { buildRounds, computeStandings, computeTeamContribution } from '@bcp/shared';
+import { buildGroups, buildRounds, computeStandings, computeTeamContribution } from '@bcp/shared';
 import { Hono } from 'hono';
 import type { Db } from '../db/client';
 import { NotFoundError } from '../errors';
@@ -14,6 +14,13 @@ export function analysisRoutes(deps: { db: Db }) {
   };
   return new Hono()
     .get('/events/:id/rounds', async (c) => c.json(buildRounds(await load(c.req.param('id')))))
+    .get('/events/:id/groups', async (c) => {
+      const id = c.req.param('id');
+      const event = await requireEvent(deps.db, id);
+      const groups = buildGroups(await loadEventAnalysis(deps.db, id), event.phases);
+      if (!groups) throw new NotFoundError(`Event ${id} has no groups`);
+      return c.json(groups);
+    })
     .get('/events/:id/live', async (c) => {
       const id = c.req.param('id');
       const event = await requireEvent(deps.db, id);

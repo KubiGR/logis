@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const EVENT_TABS = [
   { value: 'players', label: 'Players & lists' },
   { value: 'rounds', label: 'Rounds' },
+  { value: 'groups', label: 'Groups' },
   { value: 'standings', label: 'Standings' },
   { value: 'matchups', label: 'Matchups' },
 ] as const;

@@ -7,6 +7,7 @@ import { Panel } from '../../components/Panel';
 import { PairingsGate } from '../analysis/PairingsGate';
 import { RoundsPanel } from '../analysis/RoundsPanel';
 import { StandingsPanel } from '../analysis/StandingsPanel';
+import { GroupsPanel } from '../groups/GroupsPanel';
 import { MatchupsPanel } from '../matchups/MatchupsPanel';
 import { isActiveRun } from '../sync/follow-sync';
 import { SyncRunError, useSync } from '../sync/use-sync';
@@ -18,9 +19,13 @@ import { PlayersPanel } from './PlayersPanel';
 import { usePageTitle } from '../../lib/page-title';
 import { PageSkeleton, TilesSkeleton, TitleSkeleton } from '../../components/Skeletons';
 
-/** Standings only make sense for team events. */
-export const tabsFor = (event: { isTeamEvent: boolean }) =>
-  EVENT_TABS.filter((tab) => tab.value !== 'standings' || event.isTeamEvent);
+/** Standings only make sense for team events, Groups only for grouped ones (WCW). */
+export const tabsFor = (event: { isTeamEvent: boolean; hasGroups?: boolean }) =>
+  EVENT_TABS.filter(
+    (tab) =>
+      (tab.value !== 'standings' || event.isTeamEvent) &&
+      (tab.value !== 'groups' || event.hasGroups === true),
+  );
 
 const isEventTab = (value: string | null): value is EventTab =>
   EVENT_TABS.some((tab) => tab.value === value);
@@ -157,6 +162,11 @@ export function EventPage({
             <RoundsPanel event={detail} />
           </PairingsGate>
         </Tabs.Panel>
+        {detail.hasGroups === true && (
+          <Tabs.Panel value="groups" pt="md">
+            <GroupsPanel event={detail} />
+          </Tabs.Panel>
+        )}
         {detail.isTeamEvent && (
           <Tabs.Panel value="standings" pt="md">
             <PairingsGate event={detail}>

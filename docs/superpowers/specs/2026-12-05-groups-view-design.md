@@ -1,6 +1,11 @@
 # Groups view — design
 
-Status: not started. Needs: Event phases, Player groups (both merged first).
+Status: shipped (Groups tab). Needs: Event phases, Player groups (both merged first).
+
+As built: each group also carries `provisional` (true until the shadow round has pairings for it).
+Once it has, the players in the shadow round are the qualifiers and rank first, so BCP's tie-breaks
+at the cut win over ours. Without a `group_phase` phase, every whole round counts and nobody is
+marked as qualified.
 
 ## Goal
 
