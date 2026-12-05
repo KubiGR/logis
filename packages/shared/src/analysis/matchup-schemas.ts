@@ -46,6 +46,27 @@ export const MatchupsResponseSchema = z.object({
 });
 export type MatchupsResponse = z.infer<typeof MatchupsResponseSchema>;
 
+/** One faction at one event (GET /api/events/:id/factions). */
+export const EventFactionRowSchema = z.object({
+  faction: z.string(),
+  /** BCP's parent faction (Space Marines for Blood Angels), when it gives one. */
+  parentFaction: z.string().nullable(),
+  /** Its players at the event, dropped ones too. */
+  players: count,
+  /** Games against other factions (mirrors left out), each counted once per side. */
+  games: count,
+  /** (wins + ½ draws) / games; null under 10 games. */
+  winRate: z.number().min(0).max(1).nullable(),
+  /** Players still in the event without a loss or draw. */
+  xZero: count,
+  /** Players still in the event with exactly one loss and no draw. */
+  xOne: count,
+});
+export type EventFactionRow = z.infer<typeof EventFactionRowSchema>;
+
+export const EventFactionsResponseSchema = z.object({ rows: z.array(EventFactionRowSchema) });
+export type EventFactionsResponse = z.infer<typeof EventFactionsResponseSchema>;
+
 /** One detachment's results against each opponent faction (cells' `row` is the faction). */
 export const DetachmentRowSchema = z.object({
   detachment: z.string(),

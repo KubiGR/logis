@@ -1,7 +1,7 @@
 # Event faction breakdown — design
 
-Status: not started. Needs: nothing (the region columns use Player groups' `region` if merged;
-leave them out otherwise).
+Status: built 2026-12-05 without the region columns (Player groups not merged yet: add them
+once its `region` lands). Needs: nothing.
 
 ## Goal
 

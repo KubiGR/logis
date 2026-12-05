@@ -1,6 +1,7 @@
 import {
   BulkPairingsRequestSchema,
   cellGames,
+  computeEventFactions,
   computeFactionMatrix,
   DETACHMENT_SEPARATOR,
   detachmentRows,
@@ -16,7 +17,12 @@ import type { Db } from '../db/client';
 import { queueManyEventPairings } from '../fetch-queue/queue-pairings';
 import type { FetchQueueWorker } from '../fetch-queue/worker';
 import { rangeOrCurrentUpdate } from '../repo/game-updates';
-import { loadMatchupGames, pairingsStates, teamEventsInRange } from '../repo/matchups';
+import {
+  loadEventFactionPlayers,
+  loadMatchupGames,
+  pairingsStates,
+  teamEventsInRange,
+} from '../repo/matchups';
 import { parseInput } from '../validation';
 import { requireEvent } from './require-event';
 import { requireJson } from './require-json';
@@ -119,6 +125,15 @@ export function matchupsRoutes(deps: {
         detachments: detachmentsPlayed(games),
         detachmentFactions: detachmentFactions(games),
       });
+    })
+    .get('/events/:id/factions', async (c) => {
+      const id = c.req.param('id');
+      await requireEvent(db, id);
+      const [roster, games] = await Promise.all([
+        loadEventFactionPlayers(db, id),
+        loadMatchupGames(db, [id]),
+      ]);
+      return c.json({ rows: computeEventFactions(roster, games) });
     })
     .get('/events/:id/matchups/games', async (c) => {
       const id = c.req.param('id');
