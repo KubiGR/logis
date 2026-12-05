@@ -216,6 +216,19 @@ Field rules for `snapshot` (the meaning of today's `logis-bcp-snapshot.sql`, now
 Yafka rejects a snapshot over 500 players, 150 teams, 1,400 games or 500 team games. Logis doesn't
 enforce these; they are noted so neither side is surprised.
 
+### `GET /api/v1/events/{bcpId}/players/{playerId}/list` — one player's army list
+
+Added 2026-12-05 for Yafka's list quick view, which shows a member their league opponent's list.
+`playerId` is a `snapshot.players[].id`. Only for events this client tracks.
+
+| Status          | When                                                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200`           | `{ playerId, faction, detachments[], text, fetchedAt }`: the list Logis stored from BCP. `text` can be null when BCP gave none; `Cache-Control: no-cache`. |
+| `404 NO_LIST`   | The player is in the event, but Logis holds no list for them (BCP has none yet, or it isn't fetched).                                                      |
+| `404 NOT_FOUND` | Not tracked by this client, or the event has no such player.                                                                                               |
+
+Lists come from Logis's usual list fetching; this route never asks BCP.
+
 ## Network
 
 Yafka and Logis run on the same host in different Compose projects. Add an external Docker network
