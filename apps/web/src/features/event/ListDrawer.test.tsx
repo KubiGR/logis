@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { FetchQueueState } from '@bcp/shared';
 import { fetchQueueQuery } from '../fetch-queue/fetch-queue-queries';
@@ -296,5 +296,55 @@ describe('ListDrawer', () => {
     expect(games).toHaveTextContent('Necrons');
     expect(games).toHaveTextContent('Awakened Dynasty');
     expect(games).toHaveTextContent('went first');
+  });
+
+  it('names a game’s round by its BCP label, such as the WCW Shadow Round', async () => {
+    const player = (id: string, name: string) => ({
+      id,
+      name,
+      faction: 'Tyranids',
+      factionGuessed: false,
+      teamId: null,
+      disposition: null,
+      detachments: [],
+    });
+    const game = (round: number, id: string) => ({
+      round,
+      bracket: false,
+      matchups: [],
+      games: [
+        {
+          id,
+          tableNo: 26,
+          playerA: player('PL-ADA', 'Ada Archer'),
+          playerB: player(`OPP-${id}`, 'Jakub Jansa'),
+          gamePointsA: 37,
+          gamePointsB: 100,
+          vpA: null,
+          vpB: null,
+          firstTurn: null,
+          result: 'b_win' as const,
+        },
+      ],
+    });
+    const event = anEventDetail({ bcpId: 'EVT1' });
+    stubFetchRoutes({
+      // Before the event route: the stub matches by prefix.
+      'GET /api/events/EVT1/rounds': {
+        gamesAvailable: true,
+        rounds: [game(4, 'G4'), game(4.5, 'G45')],
+      },
+      'GET /api/events/EVT1': {
+        ...event,
+        pairings: { ...event.pairings, roundLabels: { '4.5': 'Shadow Round' } },
+      },
+    });
+    renderWithProviders(
+      <ListDrawer eventId="EVT1" player={aPlayer({ listStatus: 'none' })} onClose={vi.fn()} />,
+    );
+    const games = await screen.findByRole('region', { name: 'Games' });
+    expect(await within(games).findByText('Shadow Round')).toBeInTheDocument();
+    expect(games).toHaveTextContent('R4');
+    expect(games).not.toHaveTextContent('R4.5');
   });
 });
