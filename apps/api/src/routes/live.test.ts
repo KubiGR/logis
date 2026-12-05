@@ -163,7 +163,7 @@ describe('GET /api/events/:id/live', () => {
     expect(body.titleRace.find((entry) => entry.player.id === 'P1')?.game).toBeNull();
   });
 
-  it('restricts the title race to the posted Shadow Round field', async () => {
+  it('excludes players who miss or lose the Shadow Round despite an unbeaten record', async () => {
     await db.update(events).set({
       phases: [
         {
@@ -184,19 +184,22 @@ describe('GET /api/events/:id/live', () => {
         },
       ],
     });
+    await addPlayers([['P7', 'Gia Missed Cut', 1, 0, 0]]);
     await addGame(2, 'P1', 'P3', [80, 40]);
     await addGame(2, 'P2', 'P6', [70, 70]);
 
     const beforeCut = await getLive();
-    expect(beforeCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1', 'P2']);
+    expect(beforeCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1', 'P2', 'P7']);
 
     await addGame(2.5, 'P3', 'P1', null);
+    await addGame(2.5, 'P2', 'P6', [40, 80]);
     const duringCut = await getLive();
     expect(duringCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1']);
 
-    // Both players can have games in the pod phase, but only one made the cut.
+    // Players who missed the cut can still have later pod games.
     await addGame(3, 'P1', 'P5', null);
     await addGame(3, 'P2', 'P6', null);
+    await addGame(3, 'P7', 'P3', [80, 40]);
     const afterCut = await getLive();
     expect(afterCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1']);
   });

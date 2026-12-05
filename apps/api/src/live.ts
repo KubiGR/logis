@@ -63,11 +63,19 @@ export async function getEventLive(
       .flatMap((game) => [game.playerAId, game.playerBId]),
   );
 
+  // BCP's overall record can omit Shadow Round results.
+  const shadowLosers = new Set<string>();
+  for (const game of shadowGames) {
+    if (game.result === 'b_win') shadowLosers.add(game.playerAId);
+    if (game.result === 'a_win' && game.playerBId !== null) shadowLosers.add(game.playerBId);
+  }
+
   const titleRace = records
     .filter(
       (record) =>
         record.losses === 0 &&
         !record.dropped &&
+        !shadowLosers.has(record.id) &&
         (shadowGames.length === 0 || shadowPlayers.has(record.id)),
     )
     .sort(
