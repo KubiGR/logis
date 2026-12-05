@@ -47,7 +47,7 @@ describe('EventPage', () => {
     renderWithProviders(<RouterProvider router={router} />);
     expect(await screen.findByText('1 of 2 players')).toBeInTheDocument();
     expect(screen.queryByText('Ben Brass')).not.toBeInTheDocument();
-    const input = screen.getAllByRole('textbox', { name: 'Search players' })[0];
+    const input = screen.getAllByRole('searchbox', { name: 'Search players' })[0];
     if (!input) throw new Error('Missing player search input');
     fireEvent.change(input, { target: { value: 'Ada Archer' } });
     await waitFor(() => {

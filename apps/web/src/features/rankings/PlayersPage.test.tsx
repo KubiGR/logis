@@ -119,7 +119,7 @@ describe('PlayersPage', () => {
     const onSearchChange = vi.fn();
     renderWithRouter(<PlayersPage search={{}} onSearchChange={onSearchChange} />);
     await screen.findByRole('list', { name: 'Players' });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search players' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search players' }), {
       target: { value: 'ada' },
     });
     expect(onSearchChange).toHaveBeenCalledWith({ q: 'ada' });

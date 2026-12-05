@@ -171,7 +171,7 @@ describe('RoundsPanel', () => {
   it('filters a round to the games of a player, army or team, opening their matchups', async () => {
     stubFetchRoutes({ 'GET /api/events/EVT1/rounds': rounds });
     renderWithRouter(<RoundsPanel event={anEventDetail()} />);
-    const filter = await screen.findByRole('textbox', { name: 'Filter games' });
+    const filter = await screen.findByRole('searchbox', { name: 'Filter games' });
     fireEvent.change(filter, { target: { value: 'necrons' } });
     // Only the matching matchup, opened to its game.
     expect(screen.queryByText(/Jade Court/)).toBeNull();
@@ -187,7 +187,7 @@ describe('RoundsPanel', () => {
   it('shows substring matches inline under a dotted divider', async () => {
     stubFetchRoutes({ 'GET /api/events/EVT1/rounds': rounds });
     renderWithRouter(<RoundsPanel event={anEventDetail()} />);
-    const filter = await screen.findByRole('textbox', { name: 'Filter games' });
+    const filter = await screen.findByRole('searchbox', { name: 'Filter games' });
     fireEvent.change(filter, { target: { value: 'ron' } });
 
     expect(screen.getByText('··· less relevant matches ···')).toBeVisible();

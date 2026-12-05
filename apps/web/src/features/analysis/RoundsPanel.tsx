@@ -1,5 +1,5 @@
 import type { EventDetail, MatchupView, RoundView } from '@bcp/shared';
-import { Accordion, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { Accordion, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AnchorLink } from '../../components/AnchorLink';
@@ -8,9 +8,11 @@ import { playersQuery } from '../event/event-queries';
 import { ListDrawer } from '../event/ListDrawer';
 import { roundsQuery } from './analysis-queries';
 import { GamesTable } from './GamesTable';
+import { plural } from '../../lib/format';
 import { formatPoints, outcomeLabel, roundName } from './format';
 import { filterRound } from './round-filter';
 import { CardsSkeleton } from '../../components/Skeletons';
+import { SearchField } from '../../components/SearchField';
 
 function MatchupTeamLinks({ eventId, matchup }: { eventId: string; matchup: MatchupView }) {
   return (
@@ -136,6 +138,9 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
     ? related.games.length +
       related.matchups.reduce((count, matchup) => count + matchup.games.length, 0)
     : 0;
+  const matchCount =
+    current.games.length +
+    current.matchups.reduce((count, matchup) => count + matchup.games.length, 0);
   const nothing = filtering && current.matchups.length === 0 && current.games.length === 0;
 
   const knownPlayerIds = new Set((players.data?.items ?? []).map((p) => p.bcpId));
@@ -152,10 +157,11 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
           label: `${roundName(round.round, event.pairings.roundLabels)}${round.bracket ? ' · Bracket' : ''}`,
         }))}
       />
-      <TextInput
+      <SearchField
         aria-label="Filter games"
         placeholder="Filter players, teams, armies, detachments…"
         value={query}
+        count={filtering ? plural(matchCount, 'game') : undefined}
         onChange={(e) => {
           setQuery(e.currentTarget.value);
         }}

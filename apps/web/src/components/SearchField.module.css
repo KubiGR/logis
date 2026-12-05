@@ -1,0 +1,18 @@
+/* Scrolled to the top of the view, it lands just under the fixed app header. */
+.root {
+  scroll-margin-top: calc(var(--app-shell-header-offset, 0px) + var(--mantine-spacing-xs));
+}
+
+/* Focused on a touch screen: stays under the header while the matches scroll beneath it. */
+.root[data-sticky] {
+  position: sticky;
+  top: var(--app-shell-header-offset, 0px);
+  z-index: 3;
+  padding-block: var(--mantine-spacing-xs);
+  background: var(--mantine-color-body);
+}
+
+.count {
+  padding-inline: var(--mantine-spacing-xs);
+  white-space: nowrap;
+}

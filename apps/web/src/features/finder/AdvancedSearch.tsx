@@ -1,5 +1,5 @@
 import type { DateRange } from '@bcp/shared';
-import { Button, Group, Input, SegmentedControl, Stack, TextInput } from '@mantine/core';
+import { Button, Group, Input, SegmentedControl, Stack } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import {
   type OnFinderChange,
 } from './finder-search';
 import { UpdatePicker } from '../updates/UpdatePicker';
+import { SearchField } from '../../components/SearchField';
 
 interface AdvancedSearchProps {
   search: FinderSearch;
@@ -113,7 +114,7 @@ export function AdvancedSearch({ search, window, onChange }: AdvancedSearchProps
             onChange(range);
           }}
         />
-        <TextInput
+        <SearchField
           label="Name"
           placeholder="e.g. Open, GT, Teams"
           value={name.text}
@@ -121,7 +122,7 @@ export function AdvancedSearch({ search, window, onChange }: AdvancedSearchProps
             name.onTextChange(e.currentTarget.value);
           }}
         />
-        <TextInput
+        <SearchField
           label="Country"
           placeholder="e.g. Germany"
           value={country.text}

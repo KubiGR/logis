@@ -7,7 +7,6 @@ import {
   SegmentedControl,
   Stack,
   Text,
-  TextInput,
   UnstyledButton,
   Collapse,
 } from '@mantine/core';
@@ -32,6 +31,7 @@ import { rankingsPagesQuery } from './rankings-queries';
 import { FactionIcon, renderFactionOption } from '../../components/FactionIcon';
 import { HoverHint } from '../../components/HoverHint';
 import { CardsSkeleton } from '../../components/Skeletons';
+import { SearchField } from '../../components/SearchField';
 
 /** The Players page's URL search. */
 export interface PlayersSearch {
@@ -175,7 +175,7 @@ export function PlayersPage({ search, onSearchChange }: PlayersPageProps) {
       <FilterToggle active={Number(Boolean(search.q)) + Number(Boolean(search.faction))}>
         <Panel title="Filters">
           <Stack gap="sm">
-            <TextInput
+            <SearchField
               label="Search players"
               placeholder="Name"
               maxLength={100}

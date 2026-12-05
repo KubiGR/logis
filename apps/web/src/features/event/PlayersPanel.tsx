@@ -9,7 +9,6 @@ import {
   Select,
   Stack,
   Text,
-  TextInput,
   UnstyledButton,
 } from '@mantine/core';
 import { useUncontrolled } from '@mantine/hooks';
@@ -58,6 +57,8 @@ import classes from './PlayersPanel.module.css';
 import { useQueueLists } from './use-queue-lists';
 import { useTypeToSearch } from '../../lib/use-type-to-search';
 import { CardsSkeleton } from '../../components/Skeletons';
+import { SearchField } from '../../components/SearchField';
+import { plural } from '../../lib/format';
 
 function emptyText(loadingFromBcp: boolean, playerCount: number): string {
   if (loadingFromBcp) return 'Loading players from BCP…';
@@ -320,10 +321,11 @@ export function PlayersPanel({
                   }}
                   allowDeselect={false}
                 />
-                <TextInput
+                <SearchField
                   aria-label="Search players"
                   placeholder="Search player or team"
                   value={query}
+                  count={query === '' ? undefined : plural(sorted.length, 'player')}
                   onChange={(e) => {
                     updateSearch({ q: e.currentTarget.value || undefined });
                   }}

@@ -88,7 +88,7 @@ describe('ListPicker', () => {
     });
     renderWithProviders(<ListPicker label="Attacker" onPick={vi.fn()} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Pick from BCP' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Attacker BCP list' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Attacker BCP list' }), {
       target: { value: 'Ada' },
     });
     fireEvent.click(await screen.findByRole('combobox', { name: 'Attacker stored list' }));

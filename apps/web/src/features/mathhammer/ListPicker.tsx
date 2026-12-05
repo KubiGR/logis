@@ -1,20 +1,12 @@
 import type { MathhammerList } from '@bcp/shared';
-import {
-  Alert,
-  Button,
-  Group,
-  SegmentedControl,
-  Stack,
-  Text,
-  TextInput,
-  Textarea,
-} from '@mantine/core';
+import { Alert, Button, Group, SegmentedControl, Stack, Text, Textarea } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SearchSelect } from '../../components/SearchSelect';
 import { pickableUnits } from './datasheet-form';
 import { readList, storedListQuery, storedListsQuery } from './mathhammer-queries';
+import { SearchField } from '../../components/SearchField';
 
 /** Names a list unit and its attached characters couldn't read, each once. */
 const unreadOf = (list: MathhammerList, index: number) => [
@@ -124,7 +116,7 @@ export function ListPicker({
         </Group>
       ) : (
         <Group gap="xs" align="flex-end">
-          <TextInput
+          <SearchField
             size="xs"
             label={`${label} BCP list`}
             placeholder="Player or event"

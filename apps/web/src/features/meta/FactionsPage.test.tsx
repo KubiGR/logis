@@ -186,11 +186,11 @@ describe('FactionsPage', () => {
     stubFetchRoutes({ 'GET /api/meta': metaResponse() });
     renderWithRouter(<FactionsPage search={{}} onSearchChange={vi.fn()} />);
     await rowsOf();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search factions' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search factions' }), {
       target: { value: 'nec' },
     });
     expect((await rowsOf()).map(nameOf)).toEqual(['Necrons']);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search factions' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search factions' }), {
       target: { value: 'zzz' },
     });
     expect(await screen.findByText('No faction matches “zzz”.')).toBeInTheDocument();

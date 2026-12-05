@@ -1,5 +1,5 @@
 import type { MetaRow } from '@bcp/shared';
-import { Input, SegmentedControl, Stack, Select, Text, TextInput } from '@mantine/core';
+import { Input, SegmentedControl, Stack, Select, Text } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -28,6 +28,7 @@ import { DEFAULT_MIN_PLAYERS, metaQuery, sharePercent, type MetaSearch } from '.
 import { UpdatePicker } from '../updates/UpdatePicker';
 import { effectiveOf, updatesQuery, useDateWindow } from '../updates/updates-queries';
 import { CardsSkeleton } from '../../components/Skeletons';
+import { SearchField } from '../../components/SearchField';
 
 /** The Factions page's URL search: the Meta API's filters, and the table's layout. */
 export type FactionsSearch = Pick<MetaSearch, 'from' | 'to' | 'type'> & {
@@ -252,10 +253,11 @@ export function FactionsPage({ search, onSearchChange }: FactionsPageProps) {
             }}
             allowDeselect={false}
           />
-          <TextInput
+          <SearchField
             aria-label="Search factions"
             placeholder="Search factions…"
             value={query}
+            count={needle === '' ? undefined : plural(rows.length, 'faction')}
             onChange={(event) => {
               setQuery(event.currentTarget.value);
             }}
