@@ -9,7 +9,7 @@ import { createTestDb, resetDb } from '../db/test-db';
 import { NotFoundError } from '../errors';
 import { getEventDetail } from '../event-detail';
 import { FetchQueueWorker } from '../fetch-queue/worker';
-import { findEvent, searchEvents, setEventBlocked } from '../repo/events';
+import { findEvent, searchEvents, setEventBlocked, upsertEventSummaries } from '../repo/events';
 import { listEventPlayers } from '../repo/participants';
 import { getSyncRun } from '../repo/sync-runs';
 import { ALL_EVENTS, sampleSource, silentLogger, sourceWith } from '../test/helpers';
@@ -219,18 +219,27 @@ describe('SyncRunner', () => {
               {
                 phase: 1,
                 label: 'Group Phase',
+                type: 'group_phase',
+                config: { qualifiersPerPool: 2, shadowRound: { playersPerPool: 4, afterRound: 4 } },
                 rounds: [
-                  { round: 1, label: 'Round 1' },
-                  { round: 2, label: 'Round 2' },
-                  { round: 3, label: 'Round 3' },
-                  { round: 4, label: 'Round 4' },
-                  { round: 4.5, label: 'Shadow Round', shadow: true },
+                  ...[1, 2, 3, 4].map((round) => ({
+                    round,
+                    label: `Round ${round}`,
+                    status: 'finalized',
+                  })),
+                  { round: 4.5, label: 'Shadow Round', shadow: true, status: 'finalized' },
                 ],
               },
               {
                 phase: 2,
                 label: 'Pod Phase',
-                rounds: [5, 6, 7, 8].map((round) => ({ round, label: `Round ${round}` })),
+                type: 'pod_phase',
+                config: { championship: { shadowRound: { afterRound: 6 } } },
+                rounds: [5, 6, 7, 8].map((round) => ({
+                  round,
+                  label: `Round ${round}`,
+                  ...(round === 5 ? { status: 'active' } : {}),
+                })),
               },
             ],
           });
@@ -272,6 +281,61 @@ describe('SyncRunner', () => {
     // The page names the round as BCP does; plain "Round N" labels add nothing.
     const detail = await getEventDetail({ db, fetchQueue: worker }, 'wcw', new Date());
     expect(detail?.pairings.roundLabels).toEqual({ '4.5': 'Shadow Round' });
+    const phases = [
+      {
+        phase: 1,
+        label: 'Group Phase',
+        type: 'group_phase',
+        rounds: [
+          ...[1, 2, 3, 4].map((round) => ({
+            round,
+            label: `Round ${round}`,
+            status: 'done',
+            shadow: false,
+          })),
+          { round: 4.5, label: 'Shadow Round', status: 'done', shadow: true },
+        ],
+        qualifiersPerGroup: 4,
+        shadowAfterRound: 4,
+      },
+      {
+        phase: 2,
+        label: 'Pod Phase',
+        type: 'pod_phase',
+        rounds: [5, 6, 7, 8].map((round) => ({
+          round,
+          label: `Round ${round}`,
+          status: round === 5 ? 'live' : 'upcoming',
+          shadow: false,
+        })),
+        qualifiersPerGroup: null,
+        shadowAfterRound: 6,
+      },
+    ];
+    expect(detail?.phases).toEqual(phases);
+
+    // The catalogue knows nothing of phases; seeing the event there again keeps them.
+    await upsertEventSummaries(db, [
+      {
+        bcpId: 'wcw',
+        name: 'World Championships',
+        startDate: '2026-12-03T07:00:00.000Z',
+        endDate: null,
+        country: null,
+        city: null,
+        playerCount: 2,
+        teamCount: null,
+        isTeamEvent: false,
+        isOnline: false,
+        roundCount: 8,
+        ended: false,
+        hideLists: false,
+        raw: {},
+      },
+    ]);
+    expect((await getEventDetail({ db, fetchQueue: worker }, 'wcw', new Date()))?.phases).toEqual(
+      phases,
+    );
   });
 
   it('event: one BCP no longer has keeps its data and is marked removed, not failed', async () => {

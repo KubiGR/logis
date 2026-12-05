@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EventSummarySchema } from './domain';
+import { EventSummarySchema, TournamentPhaseSchema } from './domain';
 import { ApiErrorCodeSchema } from './error-code';
 import { MAX_LOSSES_LIMIT } from './lists';
 import { SyncRunSchema } from './sync';
@@ -155,6 +155,8 @@ export const EventDetailSchema = EventListItemSchema.extend({
   /** Seconds until this event's queued jobs (lists and pairings) are done; null when none. */
   queueSeconds: z.number().int().nonnegative().nullable(),
   pairings: EventPairingsSchema,
+  /** A phased event's phases (WCW: Group Phase, Pod Phase); [] for most events. Always sent. */
+  phases: z.array(TournamentPhaseSchema).optional(),
 });
 export type EventDetail = z.infer<typeof EventDetailSchema>;
 

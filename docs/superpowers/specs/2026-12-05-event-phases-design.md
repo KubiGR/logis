@@ -1,6 +1,6 @@
 # Event phases — design
 
-Status: not started. Needs: nothing. Unblocks: Groups view, Round status strip.
+Status: implemented 2026-12-05 (`phases` on `GET /api/events/:id`). Needs: nothing. Unblocks: Groups view, Round status strip.
 
 ## Goal
 
@@ -70,6 +70,9 @@ listed until BCP creates it (expect 6.5).
 
 ## Shape (packages/shared)
 
+Shipped as `TournamentPhase` / `TournamentPhaseSchema` in `domain.ts`: `EventPhase` already names
+an event's upcoming/running/finished state in `catalog.ts`.
+
 ```ts
 EventPhase = {
   phase: number;                 // 1, 2, …
@@ -84,7 +87,8 @@ EventPhase = {
 }
 ```
 
-Status: `finalized` → `done`, `active` → `live`, anything else → `upcoming`. Unreadable entries
+Status: `finalized` or an `ended` time → `done` (BCP leaves finished rounds `active`: WCW rounds
+3–5 on 2026-12-05), otherwise `active` → `live`, anything else → `upcoming`. Unreadable entries
 are skipped, never failing the sync.
 
 ## API

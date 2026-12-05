@@ -47,6 +47,64 @@ export const RawEventSearchItem = z.object({
 });
 export type RawEventSearchItem = z.output<typeof RawEventSearchItem>;
 
+const optionalNumber = z.unknown().optional().transform(toNumberOrNull);
+
+/** Optional text: trimmed, null when absent, blank or not a string. */
+const optionalText = z
+  .unknown()
+  .optional()
+  .transform((value) => (typeof value === 'string' ? value.trim() || null : null));
+
+/** An optional list whose items we can't read are dropped; anything but an array is empty. */
+function leniently<S extends z.ZodType>(item: S) {
+  return z
+    .unknown()
+    .optional()
+    .transform((value): z.output<S>[] =>
+      Array.isArray(value)
+        ? value.flatMap((entry) => {
+            const parsed = item.safeParse(entry);
+            return parsed.success ? [parsed.data] : [];
+          })
+        : [],
+    );
+}
+
+const RawPhaseRound = z.object({
+  round: optionalNumber,
+  label: optionalText,
+  /** Seen: "finalized", "active", or absent (not started). BCP leaves some ended rounds "active". */
+  status: optionalText,
+  /** When the round ended; set on finished rounds even while their status still says "active". */
+  ended: optionalText,
+  shadow: z
+    .unknown()
+    .optional()
+    .transform((value) => value === true),
+});
+
+/** A shadow round's settings; null when absent or unreadable. */
+const RawShadowRound = z
+  .object({ playersPerPool: optionalNumber, afterRound: optionalNumber })
+  .nullish()
+  .catch(null);
+
+const RawPhase = z.object({
+  phase: optionalNumber,
+  label: optionalText,
+  type: optionalText,
+  /** The qualifying rules. Only what we read is kept; anything unreadable is null. */
+  config: z
+    .object({
+      qualifiersPerPool: optionalNumber,
+      shadowRound: RawShadowRound,
+      championship: z.object({ shadowRound: RawShadowRound }).nullish().catch(null),
+    })
+    .nullish()
+    .catch(null),
+  rounds: leniently(RawPhaseRound),
+});
+
 export const RawEventDetail = z.object({
   id: z.string(),
   name: z.string(),
@@ -66,27 +124,11 @@ export const RawEventDetail = z.object({
   flags: z.object({ hideLists: z.boolean().nullish() }).nullish(),
   isOnlineEvent: z.boolean().nullish(),
   /**
-   * Phased events (WCW) list their rounds here, including in-between rounds that
-   * `numberOfRounds` doesn't count, such as the Shadow Round 4.5. Optional extra: an entry we
-   * can't read is skipped (round null), never a reason to fail the event.
+   * Phased events (WCW) list their phases here, and in them their rounds, including in-between
+   * rounds that `numberOfRounds` doesn't count, such as the Shadow Round 4.5. Optional extra: an
+   * entry we can't read is skipped (or its field null), never a reason to fail the event.
    */
-  phases: z
-    .array(
-      z.object({
-        rounds: z
-          .array(
-            z.object({
-              round: z.unknown().optional().transform(toNumberOrNull),
-              label: z
-                .unknown()
-                .optional()
-                .transform((value) => (typeof value === 'string' ? value.trim() || null : null)),
-            }),
-          )
-          .nullish(),
-      }),
-    )
-    .nullish(),
+  phases: leniently(RawPhase),
 });
 export type RawEventDetail = z.output<typeof RawEventDetail>;
 

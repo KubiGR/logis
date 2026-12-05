@@ -1,4 +1,4 @@
-import type { ApiErrorCode, UnitData } from '@bcp/shared';
+import type { ApiErrorCode, TournamentPhase, UnitData } from '@bcp/shared';
 import { desc, sql } from 'drizzle-orm';
 import {
   boolean,
@@ -57,6 +57,11 @@ export const events = pgTable(
       .$type<Record<string, string>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /** A phased event's phases, rounds and qualifying rules (our shape), from event detail. */
+    phases: jsonb('phases')
+      .$type<TournamentPhase[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     ended: boolean('ended').notNull(),
     hideLists: boolean('hide_lists').notNull(),
     /** When event detail, teams and players were last fetched. Null = only seen in the catalogue. */

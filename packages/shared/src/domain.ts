@@ -7,6 +7,33 @@ export type Side = z.infer<typeof SideSchema>;
 export const GameResultSchema = z.enum(['a_win', 'b_win', 'draw']);
 export type GameResult = z.infer<typeof GameResultSchema>;
 
+/** Where a round of a phased event stands: finalized or ended is done, otherwise `active` is live. */
+export const PhaseRoundStatusSchema = z.enum(['done', 'live', 'upcoming']);
+export type PhaseRoundStatus = z.infer<typeof PhaseRoundStatusSchema>;
+
+/** One phase of a phased event, such as WCW's "Group Phase" (rounds 1–4 and Shadow Round 4.5). */
+export const TournamentPhaseSchema = z.object({
+  phase: z.number(),
+  label: z.string(),
+  /** BCP's phase type, such as "group_phase" or "pod_phase"; unknown types are kept as text. */
+  type: z.string().nullable(),
+  rounds: z.array(
+    z.object({
+      round: z.number(),
+      /** BCP's name for the round, such as "Round 1" or "Shadow Round". */
+      label: z.string().nullable(),
+      status: PhaseRoundStatusSchema,
+      /** A shadow round, such as WCW's 4.5 for each group's top 4. */
+      shadow: z.boolean(),
+    }),
+  ),
+  /** Players per group who go through (WCW: the top 4 play the Shadow Round). */
+  qualifiersPerGroup: z.number().nullable(),
+  /** The round after which the phase's shadow round is played (WCW: 4, then 6). */
+  shadowAfterRound: z.number().nullable(),
+});
+export type TournamentPhase = z.infer<typeof TournamentPhaseSchema>;
+
 /** A tournament as we know it, from BCP search results or event detail. */
 export const EventSummarySchema = z.object({
   bcpId: z.string().min(1),
@@ -28,6 +55,8 @@ export const EventSummarySchema = z.object({
   extraRounds: z.array(z.number().positive()).optional(),
   /** BCP's names for rounds besides "Round N", by round ("4.5" → "Shadow Round"). Event detail only. */
   roundLabels: z.record(z.string(), z.string()).optional(),
+  /** A phased event's phases, rounds and qualifying rules; [] for most events. Event detail only. */
+  phases: z.array(TournamentPhaseSchema).optional(),
   ended: z.boolean(),
   hideLists: z.boolean(),
 });

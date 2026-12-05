@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "phases" jsonb DEFAULT '[]'::jsonb NOT NULL;

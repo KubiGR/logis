@@ -3,10 +3,12 @@ import type {
   EventSummary,
   Game,
   GameResult,
+  PhaseRoundStatus,
   Player,
   Side,
   Team,
   TeamMatchup,
+  TournamentPhase,
 } from '@bcp/shared';
 import {
   toNumberOrNull,
@@ -51,7 +53,7 @@ export function mapEventSearchItem(raw: RawEventSearchItem): EventSummary {
 export function mapEventDetail(raw: RawEventDetail): EventSummary {
   const isTeamEvent = raw.format?.teamEvent ?? false;
   const roundCount = raw.status?.numberOfRounds ?? 0;
-  const phaseRounds = (raw.phases ?? []).flatMap((phase) => phase.rounds ?? []);
+  const phaseRounds = raw.phases.flatMap((phase) => phase.rounds);
   const extraRounds = [
     ...new Set(
       phaseRounds
@@ -82,9 +84,47 @@ export function mapEventDetail(raw: RawEventDetail): EventSummary {
     roundCount,
     extraRounds,
     roundLabels,
+    phases: mapPhases(raw.phases),
     ended: raw.status?.ended ?? false,
     hideLists: raw.flags?.hideLists ?? false,
   };
+}
+
+/** A round with an end time is done: BCP keeps some finished rounds "active" (WCW 3, 4 and 5). */
+function phaseRoundStatus(status: string | null, ended: string | null): PhaseRoundStatus {
+  if (status === 'finalized' || ended !== null) return 'done';
+  return status === 'active' ? 'live' : 'upcoming';
+}
+
+/** BCP's phases in our own shape. A phase without a number, or a round without one, is skipped. */
+function mapPhases(phases: RawEventDetail['phases']): TournamentPhase[] {
+  return phases.flatMap(({ phase, label, type, config, rounds }) => {
+    if (phase === null) return [];
+    // A group phase with a shadow round sends its top N there; otherwise N qualify outright.
+    const shadowPlayers = config?.shadowRound?.playersPerPool ?? null;
+    return [
+      {
+        phase,
+        label: (label ?? `Phase ${String(phase)}`).slice(0, 60),
+        type: type?.slice(0, 60) ?? null,
+        rounds: rounds.flatMap((round) =>
+          round.round === null
+            ? []
+            : [
+                {
+                  round: round.round,
+                  label: round.label?.slice(0, 60) ?? null,
+                  status: phaseRoundStatus(round.status, round.ended),
+                  shadow: round.shadow,
+                },
+              ],
+        ),
+        qualifiersPerGroup: shadowPlayers ?? config?.qualifiersPerPool ?? null,
+        shadowAfterRound:
+          config?.shadowRound?.afterRound ?? config?.championship?.shadowRound?.afterRound ?? null,
+      },
+    ];
+  });
 }
 
 function tallyRecord(games: RawGameSummary[] | null | undefined) {
