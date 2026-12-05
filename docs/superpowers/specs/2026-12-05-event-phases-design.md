@@ -1,6 +1,6 @@
 # Event phases — design
 
-Status: not started. Needs: nothing. Unblocks: Groups view, Round status strip.
+Status: implemented 2026-12-05 (`phases` on `GET /api/events/:id`). Needs: nothing. Unblocks: Groups view, Round status strip.
 
 ## Goal
 
@@ -69,6 +69,9 @@ listed until BCP creates it (expect 6.5).
 - Leave `extraRounds` and `roundLabels` as they are (other code uses them); `phases` adds to them.
 
 ## Shape (packages/shared)
+
+Shipped as `TournamentPhase` / `TournamentPhaseSchema` in `domain.ts`: `EventPhase` already names
+an event's upcoming/running/finished state in `catalog.ts`.
 
 ```ts
 EventPhase = {

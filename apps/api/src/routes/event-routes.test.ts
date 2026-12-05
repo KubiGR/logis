@@ -96,6 +96,8 @@ describe('event routes', () => {
         failed: 0,
         gamesAvailable: true,
       },
+      // An event without phases.
+      phases: [],
     });
   });
 
@@ -125,6 +127,7 @@ describe('event routes', () => {
         loadFailed: false,
         gamesAvailable: true,
       },
+      phases: [],
     });
     expect((await app.request('/api/events/NOPE')).status).toBe(404);
   });

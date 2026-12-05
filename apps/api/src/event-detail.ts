@@ -48,5 +48,6 @@ export async function getEventDetail(
       gamesAvailable: stored.matchups === 0 || stored.games > 0,
       roundLabels: row.roundLabels,
     },
+    phases: row.phases,
   };
 }

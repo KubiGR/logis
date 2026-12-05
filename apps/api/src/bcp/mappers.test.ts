@@ -209,6 +209,170 @@ describe('mapEventDetail', () => {
     expect(mapEventDetail(raw).extraRounds).toEqual([]);
   });
 
+  it("keeps a phased event's phases, their rounds with status, and the qualifying rules", () => {
+    // As BCP serves WCW 2026 (abridged).
+    const raw = parseBcp(
+      RawEventDetail,
+      {
+        id: 'WCW',
+        name: 'World Championships',
+        dates: { start: '2026-12-03T07:00:00.000Z' },
+        status: { numberOfRounds: 8 },
+        phases: [
+          {
+            phase: 1,
+            label: 'Group Phase',
+            type: 'group_phase',
+            config: {
+              format: 'swiss',
+              qualifiersPerPool: 2,
+              shadowRound: { playersPerPool: 4, afterRound: 4 },
+            },
+            rounds: [
+              {
+                round: 1,
+                label: 'Round 1',
+                status: 'finalized',
+                started: '2026-12-03T08:00:00.000Z',
+                ended: '2026-12-03T11:00:00.000Z',
+                pairingsPublished: true,
+              },
+              { round: 4.5, label: 'Shadow Round', shadow: true, status: 'finalized' },
+            ],
+          },
+          {
+            phase: 2,
+            label: 'Pod Phase',
+            type: 'pod_phase',
+            config: {
+              championship: {
+                size: 32,
+                shadowRound: { players: 8, qualifiers: 4, afterRound: 6 },
+              },
+              bracketByWins: true,
+            },
+            rounds: [
+              { round: 5, label: 'Round 5', status: 'active' },
+              { round: 6, label: 'Round 6' },
+            ],
+          },
+        ],
+      },
+      'test',
+    );
+    expect(mapEventDetail(raw).phases).toEqual([
+      {
+        phase: 1,
+        label: 'Group Phase',
+        type: 'group_phase',
+        rounds: [
+          { round: 1, label: 'Round 1', status: 'done', shadow: false },
+          { round: 4.5, label: 'Shadow Round', status: 'done', shadow: true },
+        ],
+        qualifiersPerGroup: 4,
+        shadowAfterRound: 4,
+      },
+      {
+        phase: 2,
+        label: 'Pod Phase',
+        type: 'pod_phase',
+        rounds: [
+          { round: 5, label: 'Round 5', status: 'live', shadow: false },
+          { round: 6, label: 'Round 6', status: 'upcoming', shadow: false },
+        ],
+        qualifiersPerGroup: null,
+        shadowAfterRound: 6,
+      },
+    ]);
+  });
+
+  it('takes the qualifiers per pool when a group phase has no shadow round', () => {
+    const raw = parseBcp(
+      RawEventDetail,
+      {
+        id: 'G',
+        name: 'Groups',
+        dates: { start: '2026-12-03T07:00:00.000Z' },
+        phases: [
+          {
+            phase: 1,
+            label: 'Group Phase',
+            type: 'group_phase',
+            config: { qualifiersPerPool: '2' },
+            rounds: [{ round: 1, status: 'finalized' }],
+          },
+        ],
+      },
+      'test',
+    );
+    expect(mapEventDetail(raw).phases).toMatchObject([
+      { qualifiersPerGroup: 2, shadowAfterRound: null },
+    ]);
+  });
+
+  it('skips phases and rounds it cannot read, and nulls unknown config, rather than failing', () => {
+    const raw = parseBcp(
+      RawEventDetail,
+      {
+        id: 'P',
+        name: 'Phased',
+        dates: { start: '2026-12-03T07:00:00.000Z' },
+        status: { numberOfRounds: 4 },
+        phases: [
+          'junk',
+          { label: 'No number', rounds: [{ round: 1 }] },
+          {
+            phase: 1,
+            label: 42,
+            type: { odd: true },
+            config: { shadowRound: 'soon', qualifiersPerPool: 'many' },
+            rounds: [
+              { label: 'TBD' },
+              { round: 2, label: 7, status: 'paused', shadow: 'yes' },
+              'junk',
+              { round: '2.5', status: 'active' },
+            ],
+          },
+          { phase: 2, label: 'Finals', type: 'bracket_phase', config: 'none', rounds: 'none' },
+        ],
+      },
+      'test',
+    );
+    const detail = mapEventDetail(raw);
+    expect(detail.phases).toEqual([
+      {
+        phase: 1,
+        label: 'Phase 1',
+        type: null,
+        rounds: [
+          { round: 2, label: null, status: 'upcoming', shadow: false },
+          { round: 2.5, label: null, status: 'live', shadow: false },
+        ],
+        qualifiersPerGroup: null,
+        shadowAfterRound: null,
+      },
+      {
+        phase: 2,
+        label: 'Finals',
+        type: 'bracket_phase',
+        rounds: [],
+        qualifiersPerGroup: null,
+        shadowAfterRound: null,
+      },
+    ]);
+    // The in-between rounds still come through.
+    expect(detail.extraRounds).toEqual([2.5]);
+  });
+
+  it('has no phases when BCP sends none', () => {
+    const raw = parseBcp(
+      RawEventDetail,
+      { id: 'E', name: 'RTT', dates: { start: '2026-12-03T07:00:00.000Z' } },
+      'test',
+    );
+    expect(mapEventDetail(raw).phases).toEqual([]);
+  });
+
   it('reads nested location, format, status and flags', () => {
     const raw = parseBcp(
       RawEventDetail,
