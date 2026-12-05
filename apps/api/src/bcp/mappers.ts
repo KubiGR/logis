@@ -90,10 +90,11 @@ export function mapEventDetail(raw: RawEventDetail): EventSummary {
   };
 }
 
-const PHASE_ROUND_STATUS = new Map<string | null, PhaseRoundStatus>([
-  ['finalized', 'done'],
-  ['active', 'live'],
-]);
+/** A round with an end time is done: BCP keeps some finished rounds "active" (WCW 3, 4 and 5). */
+function phaseRoundStatus(status: string | null, ended: string | null): PhaseRoundStatus {
+  if (status === 'finalized' || ended !== null) return 'done';
+  return status === 'active' ? 'live' : 'upcoming';
+}
 
 /** BCP's phases in our own shape. A phase without a number, or a round without one, is skipped. */
 function mapPhases(phases: RawEventDetail['phases']): TournamentPhase[] {
@@ -113,7 +114,7 @@ function mapPhases(phases: RawEventDetail['phases']): TournamentPhase[] {
                 {
                   round: round.round,
                   label: round.label?.slice(0, 60) ?? null,
-                  status: PHASE_ROUND_STATUS.get(round.status) ?? 'upcoming',
+                  status: phaseRoundStatus(round.status, round.ended),
                   shadow: round.shadow,
                 },
               ],

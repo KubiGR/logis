@@ -252,8 +252,10 @@ describe('mapEventDetail', () => {
               bracketByWins: true,
             },
             rounds: [
-              { round: 5, label: 'Round 5', status: 'active' },
-              { round: 6, label: 'Round 6' },
+              // BCP leaves finished rounds "active"; an end time means done.
+              { round: 5, label: 'Round 5', status: 'active', ended: '2026-12-05T12:47:59.034Z' },
+              { round: 6, label: 'Round 6', status: 'active', started: '2026-12-05T12:48:00.000Z' },
+              { round: 7, label: 'Round 7' },
             ],
           },
         ],
@@ -277,8 +279,9 @@ describe('mapEventDetail', () => {
         label: 'Pod Phase',
         type: 'pod_phase',
         rounds: [
-          { round: 5, label: 'Round 5', status: 'live', shadow: false },
-          { round: 6, label: 'Round 6', status: 'upcoming', shadow: false },
+          { round: 5, label: 'Round 5', status: 'done', shadow: false },
+          { round: 6, label: 'Round 6', status: 'live', shadow: false },
+          { round: 7, label: 'Round 7', status: 'upcoming', shadow: false },
         ],
         qualifiersPerGroup: null,
         shadowAfterRound: 6,

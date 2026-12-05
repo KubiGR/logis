@@ -7,7 +7,7 @@ export type Side = z.infer<typeof SideSchema>;
 export const GameResultSchema = z.enum(['a_win', 'b_win', 'draw']);
 export type GameResult = z.infer<typeof GameResultSchema>;
 
-/** Where a round of a phased event stands: BCP's `finalized` is done, `active` is live. */
+/** Where a round of a phased event stands: finalized or ended is done, otherwise `active` is live. */
 export const PhaseRoundStatusSchema = z.enum(['done', 'live', 'upcoming']);
 export type PhaseRoundStatus = z.infer<typeof PhaseRoundStatusSchema>;
 

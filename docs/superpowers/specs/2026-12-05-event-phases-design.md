@@ -87,7 +87,8 @@ EventPhase = {
 }
 ```
 
-Status: `finalized` → `done`, `active` → `live`, anything else → `upcoming`. Unreadable entries
+Status: `finalized` or an `ended` time → `done` (BCP leaves finished rounds `active`: WCW rounds
+3–5 on 2026-12-05), otherwise `active` → `live`, anything else → `upcoming`. Unreadable entries
 are skipped, never failing the sync.
 
 ## API

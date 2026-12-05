@@ -73,8 +73,10 @@ function leniently<S extends z.ZodType>(item: S) {
 const RawPhaseRound = z.object({
   round: optionalNumber,
   label: optionalText,
-  /** Seen: "finalized", "active", or absent (not started). */
+  /** Seen: "finalized", "active", or absent (not started). BCP leaves some ended rounds "active". */
   status: optionalText,
+  /** When the round ended; set on finished rounds even while their status still says "active". */
+  ended: optionalText,
   shadow: z
     .unknown()
     .optional()
