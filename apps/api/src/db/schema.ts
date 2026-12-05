@@ -52,6 +52,11 @@ export const events = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::real[]`),
+    /** BCP's round names besides "Round N", by round ("4.5" → "Shadow Round"), from event detail. */
+    roundLabels: jsonb('round_labels')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     ended: boolean('ended').notNull(),
     hideLists: boolean('hide_lists').notNull(),
     /** When event detail, teams and players were last fetched. Null = only seen in the catalogue. */

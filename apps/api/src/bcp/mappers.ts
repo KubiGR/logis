@@ -60,6 +60,14 @@ export function mapEventDetail(raw: RawEventDetail): EventSummary {
         .filter((round) => !(Number.isInteger(round) && round <= roundCount)),
     ),
   ].sort((a, b) => a - b);
+  // BCP's own names for rounds, such as "Shadow Round"; a plain "Round N" adds nothing.
+  const roundLabels: Record<string, string> = {};
+  for (const { round, label } of phaseRounds) {
+    if (round === null || round <= 0 || label === null || label === `Round ${String(round)}`) {
+      continue;
+    }
+    roundLabels[String(round)] = label.slice(0, 60);
+  }
   return {
     bcpId: raw.id,
     name: raw.name.trim(),
@@ -73,6 +81,7 @@ export function mapEventDetail(raw: RawEventDetail): EventSummary {
     isOnline: raw.isOnlineEvent ?? false,
     roundCount,
     extraRounds,
+    roundLabels,
     ended: raw.status?.ended ?? false,
     hideLists: raw.flags?.hideLists ?? false,
   };

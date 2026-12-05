@@ -74,7 +74,15 @@ export const RawEventDetail = z.object({
     .array(
       z.object({
         rounds: z
-          .array(z.object({ round: z.unknown().optional().transform(toNumberOrNull) }))
+          .array(
+            z.object({
+              round: z.unknown().optional().transform(toNumberOrNull),
+              label: z
+                .unknown()
+                .optional()
+                .transform((value) => (typeof value === 'string' ? value.trim() || null : null)),
+            }),
+          )
           .nullish(),
       }),
     )
