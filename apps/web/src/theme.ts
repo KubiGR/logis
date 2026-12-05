@@ -10,6 +10,13 @@ import { prefixFilter } from './lib/prefix-filter';
 import classes from './theme.module.css';
 
 /**
+ * On a touch screen, typing in a picker opens the keyboard, which shrinks the page; the list then
+ * stays below the field rather than flipping above it.
+ */
+const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+const comboboxProps = isTouch ? { middlewares: { flip: false } } : undefined;
+
+/**
  * Near-black navy. Mantine's dark scheme uses dark[7] for the page, dark[6] for surfaces,
  * dark[4] for borders and dark[0] for text, so this tuple sets the whole mood.
  */
@@ -77,15 +84,15 @@ export const theme = createTheme({
   cursorType: 'pointer',
   components: {
     // Typing in a dropdown finds names by their first letters first ("ne" → Necrons).
-    Select: Select.extend({ defaultProps: { filter: prefixFilter } }),
+    Select: Select.extend({ defaultProps: { filter: prefixFilter, comboboxProps } }),
     MultiSelect: MultiSelect.extend({
-      defaultProps: { filter: prefixFilter },
+      defaultProps: { filter: prefixFilter, comboboxProps },
       // One long pill shouldn't double the box's height: the typing field takes what room the
       // pills leave, and leaves the layout while nobody types (see theme.module.css).
       styles: { inputField: { minWidth: 0 } },
       classNames: { inputField: classes.multiSelectField },
     }),
-    Autocomplete: Autocomplete.extend({ defaultProps: { filter: prefixFilter } }),
+    Autocomplete: Autocomplete.extend({ defaultProps: { filter: prefixFilter, comboboxProps } }),
     // The calendar marks today, so a range can be read against it.
     DatePickerInput: DatePickerInput.extend({ defaultProps: { highlightToday: true } }),
   },

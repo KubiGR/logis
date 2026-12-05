@@ -59,7 +59,6 @@ import {
 } from './players-filter';
 import classes from './PlayersPanel.module.css';
 import { useQueueLists } from './use-queue-lists';
-import { useTypeToSearch } from '../../lib/use-type-to-search';
 import { CardsSkeleton } from '../../components/Skeletons';
 
 function emptyText(loadingFromBcp: boolean, playerCount: number): string {
@@ -163,7 +162,6 @@ export function PlayersPanel({
 }: PlayersPanelProps) {
   const players = useQuery(playersQuery(event.bcpId));
   useRefreshWhenPairingsSettle(event.bcpId, event.pairings.queued);
-  const typeToSearch = useTypeToSearch();
   const [localSearch, setLocalSearch] = useState<PlayerSearch>({});
   const search = playerSearch ?? localSearch;
   const updateSearch = (changes: PlayerSearch) => {
@@ -355,7 +353,7 @@ export function PlayersPanel({
                     updateSearch({ faction: selectionParam(values) });
                   }}
                   clearable
-                  searchable={typeToSearch}
+                  searchable
                 />
                 <Select
                   aria-label="Record"
@@ -380,7 +378,7 @@ export function PlayersPanel({
                       updateSearch({ group: value === null ? undefined : Number(value) });
                     }}
                     clearable
-                    searchable={typeToSearch}
+                    searchable
                   />
                 )}
                 {regions.length > 0 && (
@@ -393,7 +391,7 @@ export function PlayersPanel({
                       updateSearch({ region: value ?? undefined });
                     }}
                     clearable
-                    searchable={typeToSearch}
+                    searchable
                   />
                 )}
                 <MultiSelect
@@ -416,7 +414,7 @@ export function PlayersPanel({
                     updateSearch({ detachment: selectionParam(values) });
                   }}
                   clearable
-                  searchable={typeToSearch}
+                  searchable
                 />
               </Stack>
             </Panel>
