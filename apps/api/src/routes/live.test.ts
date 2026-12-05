@@ -163,6 +163,47 @@ describe('GET /api/events/:id/live', () => {
     expect(body.titleRace.find((entry) => entry.player.id === 'P1')?.game).toBeNull();
   });
 
+  it('excludes players who miss or lose the Shadow Round despite an unbeaten record', async () => {
+    await db.update(events).set({
+      phases: [
+        {
+          phase: 1,
+          label: 'Group Phase',
+          type: 'group_phase',
+          rounds: [{ round: 2.5, label: 'Shadow Round', status: 'done', shadow: true }],
+          qualifiersPerGroup: 4,
+          shadowAfterRound: 2,
+        },
+        {
+          phase: 2,
+          label: 'Pod Phase',
+          type: 'pod_phase',
+          rounds: [{ round: 3.5, label: 'Shadow Round', status: 'upcoming', shadow: true }],
+          qualifiersPerGroup: null,
+          shadowAfterRound: 3,
+        },
+      ],
+    });
+    await addPlayers([['P7', 'Gia Missed Cut', 1, 0, 0]]);
+    await addGame(2, 'P1', 'P3', [80, 40]);
+    await addGame(2, 'P2', 'P6', [70, 70]);
+
+    const beforeCut = await getLive();
+    expect(beforeCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1', 'P2', 'P7']);
+
+    await addGame(2.5, 'P3', 'P1', null);
+    await addGame(2.5, 'P2', 'P6', [40, 80]);
+    const duringCut = await getLive();
+    expect(duringCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1']);
+
+    // Players who missed the cut can still have later pod games.
+    await addGame(3, 'P1', 'P5', null);
+    await addGame(3, 'P2', 'P6', null);
+    await addGame(3, 'P7', 'P3', [80, 40]);
+    const afterCut = await getLive();
+    expect(afterCut.body.titleRace.map((entry) => entry.player.id)).toEqual(['P1']);
+  });
+
   it('lists the last 10 reported games, newest first', async () => {
     for (let hour = 0; hour < 12; hour += 1) {
       await addGame(1, 'P5', 'P6', [10, hour], `2026-12-04T${String(10 + hour)}:00:00Z`);
