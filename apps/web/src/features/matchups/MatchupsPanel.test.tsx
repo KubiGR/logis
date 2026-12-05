@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderWithProviders, stubFetchRoutes } from '../../test/render';
+import { renderWithProviders, renderWithRouter, stubFetchRoutes } from '../../test/render';
 import { anEventDetail, aPlayer } from '../../test/sample-data';
 import { MatchupsPanel } from './MatchupsPanel';
 
@@ -30,6 +30,7 @@ const matrix = (overrides: Record<string, unknown> = {}) => ({
 describe('MatchupsPanel', () => {
   it('shows the summary line and the matrix', async () => {
     stubFetchRoutes({
+      'GET /api/events/EVT1/factions': { rows: [] },
       'GET /api/events/EVT1/matchups': matrix(),
       'GET /api/events/EVT1/players': { items: [] },
     });
@@ -42,8 +43,38 @@ describe('MatchupsPanel', () => {
     expect(summary).toBeInTheDocument();
   });
 
+  it('shows the event’s factions above the matrix', async () => {
+    stubFetchRoutes({
+      'GET /api/events/EVT1/factions': {
+        rows: [
+          {
+            faction: 'Orks',
+            parentFaction: null,
+            players: 12,
+            games: 30,
+            winRate: 0.6,
+            xZero: 2,
+            xOne: 3,
+          },
+        ],
+      },
+      'GET /api/events/EVT1/matchups': matrix(),
+      'GET /api/events/EVT1/players': { items: [] },
+    });
+    renderWithRouter(<MatchupsPanel event={anEventDetail()} />);
+
+    // The panel waits for the matrix and the router, which can take a while under full-suite load.
+    const factions = await screen.findByRole('table', { name: 'Factions' }, { timeout: 3000 });
+    expect(within(factions).getByRole('link', { name: 'Orks' })).toBeInTheDocument();
+    const matrixHeader = await screen.findByRole('columnheader', { name: 'Orks' });
+    expect(
+      factions.compareDocumentPosition(matrixHeader) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('shows an empty state when there are no games with known factions', async () => {
     stubFetchRoutes({
+      'GET /api/events/EVT1/factions': { rows: [] },
       'GET /api/events/EVT1/matchups': matrix({
         matrix: { factions: [], columns: [], games: 0, cells: [] },
       }),
@@ -56,6 +87,7 @@ describe('MatchupsPanel', () => {
 
   it('refetches with the chosen disposition and row side', async () => {
     const fetchMock = stubFetchRoutes({
+      'GET /api/events/EVT1/factions': { rows: [] },
       'GET /api/events/EVT1/matchups': matrix(),
       'GET /api/events/EVT1/players': {
         items: [aPlayer({ disposition: 'Disruption' })],
@@ -83,6 +115,7 @@ describe('MatchupsPanel', () => {
 
   it('shows a Clear filter empty state when a disposition filter matches no games', async () => {
     stubFetchRoutes({
+      'GET /api/events/EVT1/factions': { rows: [] },
       'GET /api/events/EVT1/matchups': matrix({
         matrix: { factions: [], columns: [], games: 0, cells: [] },
       }),
@@ -110,6 +143,7 @@ describe('MatchupsPanel', () => {
       resolveSecond = resolve;
     });
     stubFetchRoutes({
+      'GET /api/events/EVT1/factions': { rows: [] },
       'GET /api/events/EVT1/matchups': (url: string) => {
         if (url.includes('dispositions=')) {
           return second.then(() => Response.json(matrix()));
@@ -173,6 +207,7 @@ describe('MatchupsPanel', () => {
           },
         ],
       },
+      'GET /api/events/EVT1/factions': { rows: [] },
       'GET /api/events/EVT1/matchups': matrix(),
       'GET /api/events/EVT1/players': { items: [] },
     });

@@ -1,4 +1,4 @@
-import type { MatchupGame, PairingsState } from '@bcp/shared';
+import type { EventFactionPlayer, MatchupGame, PairingsState } from '@bcp/shared';
 import { isBigEvent, knownDisposition, type EventSizeRule } from '@bcp/shared';
 import { and, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -8,6 +8,7 @@ import { armyRules } from './detachment-links';
 import { eventPairingsJobs } from './fetch-queue';
 import type { EventRow } from './events';
 import { storedPairingsSummary } from './pairings';
+import { storedCurrentList } from './lists';
 
 /** Every stored game of the given events, with both players' faction, disposition and team. */
 export async function loadMatchupGames(db: Db, eventIds: string[]): Promise<MatchupGame[]> {
@@ -89,6 +90,38 @@ export async function loadMatchupGames(db: Db, eventIds: string[]): Promise<Matc
             disposition: row.bDisposition ?? knownDisposition(row.bParsedDisposition ?? null),
             teamName: row.bTeam ?? null,
           },
+  }));
+}
+
+/** An event's players with the faction they count under (as on the Players tab) and their record. */
+export async function loadEventFactionPlayers(
+  db: Db,
+  eventId: string,
+): Promise<EventFactionPlayer[]> {
+  const [rows, rules] = await Promise.all([
+    db
+      .select({
+        faction: players.faction,
+        parentFaction: players.parentFaction,
+        parsedArmy: armyLists.parsedArmy,
+        detachments: armyLists.detachments,
+        wins: players.wins,
+        losses: players.losses,
+        draws: players.draws,
+        dropped: players.dropped,
+      })
+      .from(players)
+      .leftJoin(armyLists, storedCurrentList)
+      .where(eq(players.eventId, eventId)),
+    armyRules(db),
+  ]);
+  return rows.map((row) => ({
+    faction: rules.army(row.faction, row.parsedArmy, row.detachments ?? []).faction,
+    parentFaction: row.parentFaction,
+    wins: row.wins,
+    losses: row.losses,
+    draws: row.draws,
+    dropped: row.dropped,
   }));
 }
 

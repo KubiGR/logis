@@ -3,6 +3,7 @@ import {
   CellGamesResponseSchema,
   CrossEventMatchupsResponseSchema,
   DetachmentRowsResponseSchema,
+  EventFactionsResponseSchema,
   MatchupsResponseSchema,
   type BulkPairingsResult,
   type DetachmentRowsResponse,
@@ -171,3 +172,11 @@ export async function queueManyPairingsChunked(eventIds: string[]): Promise<Bulk
     estimatedSeconds: estimates.length > 0 ? estimates.reduce((a, b) => a + b, 0) : null,
   };
 }
+
+/** The event's factions: players, win rate, X-0 and X-1; refreshes while pairings come in. */
+export const eventFactionsQuery = (eventId: string, live: boolean) =>
+  queryOptions({
+    queryKey: ['event', eventId, 'factions'],
+    queryFn: () => apiGet(`/api/events/${enc(eventId)}/factions`, EventFactionsResponseSchema),
+    refetchInterval: every(live),
+  });

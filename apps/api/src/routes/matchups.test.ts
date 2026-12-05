@@ -3,8 +3,10 @@ import type {
   CellGamesResponse,
   CrossEventMatchupsResponse,
   DetachmentRowsResponse,
+  EventFactionsResponse,
   MatchupsResponse,
 } from '@bcp/shared';
+import { EventFactionsResponseSchema } from '@bcp/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
@@ -220,8 +222,41 @@ describe('matchups routes', () => {
     expect(again).toMatchObject({ events: 0, queuedRounds: 0 });
   });
 
+  it('returns an event’s factions with players, games, win rate, X-0 and X-1', async () => {
+    const roster = await db
+      .select({
+        id: players.id,
+        faction: players.faction,
+        wins: players.wins,
+        losses: players.losses,
+        draws: players.draws,
+      })
+      .from(players)
+      .where(eq(players.eventId, 'EVTBRACKET01'));
+    const unbeaten = roster.filter(
+      (p) => p.faction !== null && p.losses === 0 && p.draws === 0 && p.wins > 0,
+    );
+    expect(unbeaten.length).toBeGreaterThan(0);
+
+    const { status, body } = await get<EventFactionsResponse>('/api/events/EVTBRACKET01/factions');
+    expect(status).toBe(200);
+    expect(EventFactionsResponseSchema.parse(body)).toEqual(body);
+    const sum = (key: 'players' | 'xZero') => body.rows.reduce((total, row) => total + row[key], 0);
+    expect(sum('players')).toBe(roster.filter((p) => p.faction !== null).length);
+    expect(sum('xZero')).toBe(unbeaten.length);
+    expect(body.rows.map((row) => row.faction)).toContain('Adepta Sororitas');
+
+    // A dropped player no longer counts as unbeaten.
+    const [first] = unbeaten;
+    if (!first) throw new Error('no unbeaten player');
+    await db.update(players).set({ dropped: true }).where(eq(players.id, first.id));
+    const after = await get<EventFactionsResponse>('/api/events/EVTBRACKET01/factions');
+    expect(after.body.rows.reduce((total, row) => total + row.xZero, 0)).toBe(unbeaten.length - 1);
+  });
+
   it('validates input', async () => {
     expect((await get('/api/events/NOPE/matchups')).status).toBe(404);
+    expect((await get('/api/events/NOPE/factions')).status).toBe(404);
     expect((await get('/api/matchups?from=2026-12-31&to=2026-01-01')).status).toBe(400);
     expect((await post('/api/pairings-queue', { eventIds: [] }, true)).status).toBe(400);
   });

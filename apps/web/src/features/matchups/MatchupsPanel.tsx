@@ -6,6 +6,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { playersQuery } from '../event/event-queries';
 import { dispositionsOf } from '../event/players-filter';
 import { CellDrawer } from './CellDrawer';
+import { EventFactions } from './EventFactions';
 import { FactionMatrix } from './FactionMatrix';
 import { MatrixControls } from './MatrixControls';
 import {
@@ -17,7 +18,7 @@ import type { MatrixPick } from './matrix-pick';
 import { EVENT_MATRIX_SETTINGS, hasSideFilter, type MatrixSettings } from './matrix-view';
 import { MatrixSkeleton } from '../../components/Skeletons';
 
-/** The event's Matchups tab: controls, a one-line summary, the heatmap, and a drill-down drawer
+/** The event's Matchups tab: its factions table, then controls, a one-line summary, the heatmap, and a drill-down drawer
  * on each cell. */
 export function MatchupsPanel({ event }: { event: EventDetail }) {
   const [settings, setSettings] = useState<MatrixSettings>(EVENT_MATRIX_SETTINGS);
@@ -44,6 +45,7 @@ export function MatchupsPanel({ event }: { event: EventDetail }) {
 
   return (
     <Stack gap="md">
+      <EventFactions eventId={event.bcpId} live={live} />
       <MatrixControls
         settings={settings}
         onChange={setSettings}
