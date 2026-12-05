@@ -48,15 +48,16 @@ describe('SearchSelect', () => {
     expect(input.value).toBe('Grey Knights');
   });
 
-  it('on a touch screen, is a list to tap: no typing, so no keyboard', async () => {
+  it('on a touch screen, still takes typing to search', async () => {
     const matchMedia = window.matchMedia;
     window.matchMedia = (query: string) =>
       Object.assign(matchMedia(query), { matches: query === '(pointer: coarse)' });
     try {
       renderWithProviders(<Picker />);
       const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Army' });
-      expect(input).toHaveAttribute('readonly');
-      fireEvent.click(input);
+      expect(input).not.toHaveAttribute('readonly');
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: 'gr' } });
       fireEvent.click(await screen.findByRole('option', { name: 'Grey Knights' }));
       expect(input.value).toBe('Grey Knights');
     } finally {

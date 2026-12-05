@@ -29,7 +29,6 @@ import { MetaPlayersDrawer } from './MetaPlayersDrawer';
 import { TeamMeta } from './TeamMeta';
 import { UpdatePicker } from '../updates/UpdatePicker';
 import { effectiveOf, updatesQuery, useDateWindow } from '../updates/updates-queries';
-import { useTypeToSearch } from '../../lib/use-type-to-search';
 import { CardGroupsSkeleton, Loading, TilesSkeleton } from '../../components/Skeletons';
 
 interface MetaPageProps {
@@ -74,7 +73,6 @@ export function changeSpans(
 export function MetaPage({ search, onSearchChange }: MetaPageProps) {
   // Change compares the latest game update in range with the one before it, when updates are known.
   const updates = useQuery(updatesQuery);
-  const typeToSearch = useTypeToSearch();
   const window = useDateWindow(search);
   const change = changeSpans(effectiveOf(updates.data), window.to);
   const meta = useQuery(metaQuery(search, change?.spans));
@@ -138,7 +136,7 @@ export function MetaPage({ search, onSearchChange }: MetaPageProps) {
                   factions: next.length > 0 ? next.join('|') : undefined,
                 });
               }}
-              searchable={typeToSearch}
+              searchable
               clearable
             />
           )}

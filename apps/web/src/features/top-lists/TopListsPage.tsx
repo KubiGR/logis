@@ -23,7 +23,6 @@ import { useDateWindow } from '../updates/updates-queries';
 import { topListsQuery, type TopListsSearch } from './top-lists-queries';
 import { UpdatePicker } from '../updates/UpdatePicker';
 import { renderFactionOption, renderFactionPill } from '../../components/FactionIcon';
-import { useTypeToSearch } from '../../lib/use-type-to-search';
 import { CardsSkeleton } from '../../components/Skeletons';
 
 const LOSS_CHOICES = [0, 1, 2, 3, 4, 5];
@@ -47,7 +46,6 @@ interface TopListsPageProps {
 export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
   const minRounds = search.minRounds ?? DEFAULT_MIN_ROUNDS;
   const results = useQuery(topListsQuery({ ...search, minRounds }));
-  const typeToSearch = useTypeToSearch();
   // The open result, by key: the drawer follows the refreshed results (e.g. after "Fetch this list").
   const [openKey, setOpenKey] = useState<{ eventId: string; bcpId: string } | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('record');
@@ -94,7 +92,7 @@ export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
                 onChange={(value) => {
                   onSearchChange({ ...search, factions: join(value) });
                 }}
-                searchable={typeToSearch}
+                searchable
                 clearable
               />
               <Select
@@ -150,7 +148,7 @@ export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
                 onChange={(value) => {
                   onSearchChange({ ...search, detachments: join(value, DETACHMENT_SEPARATOR) });
                 }}
-                searchable={typeToSearch}
+                searchable
                 clearable
               />
             </Stack>
