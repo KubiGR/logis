@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PlayerLine } from '../../components/PlayerLine';
 import { Card, scoreboardClasses } from '../../components/Scoreboard';
 import { roundsQuery } from '../analysis/analysis-queries';
+import { eventQuery } from './event-queries';
 import { formatPoints, outcomeLabel } from '../analysis/format';
 import classes from './PlayerGames.module.css';
 import { playerGames } from './player-games';
@@ -23,6 +24,8 @@ export function PlayerGames({
   playerName: string;
 }) {
   const rounds = useQuery({ ...roundsQuery(eventId, false), retry: false });
+  // BCP's round names ("Shadow Round"); the page already has the event, so this is cached.
+  const labels = useQuery(eventQuery(eventId)).data?.pairings.roundLabels ?? {};
   const games = rounds.data ? playerGames(rounds.data.rounds, playerId) : [];
   if (games.length === 0) return null;
   return (
@@ -34,7 +37,7 @@ export function PlayerGames({
         {games.map((game) => (
           <Card dense key={game.round}>
             <Text size="sm" c="dimmed" className={`numeric ${classes.fit}`}>
-              R{game.round}
+              {labels[String(game.round)] ?? `R${String(game.round)}`}
             </Text>
             <span className={classes.fit}>
               {game.outcome && (
