@@ -77,9 +77,10 @@ Idempotent. Body (optional):
 | `standard` (default) | 2 hours                                         | events members play in elsewhere            |
 | `live`               | 15 minutes                                      | events the club runs and players watch live |
 
-Before the start date, nothing is refreshed after the first load. Once finished, the event is loaded
-once more after its end and then left alone (the rules in today's `queue-logis-bcp.ts`, moved into
-Logis's worker, plus `live`).
+Before the start date, `live` tracking refreshes event details and registrations about every
+15 minutes. `standard` tracking keeps the first load until the start. Pairing refreshes begin at
+the start for both modes. Once finished, the event is loaded once more after its end and then
+left alone.
 
 If Logis has never loaded the event, this queues an event load at `AUTO_PRIORITY` and returns
 straight away. It never fetches from BCP inside the request.

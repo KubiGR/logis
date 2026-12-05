@@ -185,17 +185,33 @@ describe('planTrackedRefresh', () => {
     ]);
   });
 
-  it('leaves untracked, upcoming and blocked events alone', async () => {
+  it('refreshes only the roster and event details for a stale upcoming live event', async () => {
+    for (const [id, refresh, age] of [
+      ['STALE', 'live', 16],
+      ['FRESH', 'live', 10],
+      ['STANDARD', 'standard', 300],
+    ] as const) {
+      await runningRtt(id, minutesAgo(age));
+      await db
+        .update(events)
+        .set({ startDate: new Date('2027-01-02T07:30:00Z'), endDate: null })
+        .where(eq(events.id, id));
+      await trackEvent(db, 'yafka', id, refresh, now);
+    }
+
+    await planTrackedRefresh({ db, runner }, now);
+    await planTrackedRefresh({ db, runner }, now);
+
+    expect(await queued()).toEqual([
+      { eventId: 'STALE', kind: 'event', round: null, origin: 'auto', priority: -10 },
+    ]);
+  });
+
+  it('leaves untracked and blocked events alone', async () => {
     await runningRtt('UNTRACKED', minutesAgo(300));
     await runningRtt('BLOCKED', minutesAgo(300));
     await db.update(events).set({ blockedAt: now }).where(eq(events.id, 'BLOCKED'));
     await trackEvent(db, 'yafka', 'BLOCKED', 'live', now);
-    await runningRtt('UPCOMING', minutesAgo(300));
-    await db
-      .update(events)
-      .set({ startDate: new Date('2026-12-12T10:00:00Z'), endDate: null })
-      .where(eq(events.id, 'UPCOMING'));
-    await trackEvent(db, 'yafka', 'UPCOMING', 'live', now);
     await planTrackedRefresh({ db, runner }, now);
     expect(await queued()).toEqual([]);
   });

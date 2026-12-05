@@ -467,7 +467,7 @@ export const serviceTrackers = pgTable(
   {
     client: text('client').notNull(),
     eventId: text('event_id').notNull(),
-    /** 'live' refreshes a running event about every 15 minutes, 'standard' every 2 hours. */
+    /** 'live' refreshes from registration through play every 15 minutes, 'standard' every 2 hours during play. */
     refresh: text('refresh').$type<'standard' | 'live'>().notNull(),
     trackedSince: timestamptz('tracked_since').notNull(),
   },
