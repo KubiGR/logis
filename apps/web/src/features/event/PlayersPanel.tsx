@@ -48,10 +48,13 @@ import {
   factionsOf,
   filterPlayers,
   formatRecord,
+  groupLabel,
   groupPlayersByTeam,
+  groupsOf,
   lossLabel,
   lossOptions,
   missingListCountFor,
+  regionsOf,
   type PlayerGroup,
 } from './players-filter';
 import classes from './PlayersPanel.module.css';
@@ -172,6 +175,8 @@ export function PlayersPanel({
   const dispositions = selectedValues(search.disposition);
   const detachments = selectedValues(search.detachment);
   const maxLosses = search.maxLosses ?? null;
+  const group = search.group ?? null;
+  const region = search.region ?? null;
   const [openPlayerId, setOpenPlayerId] = useUncontrolled<string | null>({
     value: openPlayerIdProp,
     defaultValue: null,
@@ -198,7 +203,18 @@ export function PlayersPanel({
   const openPlayer = all.find((p) => p.bcpId === openPlayerId) ?? null;
   // The list the address opened the page on (a link opened in a new tab).
   const [listFromAddress] = useState(openPlayerIdProp ?? null);
-  const filtered = filterPlayers(all, { query, factions, dispositions, detachments, maxLosses });
+  const filtered = filterPlayers(all, {
+    query,
+    factions,
+    dispositions,
+    detachments,
+    maxLosses,
+    group,
+    region,
+  });
+  // Shown only at grouped events (WCW); a value from the address stays choosable.
+  const groups = [...new Set([...groupsOf(all), ...(group === null ? [] : [group])])];
+  const regions = [...new Set([...regionsOf(all), ...(region === null ? [] : [region])])];
   const dir = PLAYER_SORT_OPTIONS.find((option) => option.value === sortKey)?.dir ?? 'asc';
   const sortValue: SortValue<EventPlayer> =
     sortKey === 'elo'
@@ -304,7 +320,7 @@ export function PlayersPanel({
           <FilterToggle
             active={
               [query !== '', factions.length > 0, dispositions.length > 0, detachments.length > 0]
-                .concat(maxLosses !== null)
+                .concat(maxLosses !== null, group !== null, region !== null)
                 .filter(Boolean).length
             }
           >
@@ -354,6 +370,32 @@ export function PlayersPanel({
                   }}
                   clearable
                 />
+                {groups.length > 0 && (
+                  <Select
+                    aria-label="Group"
+                    placeholder="All groups"
+                    data={groups.map((n) => ({ value: String(n), label: groupLabel(n) }))}
+                    value={group === null ? null : String(group)}
+                    onChange={(value) => {
+                      updateSearch({ group: value === null ? undefined : Number(value) });
+                    }}
+                    clearable
+                    searchable={typeToSearch}
+                  />
+                )}
+                {regions.length > 0 && (
+                  <Select
+                    aria-label="Region"
+                    placeholder="All regions"
+                    data={regions}
+                    value={region}
+                    onChange={(value) => {
+                      updateSearch({ region: value ?? undefined });
+                    }}
+                    clearable
+                    searchable={typeToSearch}
+                  />
+                )}
                 <MultiSelect
                   aria-label="Disposition"
                   placeholder={dispositions.length === 0 ? 'All dispositions' : undefined}
@@ -536,6 +578,11 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
             </Badge>
           )}
         </Group>
+        {player.group !== null && (
+          <Text size="sm" c="dimmed">
+            {groupLabel(player.group)}
+          </Text>
+        )}
       </div>
       <div className={classes.army}>
         <Text size="sm">

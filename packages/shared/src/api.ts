@@ -200,6 +200,14 @@ export const EventPlayerSchema = z.object({
   disposition: z.string().nullable(),
   /** From the player's fetched list; empty when not fetched or not readable. */
   detachments: z.array(z.string()),
+  /** Grouped events (WCW): the player's group number. */
+  group: z.number().int().nullable(),
+  /** The region the player entered from (BCP's groupName); a group mixes regions. */
+  region: z.string().nullable(),
+  /** The player's pod in a pod phase; null before it. */
+  pod: z.number().int().nullable(),
+  /** ISO country code, when BCP has one. */
+  countryCode: z.string().nullable(),
   listStatus: ListStatusSchema,
   /** Why the newest list request failed (only when `listStatus` is failed). */
   listError: z.string().nullable(),

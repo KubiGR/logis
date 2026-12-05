@@ -13,7 +13,7 @@ the event list in a drawer, event sizes on Top lists, and two sweeps of small fi
 
 - **Phased events (WCW): groups, Shadow Rounds and pods.** Specced in
   `docs/superpowers/specs/2026-12-05-phased-events-index.md`. BCP has the data: each player record
-  carries `groupID`, `groupName` (the region) and `podNum` (kept in `players.raw`), Shadow Round
+  carries `groupID`, `groupName` (the region) and `podNum` (now stored as `players.group_id`, `region` and `pod`, with group and region filters on Players & lists and a group filter on Rounds), Shadow Round
   pairings carry `groupID` and `shadowRound`, and event detail's `phases` give the structure (WCW 2026: a group phase of rounds 1–4 with Shadow Round 4.5 for the
   top 4 per group, then a pod phase of rounds 5–8 with another shadow round after round 6).
   Listhammer's live page (listhammer.info/wcw-2026) is a good model to borrow from:

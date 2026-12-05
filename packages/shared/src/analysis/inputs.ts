@@ -20,6 +20,8 @@ export interface PlayerRow {
   detachments: string[];
   /** Their BCP account, for their badges; null or absent when BCP hides it. */
   userId?: string | null;
+  /** Grouped events (WCW): the player's group; null or absent without. */
+  group?: number | null;
 }
 
 /** `teamBId` is null for a bye. */

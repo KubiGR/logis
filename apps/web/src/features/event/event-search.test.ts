@@ -20,6 +20,8 @@ describe('EventSearchSchema', () => {
         detachment: 'Invasion Fleet',
         maxLosses: 0,
         sort: 'elo',
+        group: 13,
+        region: 'Western Europe',
       }),
     ).toMatchObject({
       tab: 'players',
@@ -29,12 +31,18 @@ describe('EventSearchSchema', () => {
       detachment: 'Invasion Fleet',
       maxLosses: 0,
       sort: 'elo',
+      group: 13,
+      region: 'Western Europe',
     });
-    expect(EventSearchSchema.parse({ faction: 99, maxLosses: -4, sort: 'bogus' })).toEqual({
+    expect(
+      EventSearchSchema.parse({ faction: 99, maxLosses: -4, sort: 'bogus', group: 'x', region: 5 }),
+    ).toEqual({
       tab: 'players',
       faction: undefined,
       maxLosses: undefined,
       sort: undefined,
+      group: undefined,
+      region: undefined,
     });
   });
 });

@@ -25,6 +25,8 @@ export const PlayerRefSchema = z.object({
   detachments: z.array(z.string()),
   /** Their BCP account, for their rank and Elo badges; null or absent when BCP hides it. */
   userId: z.string().nullable().optional(),
+  /** Grouped events (WCW): the player's group, for narrowing a round; null or absent without. */
+  group: z.number().int().nullable().optional(),
 });
 export type PlayerRef = z.infer<typeof PlayerRefSchema>;
 

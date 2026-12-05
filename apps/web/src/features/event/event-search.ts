@@ -31,6 +31,9 @@ export const PlayerSearchSchema = z.object({
   disposition: selection,
   detachment: selection,
   maxLosses: z.number().int().min(0).max(5).optional().catch(undefined),
+  /** Grouped events (WCW): one group, and one region (BCP's groupName). */
+  group: z.number().int().optional().catch(undefined),
+  region: text.optional().catch(undefined),
   sort: z
     .enum(PLAYER_SORT_OPTIONS.map((option) => option.value))
     .optional()

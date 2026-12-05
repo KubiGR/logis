@@ -1,5 +1,5 @@
 import type { EventDetail, MatchupView, RoundView } from '@bcp/shared';
-import { Accordion, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { Accordion, Group, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AnchorLink } from '../../components/AnchorLink';
@@ -9,7 +9,8 @@ import { ListDrawer } from '../event/ListDrawer';
 import { roundsQuery } from './analysis-queries';
 import { GamesTable } from './GamesTable';
 import { formatPoints, outcomeLabel, roundName } from './format';
-import { filterRound } from './round-filter';
+import { groupLabel, groupsOf } from '../event/players-filter';
+import { filterRound, filterRoundByGroup } from './round-filter';
 import { CardsSkeleton } from '../../components/Skeletons';
 
 function MatchupTeamLinks({ eventId, matchup }: { eventId: string; matchup: MatchupView }) {
@@ -121,6 +122,8 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(null);
   // Narrows every round to the games of a player, army or team (kept across rounds).
   const [query, setQuery] = useState('');
+  // Grouped events (WCW): narrows every round to one group's games.
+  const [group, setGroup] = useState<number | null>(null);
   const [opened, setOpened] = useState<string[]>([]);
 
   if (rounds.isPending) return <CardsSkeleton label="Loading rounds" cards={4} />;
@@ -130,8 +133,15 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
   if (all.length === 0) return <Text c="dimmed">No rounds stored yet.</Text>;
   const round = all.find((r) => String(r.round) === selected) ?? all[0];
   if (!round) return null;
-  const { primary: current, related } = filterRound(round, query);
-  const filtering = query.trim() !== '';
+  const groups = groupsOf(
+    all.flatMap((r) =>
+      [...r.games, ...r.matchups.flatMap((matchup) => matchup.games)].flatMap((game) =>
+        game.playerB ? [game.playerA, game.playerB] : [game.playerA],
+      ),
+    ),
+  );
+  const { primary: current, related } = filterRound(filterRoundByGroup(round, group), query);
+  const filtering = query.trim() !== '' || group !== null;
   const relatedCount = related
     ? related.games.length +
       related.matchups.reduce((count, matchup) => count + matchup.games.length, 0)
@@ -160,11 +170,25 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
           setQuery(e.currentTarget.value);
         }}
       />
+      {groups.length > 0 && (
+        <Select
+          aria-label="Group"
+          placeholder="All groups"
+          data={groups.map((n) => ({ value: String(n), label: groupLabel(n) }))}
+          value={group === null ? null : String(group)}
+          onChange={(value) => {
+            setGroup(value === null ? null : Number(value));
+          }}
+          clearable
+        />
+      )}
       {nothing && (
         <Text c="dimmed" size="sm">
           {relatedCount > 0
             ? 'No close matches.'
-            : 'No games match “' + query.trim() + '” in this round.'}
+            : query.trim() === ''
+              ? 'No games of this group in this round.'
+              : 'No games match “' + query.trim() + '” in this round.'}
         </Text>
       )}
       <RoundGames

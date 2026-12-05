@@ -93,6 +93,14 @@ export const PlayerSchema = z.object({
   listBcpId: z.string().nullable(),
   /** The army's disposition (BCP's subFaction), e.g. "Take and Hold". */
   disposition: z.string().nullable(),
+  /** Grouped events (WCW): the player's group number. */
+  group: z.number().int().nullable(),
+  /** The region the player entered from (BCP's groupName); a group mixes regions. */
+  region: z.string().nullable(),
+  /** The player's pod in a pod phase; null before it. */
+  pod: z.number().int().nullable(),
+  /** ISO country code, when BCP has one. */
+  countryCode: z.string().nullable(),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

@@ -87,9 +87,23 @@ describe('buildRounds', () => {
       disposition: null,
       detachments: [],
       userId: null,
+      group: null,
     });
     // Each player carries their BCP account, for their badges.
     expect(singles.rounds[0]?.games[0]?.playerA.userId).toBe('US-RHEA');
+  });
+
+  it('carries each player’s group, so a round can be narrowed to one group', () => {
+    const grouped = buildRounds({
+      ...input,
+      players: input.players.map((player) => ({
+        ...player,
+        group: player.id === 'R1' ? 13 : null,
+      })),
+    });
+    const game = grouped.rounds[0]?.matchups[0]?.games[0];
+    expect(game?.playerA.group).toBe(13);
+    expect(game?.playerB?.group).toBeNull();
   });
 
   it('says when BCP served matchups but no games', () => {

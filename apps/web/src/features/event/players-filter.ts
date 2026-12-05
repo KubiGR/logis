@@ -8,6 +8,9 @@ export interface PlayerFilter {
   /** Only players with a fetched, readable list have detachments. */
   detachments: string[];
   maxLosses: number | null;
+  /** Grouped events: one group or region, or null for all. */
+  group?: number | null;
+  region?: string | null;
 }
 
 const anyOf = (chosen: string[], value: string | null) =>
@@ -19,7 +22,15 @@ const anyOf = (chosen: string[], value: string | null) =>
  */
 export function filterPlayers(
   players: EventPlayer[],
-  { query, factions, dispositions, detachments, maxLosses }: PlayerFilter,
+  {
+    query,
+    factions,
+    dispositions,
+    detachments,
+    maxLosses,
+    group = null,
+    region = null,
+  }: PlayerFilter,
 ): EventPlayer[] {
   const needle = query.trim().toLocaleLowerCase();
   const matchesText = (player: EventPlayer) =>
@@ -31,6 +42,8 @@ export function filterPlayers(
       anyOf(factions, player.faction) &&
       anyOf(dispositions, player.disposition) &&
       (detachments.length === 0 || player.detachments.some((name) => detachments.includes(name))) &&
+      (group === null || player.group === group) &&
+      (region === null || player.region === region) &&
       matchesText(player) &&
       (maxLosses === null || qualifiesForMaxLosses(player, maxLosses)),
   );
@@ -50,7 +63,22 @@ export function dispositionsOf(players: EventPlayer[]): string[] {
   return [...dispositions].sort((a, b) => a.localeCompare(b));
 }
 
-/** The detachments present, alphabetically, for the detachment filter. */
+/** The groups present, in number order, for the group filter. */
+export function groupsOf(players: { group?: number | null }[]): number[] {
+  const groups = new Set(
+    players.flatMap((player) => (typeof player.group === 'number' ? [player.group] : [])),
+  );
+  return [...groups].sort((a, b) => a - b);
+}
+
+/** The regions present, alphabetically, for the region filter. */
+export function regionsOf(players: EventPlayer[]): string[] {
+  const regions = new Set(players.flatMap((player) => (player.region ? [player.region] : [])));
+  return [...regions].sort((a, b) => a.localeCompare(b));
+}
+
+export const groupLabel = (group: number) => `Group ${String(group)}`;
+
 /**
  * The detachments to offer: those of the chosen factions' players (everyone's when none is
  * chosen), plus any already picked, A to Z.

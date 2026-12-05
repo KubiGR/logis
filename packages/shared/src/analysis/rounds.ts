@@ -70,6 +70,7 @@ export function playerRefOf(players: Map<string, PlayerRow>, id: string): Player
         disposition: player.disposition,
         detachments: player.detachments,
         userId: player.userId ?? null,
+        group: player.group ?? null,
       }
     : {
         id,
@@ -80,6 +81,7 @@ export function playerRefOf(players: Map<string, PlayerRow>, id: string): Player
         disposition: null,
         detachments: [],
         userId: null,
+        group: null,
       };
 }
 

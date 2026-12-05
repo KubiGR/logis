@@ -29,6 +29,10 @@ const player = (
   detachments: [],
   listStatus: fetched ? 'fetched' : 'available',
   listError: null,
+  group: null,
+  region: null,
+  pod: null,
+  countryCode: null,
   listErrorCode: null,
 });
 const EVENTS = {

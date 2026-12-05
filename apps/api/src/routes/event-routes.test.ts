@@ -6,6 +6,7 @@ import type { Db } from '../db/client';
 import { armyLists, players } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import type { FetchQueueWorker } from '../fetch-queue/worker';
+import { BcpSource } from '../bcp/source';
 import { SyncRunner } from '../sync/runner';
 import {
   ALL_EVENTS,
@@ -204,5 +205,75 @@ describe('event routes', () => {
     await db.update(armyLists).set({ parsedArmy: 'Orks' }).where(eq(armyLists.listId, 'LS-FINN'));
     const text = await (await app.request(`/api/events/${EVENT}/lists/export`)).text();
     expect(text).toContain('#1 · Finn Ford · Charlie Wing · Orks');
+  });
+  it('returns each player’s group, region, pod and country from the BCP roster', async () => {
+    // WCW-shaped roster: groups, regions and pods sit on the player record.
+    const source = new BcpSource({
+      get({ path }) {
+        if (path === '/v2/events/GROUPED') {
+          return Promise.resolve({
+            id: 'GROUPED',
+            name: 'World Championship',
+            dates: { start: '2026-12-03T07:00:00Z' },
+            status: { numberOfRounds: 8 },
+          });
+        }
+        if (path === '/v1/events/GROUPED/players') {
+          return Promise.resolve({
+            active: [
+              {
+                id: 'P-RON',
+                user: { firstName: 'Ron', lastName: 'Eliyahoo' },
+                groupID: 13,
+                groupName: 'Southern Europe',
+                extendedGroupName: 'Group 13: Southern Europe',
+                podNum: 5,
+                countryCode: 'ES',
+              },
+              { id: 'P-NONE', user: { firstName: 'No', lastName: 'Group' } },
+              {
+                id: 'P-ODD',
+                user: { firstName: 'Odd', lastName: 'Group' },
+                groupID: 'thirteen',
+                groupName: '  ',
+                podNum: '',
+                countryCode: 7,
+              },
+            ],
+          });
+        }
+        throw new Error(`Unexpected BCP request: ${path}`);
+      },
+    });
+    const groupedRunner = new SyncRunner({
+      db,
+      source,
+      logger: silentLogger,
+      eventRule: ALL_EVENTS,
+    });
+    const grouped = createApp({
+      db,
+      runner: groupedRunner,
+      fetchQueue,
+      bcpStatus: () => Promise.resolve(status),
+      logger: silentLogger,
+      eventRule: ALL_EVENTS,
+    });
+    await groupedRunner.start({ kind: 'event', eventId: 'GROUPED' });
+    await groupedRunner.idle();
+
+    const res = await grouped.request('/api/events/GROUPED/players');
+    expect(res.status).toBe(200);
+    const { items } = (await res.json()) as EventPlayersResponse;
+    const byId = new Map(items.map((player) => [player.bcpId, player]));
+    expect(byId.get('P-RON')).toMatchObject({
+      group: 13,
+      region: 'Southern Europe',
+      pod: 5,
+      countryCode: 'ES',
+    });
+    const none = { group: null, region: null, pod: null, countryCode: null };
+    expect(byId.get('P-NONE')).toMatchObject(none);
+    expect(byId.get('P-ODD')).toMatchObject(none);
   });
 });

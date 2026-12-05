@@ -201,4 +201,53 @@ describe('RoundsPanel', () => {
     expect(screen.queryByText('··· less relevant matches ···')).not.toBeInTheDocument();
     expect(screen.getByText('Bea Moss')).toBeVisible();
   });
+  it('narrows each round to one group’s games, offered only when players have groups', async () => {
+    const inGroup = (id: string, name: string, group: number) => ({
+      ...player(id, name, 'Orks'),
+      group,
+    });
+    const game = (id: string, a: ReturnType<typeof inGroup>, b: ReturnType<typeof inGroup>) => ({
+      id,
+      tableNo: null,
+      playerA: a,
+      playerB: b,
+      gamePointsA: null,
+      gamePointsB: null,
+      vpA: null,
+      vpB: null,
+      firstTurn: null,
+      result: null,
+    });
+    stubFetchRoutes({
+      'GET /api/events/EVT1/rounds': {
+        gamesAvailable: true,
+        rounds: [
+          {
+            round: 1,
+            bracket: false,
+            matchups: [],
+            games: [
+              game('G1', inGroup('A', 'Ron Eliyahoo', 13), inGroup('B', 'Bea Moss', 13)),
+              game('G2', inGroup('C', 'Cal Crow', 2), inGroup('D', 'Dee Dune', 2)),
+            ],
+          },
+        ],
+      } satisfies RoundsResponse,
+    });
+    renderWithRouter(<RoundsPanel event={anEventDetail()} />);
+    expect(await screen.findByText('Cal Crow')).toBeInTheDocument();
+    const [groupInput] = screen.getAllByLabelText('Group');
+    if (groupInput === undefined) throw new Error('no Group input');
+    fireEvent.click(groupInput);
+    fireEvent.click(await screen.findByRole('option', { name: 'Group 13' }));
+    expect(screen.getByText('Ron Eliyahoo')).toBeInTheDocument();
+    expect(screen.queryByText('Cal Crow')).not.toBeInTheDocument();
+  });
+
+  it('offers no group filter when no player has a group', async () => {
+    stubFetchRoutes({ 'GET /api/events/EVT1/rounds': rounds });
+    renderWithRouter(<RoundsPanel event={anEventDetail()} />);
+    await screen.findByRole('textbox', { name: 'Filter games' });
+    expect(screen.queryByLabelText('Group')).not.toBeInTheDocument();
+  });
 });

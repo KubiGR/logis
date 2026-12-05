@@ -153,6 +153,10 @@ export function mapPlayer(raw: RawPlayer, eventId: string): Player {
     dropped: raw.dropped ?? false,
     listBcpId: raw.listId ?? null,
     disposition: disposition === '' ? null : disposition,
+    group: raw.groupID,
+    region: raw.groupName,
+    pod: raw.podNum,
+    countryCode: raw.countryCode,
   };
 }
 
