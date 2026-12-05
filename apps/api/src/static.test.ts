@@ -14,6 +14,7 @@ beforeAll(async () => {
   await mkdir(join(dist, 'assets'), { recursive: true });
   await writeFile(join(dist, 'index.html'), '<!doctype html><title>app</title>');
   await writeFile(join(dist, 'assets', 'app-abc.js'), 'console.log(1)');
+  await writeFile(join(dist, 'manifest.webmanifest'), '{"name":"app"}');
   await writeFile(join(root, 'secret.txt'), 'outside');
   app = new Hono();
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
@@ -38,6 +39,13 @@ describe('serveWebApp', () => {
     expect(response.headers.get('content-type')).toMatch(/^text\/javascript/);
     expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
     expect(await response.text()).toBe('console.log(1)');
+  });
+
+  it('serves the web app manifest with its own type so phones can install the app', async () => {
+    const response = await app.request('/manifest.webmanifest');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toMatch(/^application\/manifest\+json/);
+    expect(response.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('answers 404 for a missing file with an extension', async () => {
