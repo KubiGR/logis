@@ -1,6 +1,8 @@
 # Round status strip — design
 
-Status: not started. Needs: Event phases (merged first).
+Status: implemented 2026-12-05. Wide screens: one segmented control per phase under its heading;
+phones (below 48em): a `Select` grouped by phase. Without phases the options are unchanged (status
+comes only from `phases`). Needs: Event phases (merged first).
 
 ## Goal
 

@@ -1,5 +1,5 @@
 import type { EventDetail, MatchupView, RoundView } from '@bcp/shared';
-import { Accordion, Group, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Accordion, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AnchorLink } from '../../components/AnchorLink';
@@ -8,7 +8,9 @@ import { playersQuery } from '../event/event-queries';
 import { ListDrawer } from '../event/ListDrawer';
 import { roundsQuery } from './analysis-queries';
 import { GamesTable } from './GamesTable';
-import { formatPoints, outcomeLabel, roundName } from './format';
+import { formatPoints, outcomeLabel } from './format';
+import { RoundPicker } from './RoundPicker';
+import { roundSections } from './round-options';
 import { groupLabel, groupsOf } from '../event/players-filter';
 import { filterRound, filterRoundByGroup } from './round-filter';
 import { CardsSkeleton } from '../../components/Skeletons';
@@ -153,14 +155,10 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
 
   return (
     <Stack gap="md">
-      <SegmentedControl
-        aria-label="Round"
+      <RoundPicker
+        sections={roundSections(all, event.phases, event.pairings.roundLabels)}
         value={String(current.round)}
         onChange={setSelected}
-        data={all.map((round) => ({
-          value: String(round.round),
-          label: `${roundName(round.round, event.pairings.roundLabels)}${round.bracket ? ' · Bracket' : ''}`,
-        }))}
       />
       <TextInput
         aria-label="Filter games"
