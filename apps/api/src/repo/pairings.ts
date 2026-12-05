@@ -1,5 +1,5 @@
 import type { Game, TeamMatchup } from '@bcp/shared';
-import { and, count, eq, notInArray } from 'drizzle-orm';
+import { and, count, eq, notInArray, sql } from 'drizzle-orm';
 import type { Fetched } from '../bcp/source';
 import type { Db } from '../db/client';
 import { games, teamMatchups } from '../db/schema';
@@ -51,10 +51,19 @@ export async function upsertGames(db: Db, list: Fetched<Game>[]): Promise<void> 
         gamePointsB: game.gamePointsB,
         firstTurn: game.firstTurn,
         result: game.result,
+        reportedAt: game.result === null ? null : sql`now()`,
         raw: game.raw,
       })),
     )
-    .onConflictDoUpdate({ target: games.id, set: excludedColumns(games, ['id', 'createdAt']) });
+    .onConflictDoUpdate({
+      target: games.id,
+      set: {
+        ...excludedColumns(games, ['id', 'createdAt', 'reportedAt']),
+        // When the game first got a result: kept while it has one, cleared when it loses it.
+        reportedAt: sql`case when excluded.result is null then null
+          else coalesce(${sql.raw('"games"."reported_at"')}, now()) end`,
+      },
+    });
 }
 
 export interface RoundPairings {

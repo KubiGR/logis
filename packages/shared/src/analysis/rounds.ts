@@ -88,6 +88,20 @@ export function playerRefOf(players: Map<string, PlayerRow>, id: string): Player
 export const byId = <T extends { id: string }>(rows: T[]) =>
   new Map(rows.map((row) => [row.id, row]));
 
+/** A stored game with its players' refs. */
+export const gameViewOf = (players: Map<string, PlayerRow>, game: GameRow): GameView => ({
+  id: game.id,
+  tableNo: game.tableNo,
+  playerA: playerRefOf(players, game.playerAId),
+  playerB: game.playerBId === null ? null : playerRefOf(players, game.playerBId),
+  gamePointsA: game.gamePointsA,
+  gamePointsB: game.gamePointsB,
+  vpA: game.vpA,
+  vpB: game.vpB,
+  firstTurn: game.firstTurn,
+  result: game.result,
+});
+
 const tableKey = (row: { tableNo: number | null; id: string }) =>
   row.tableNo ?? Number.MAX_SAFE_INTEGER;
 const byTable = (
@@ -105,18 +119,7 @@ export function buildRounds({
   const teamMap = byId(teams);
   const playerMap = byId(players);
   const bracket = computeBracketRounds(matchups);
-  const gameView = (game: GameRow): GameView => ({
-    id: game.id,
-    tableNo: game.tableNo,
-    playerA: playerRefOf(playerMap, game.playerAId),
-    playerB: game.playerBId === null ? null : playerRefOf(playerMap, game.playerBId),
-    gamePointsA: game.gamePointsA,
-    gamePointsB: game.gamePointsB,
-    vpA: game.vpA,
-    vpB: game.vpB,
-    firstTurn: game.firstTurn,
-    result: game.result,
-  });
+  const gameView = (game: GameRow) => gameViewOf(playerMap, game);
 
   const rounds = roundsOf([...matchups, ...games]).map((round) => {
     const roundMatchups = matchups.filter((matchup) => matchup.round === round).sort(byTable);

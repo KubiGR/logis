@@ -12,6 +12,7 @@ import { isActiveRun } from '../sync/follow-sync';
 import { SyncRunError, useSync } from '../sync/use-sync';
 import { EventHeader } from './EventHeader';
 import { eventQuery } from './event-queries';
+import { LiveSection } from './LiveSection';
 import { EVENT_TABS, type EventTab, type PlayerSearch } from './event-search';
 import { PlayersPanel } from './PlayersPanel';
 import { usePageTitle } from '../../lib/page-title';
@@ -126,6 +127,7 @@ export function EventPage({
             The last event sync failed: <SyncRunError run={eventRun} />
           </Text>
         )}
+      <LiveSection event={detail} />
       <Tabs
         value={activeTab}
         onChange={(value) => {

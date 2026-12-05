@@ -45,6 +45,42 @@ export const GameViewSchema = z.object({
 });
 export type GameView = z.infer<typeof GameViewSchema>;
 
+/** An unbeaten player and their game in the current round (null when they have none). */
+export const TitleRaceEntrySchema = z.object({
+  player: PlayerRefSchema,
+  wins: z.number().int().nonnegative(),
+  draws: z.number().int().nonnegative(),
+  game: z
+    .object({
+      /** Null for a bye. */
+      opponent: PlayerRefSchema.nullable(),
+      /** The player's score first: VP when BCP serves it, else game points. */
+      points: z.tuple([nullableNumber, nullableNumber]),
+      tableNo: z.number().int().nullable(),
+      /** False while the game is still being played. */
+      done: z.boolean(),
+    })
+    .nullable(),
+});
+export type TitleRaceEntry = z.infer<typeof TitleRaceEntrySchema>;
+
+export const RecentResultSchema = z.object({
+  game: GameViewSchema,
+  round,
+  reportedAt: z.iso.datetime(),
+});
+export type RecentResult = z.infer<typeof RecentResultSchema>;
+
+/** A running event's title race and latest results. */
+export const LiveResponseSchema = z.object({
+  /** The highest round with stored games. */
+  round: round.nullable(),
+  titleRace: z.array(TitleRaceEntrySchema),
+  /** Newest first, at most 10. */
+  recent: z.array(RecentResultSchema),
+});
+export type LiveResponse = z.infer<typeof LiveResponseSchema>;
+
 export const MatchupViewSchema = z.object({
   id: z.string(),
   tableNo: z.number().int().nullable(),

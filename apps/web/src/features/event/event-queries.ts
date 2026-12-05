@@ -1,6 +1,7 @@
 import {
   EventDetailSchema,
   EventPlayersResponseSchema,
+  LiveResponseSchema,
   PlayerListSchema,
   type ListExportFormat,
 } from '@bcp/shared';
@@ -29,6 +30,17 @@ export const playersQuery = (eventId: string) =>
       query.state.data?.items.some((p) => p.listStatus === 'queued' || p.listStatus === 'fetching')
         ? 5000
         : false,
+  });
+
+/**
+ * A running event's title race and recent results, refreshed every minute while the page is
+ * visible (react-query pauses the interval in a hidden tab).
+ */
+export const liveQuery = (eventId: string) =>
+  queryOptions({
+    queryKey: ['event', eventId, 'live'],
+    queryFn: () => apiGet(`/api/events/${enc(eventId)}/live`, LiveResponseSchema),
+    refetchInterval: 60_000,
   });
 
 export const playerListQuery = (playerId: string) =>

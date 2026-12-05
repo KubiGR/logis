@@ -22,8 +22,8 @@ the event list in a drawer, event sizes on Top lists, and two sweeps of small fi
   - the group on every standings row, plus a group filter on standings and rounds;
   - a round strip with each round's stage and state ("Round 4 · Done", "Bracket 5 · Live ·
     382/495 reported", "Semi-Finals · Upcoming");
-  - a title race: the unbeaten players with their current game and live score;
-  - a recent-results feed, newest first, while the event runs;
+  - a title race: the unbeaten players with their current game and live score (done: Live section);
+  - a recent-results feed, newest first, while the event runs (done: Live section);
   - X-0 and X-1 counts in the faction table, and a region table (win rate, unbeaten, leading
     player) with a region filter.
 

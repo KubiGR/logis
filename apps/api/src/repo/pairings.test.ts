@@ -79,6 +79,44 @@ describe('replaceRoundPairings', () => {
   });
 });
 
+describe('games.reported_at', () => {
+  const reportedAt = async (id: string) =>
+    (await db.select({ at: games.reportedAt }).from(games).where(eq(games.id, id)))[0]?.at;
+
+  it('is set when a result first appears, kept on later upserts and cleared without a result', async () => {
+    const round1 = await source.getGames(EVENT, 1);
+    const withResult = (result: 'a_win' | 'b_win' | null) =>
+      round1.map((game) => (game.bcpId === 'GM-R1-1' ? { ...game, result } : game));
+    const replace = (list: typeof round1) =>
+      replaceRoundPairings(db, EVENT, 1, { teamMatchups: [], games: list });
+
+    await replace(withResult(null));
+    expect(await reportedAt('GM-R1-1')).toBeNull();
+
+    await replace(withResult('a_win'));
+    const first = await reportedAt('GM-R1-1');
+    expect(first).toBeInstanceOf(Date);
+
+    await replace(withResult('a_win'));
+    await replace(withResult('b_win'));
+    expect(await reportedAt('GM-R1-1')).toEqual(first);
+
+    await replace(withResult(null));
+    expect(await reportedAt('GM-R1-1')).toBeNull();
+  });
+
+  it('is set for a game stored with a result the first time', async () => {
+    const [game] = await source.getGames(EVENT, 1);
+    if (!game) throw new Error('fixture missing');
+    await db.delete(games);
+    await replaceRoundPairings(db, EVENT, 1, {
+      teamMatchups: [],
+      games: [{ ...game, result: 'draw' }],
+    });
+    expect(await reportedAt(game.bcpId)).toBeInstanceOf(Date);
+  });
+});
+
 describe('storedPairingsSummary', () => {
   it('counts distinct rounds, team matchups and games of one event', async () => {
     const matchups =

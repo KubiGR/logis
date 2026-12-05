@@ -2,6 +2,7 @@ import { buildRounds, computeStandings, computeTeamContribution } from '@bcp/sha
 import { Hono } from 'hono';
 import type { Db } from '../db/client';
 import { NotFoundError } from '../errors';
+import { getEventLive } from '../live';
 import { loadEventAnalysis } from '../repo/analysis';
 import { requireEvent } from './require-event';
 
@@ -13,6 +14,13 @@ export function analysisRoutes(deps: { db: Db }) {
   };
   return new Hono()
     .get('/events/:id/rounds', async (c) => c.json(buildRounds(await load(c.req.param('id')))))
+    .get('/events/:id/live', async (c) => {
+      const id = c.req.param('id');
+      const event = await requireEvent(deps.db, id);
+      const live = event.ended ? null : await getEventLive(deps.db, id);
+      if (!live) throw new NotFoundError(`Event ${id} is not running`);
+      return c.json(live);
+    })
     .get('/events/:id/standings', async (c) =>
       c.json(computeStandings(await load(c.req.param('id')))),
     )

@@ -1,6 +1,6 @@
 # Title race and recent results — design
 
-Status: not started. Needs: nothing.
+Status: implemented (feat/live-title-race). Needs: nothing.
 
 ## Goal
 
