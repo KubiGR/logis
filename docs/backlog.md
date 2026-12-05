@@ -18,7 +18,8 @@ the event list in a drawer, event sizes on Top lists, and two sweeps of small fi
   top 4 per group, then a pod phase of rounds 5–8 with another shadow round after round 6).
   Listhammer's live page (listhammer.info/wcw-2026) is a good model to borrow from:
   - a Groups view: a card per group with its top 8 by group-stage record and VP, "Show all", a
-    link to the group's lists and stats, and a line saying how many go through;
+    link to the group's lists and stats, and a line saying how many go through (done: Groups tab,
+    with each qualifier's Shadow Round result; the group links are still to do);
   - the group on every standings row, plus a group filter on standings and rounds;
   - a round strip with each round's stage and state ("Round 4 · Done", "Bracket 5 · Live ·
     382/495 reported", "Semi-Finals · Upcoming");

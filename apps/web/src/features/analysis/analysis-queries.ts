@@ -1,4 +1,5 @@
 import {
+  GroupsResponseSchema,
   QueuePairingsResultSchema,
   RoundsResponseSchema,
   StandingsResponseSchema,
@@ -15,6 +16,14 @@ export const roundsQuery = (eventId: string, live: boolean) =>
   queryOptions({
     queryKey: ['event', eventId, 'rounds'],
     queryFn: () => apiGet(`/api/events/${enc(eventId)}/rounds`, RoundsResponseSchema),
+    refetchInterval: every(live),
+  });
+
+/** Grouped events (WCW): each group's standings over the group phase. */
+export const groupsQuery = (eventId: string, live: boolean) =>
+  queryOptions({
+    queryKey: ['event', eventId, 'groups'],
+    queryFn: () => apiGet(`/api/events/${enc(eventId)}/groups`, GroupsResponseSchema),
     refetchInterval: every(live),
   });
 

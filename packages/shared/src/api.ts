@@ -157,6 +157,8 @@ export const EventDetailSchema = EventListItemSchema.extend({
   pairings: EventPairingsSchema,
   /** A phased event's phases (WCW: Group Phase, Pod Phase); [] for most events. Always sent. */
   phases: z.array(TournamentPhaseSchema).optional(),
+  /** Grouped events (WCW): some player has a group, so the Groups tab applies. Always sent. */
+  hasGroups: z.boolean().optional(),
 });
 export type EventDetail = z.infer<typeof EventDetailSchema>;
 

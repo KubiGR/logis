@@ -6,7 +6,7 @@ import { findEvent, toEventListItem } from './repo/events';
 import { fieldElos } from './repo/field-elo';
 import { eventPairingsJobs } from './repo/fetch-queue';
 import { storedPairingsSummary } from './repo/pairings';
-import { countEventParticipants } from './repo/participants';
+import { countEventParticipants, eventHasGroups } from './repo/participants';
 import { latestEventSyncRuns } from './repo/sync-runs';
 import { eventRounds } from './lib/rounds';
 
@@ -19,13 +19,14 @@ export async function getEventDetail(
   const { db } = deps;
   const row = await findEvent(db, eventId);
   if (!row) return null;
-  const [counts, syncs, queueSeconds, stored, jobs, strength] = await Promise.all([
+  const [counts, syncs, queueSeconds, stored, jobs, strength, hasGroups] = await Promise.all([
     countEventParticipants(db, eventId),
     latestEventSyncRuns(db, eventId),
     deps.fetchQueue.estimateSecondsFor(eventId),
     storedPairingsSummary(db, eventId),
     eventPairingsJobs(db, eventId),
     fieldElos(db, [eventId]),
+    eventHasGroups(db, eventId),
   ]);
   // A blocked event isn't fetched again: its old failures are history, not something to retry.
   const blocked = row.blockedAt !== null;
@@ -49,5 +50,6 @@ export async function getEventDetail(
       roundLabels: row.roundLabels,
     },
     phases: row.phases,
+    hasGroups,
   };
 }

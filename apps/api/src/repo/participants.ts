@@ -16,6 +16,16 @@ import { isRetryableFailure, latestQueueRowsByPlayer, type LatestQueueRow } from
 import { findPlayersMissingLists, storedCurrentList } from './lists';
 import { excludedColumns } from './upsert';
 
+/** Grouped events (WCW): whether any of the event's players has a group. */
+export async function eventHasGroups(db: Db, eventId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: players.id })
+    .from(players)
+    .where(and(eq(players.eventId, eventId), isNotNull(players.groupId)))
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function upsertTeams(db: Db, list: Fetched<Team>[]): Promise<void> {
   if (list.length === 0) return;
   await db

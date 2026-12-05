@@ -3,6 +3,7 @@ export * from './inputs';
 export * from './matchup-schemas';
 export * from './matchups';
 export * from './event-factions';
+export * from './groups';
 export * from './rounds';
 export * from './schemas';
 export * from './standings';
