@@ -102,6 +102,27 @@ describe('RoundsPanel', () => {
     );
   });
 
+  it('names a round by its BCP label, such as the WCW Shadow Round 4.5', async () => {
+    stubFetchRoutes({
+      'GET /api/events/EVT1/rounds': {
+        gamesAvailable: true,
+        rounds: [4, 4.5, 5].map((round) => ({ round, bracket: false, matchups: [], games: [] })),
+      },
+    });
+    const event = anEventDetail();
+    renderWithRouter(
+      <RoundsPanel
+        event={{
+          ...event,
+          pairings: { ...event.pairings, roundLabels: { '4.5': 'Shadow Round' } },
+        }}
+      />,
+    );
+    expect(await screen.findByRole('radio', { name: 'Shadow Round' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Round 4' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Round 4.5' })).not.toBeInTheDocument();
+  });
+
   it('shows a List button for a known player and opens the drawer; hides it for an unknown one', async () => {
     stubFetchRoutes({
       'GET /api/events/EVT1/rounds': rounds,

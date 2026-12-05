@@ -8,7 +8,7 @@ import { playersQuery } from '../event/event-queries';
 import { ListDrawer } from '../event/ListDrawer';
 import { roundsQuery } from './analysis-queries';
 import { GamesTable } from './GamesTable';
-import { formatPoints, outcomeLabel } from './format';
+import { formatPoints, outcomeLabel, roundName } from './format';
 import { filterRound } from './round-filter';
 import { CardsSkeleton } from '../../components/Skeletons';
 
@@ -149,7 +149,7 @@ export function RoundsPanel({ event }: { event: EventDetail }) {
         onChange={setSelected}
         data={all.map((round) => ({
           value: String(round.round),
-          label: round.bracket ? `Round ${round.round} · Bracket` : `Round ${round.round}`,
+          label: `${roundName(round.round, event.pairings.roundLabels)}${round.bracket ? ' · Bracket' : ''}`,
         }))}
       />
       <TextInput

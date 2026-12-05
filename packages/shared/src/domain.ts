@@ -26,6 +26,8 @@ export const EventSummarySchema = z.object({
    * knows them; undefined in search results.
    */
   extraRounds: z.array(z.number().positive()).optional(),
+  /** BCP's names for rounds besides "Round N", by round ("4.5" → "Shadow Round"). Event detail only. */
+  roundLabels: z.record(z.string(), z.string()).optional(),
   ended: z.boolean(),
   hideLists: z.boolean(),
 });

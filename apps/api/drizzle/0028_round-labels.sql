@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "round_labels" jsonb DEFAULT '{}'::jsonb NOT NULL;

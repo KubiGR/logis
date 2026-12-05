@@ -22,3 +22,7 @@ export function outcomeLabel(outcome: Outcome | null): string {
 /** "3-0-1": wins (byes included), losses, draws. */
 export const formatTotals = (totals: Totals): string =>
   `${totals.wins}-${totals.losses}-${totals.draws}`;
+
+/** A round's name: BCP's label when it has one (WCW's 4.5 is "Shadow Round"), else "Round N". */
+export const roundName = (round: number, labels: Record<string, string> = {}): string =>
+  labels[String(round)] ?? `Round ${String(round)}`;

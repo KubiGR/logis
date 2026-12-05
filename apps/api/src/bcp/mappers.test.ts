@@ -162,6 +162,29 @@ describe('mapEventDetail', () => {
     expect(mapEventDetail(raw)).toMatchObject({ roundCount: 8, extraRounds: [4.5, 6.5] });
   });
 
+  it('keeps the labels BCP gives rounds besides "Round N"', () => {
+    const raw = parseBcp(
+      RawEventDetail,
+      {
+        id: 'WCW',
+        name: 'World Championships',
+        dates: { start: '2026-12-03T07:00:00.000Z' },
+        status: { numberOfRounds: 8 },
+        phases: [
+          {
+            rounds: [
+              { round: 4, label: 'Round 4' },
+              { round: 4.5, label: ' Shadow Round ' },
+            ],
+          },
+          { rounds: [{ round: 5, label: 'Round 5' }, { round: 8, label: 'Final' }, { round: 7 }] },
+        ],
+      },
+      'test',
+    );
+    expect(mapEventDetail(raw).roundLabels).toEqual({ '4.5': 'Shadow Round', '8': 'Final' });
+  });
+
   it('skips phase rounds it cannot read rather than failing the event', () => {
     const raw = parseBcp(
       RawEventDetail,

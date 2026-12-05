@@ -137,11 +137,13 @@ export const EventPairingsSchema = z.object({
   /** Rounds, or the event load, whose newest fetch failed. */
   failed: z.number().int().nonnegative(),
   /** The rounds whose newest fetch failed, by number. */
-  failedRounds: z.array(z.number().int()),
+  failedRounds: z.array(z.number()),
   /** The event load (which queues the rounds) failed. */
   loadFailed: z.boolean(),
   /** False when team matchups are stored but BCP served no individual games. */
   gamesAvailable: z.boolean(),
+  /** BCP's names for rounds besides "Round N", keyed by round ("4.5" → "Shadow Round"). */
+  roundLabels: z.record(z.string(), z.string()).optional(),
 });
 export type EventPairings = z.infer<typeof EventPairingsSchema>;
 

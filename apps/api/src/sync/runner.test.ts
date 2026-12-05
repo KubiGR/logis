@@ -7,6 +7,7 @@ import type { Db } from '../db/client';
 import { events, fetchQueue, games, players, teams } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { NotFoundError } from '../errors';
+import { getEventDetail } from '../event-detail';
 import { FetchQueueWorker } from '../fetch-queue/worker';
 import { findEvent, searchEvents, setEventBlocked } from '../repo/events';
 import { listEventPlayers } from '../repo/participants';
@@ -268,6 +269,9 @@ describe('SyncRunner', () => {
     expect(await listEventPlayers(db, 'wcw')).toEqual(
       expect.arrayContaining([expect.objectContaining({ bcpId: 'RON', wins: 0, losses: 1 })]),
     );
+    // The page names the round as BCP does; plain "Round N" labels add nothing.
+    const detail = await getEventDetail({ db, fetchQueue: worker }, 'wcw', new Date());
+    expect(detail?.pairings.roundLabels).toEqual({ '4.5': 'Shadow Round' });
   });
 
   it('event: one BCP no longer has keeps its data and is marked removed, not failed', async () => {

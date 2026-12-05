@@ -46,6 +46,7 @@ export async function getEventDetail(
       failedRounds: blocked ? [] : jobs.failedRounds,
       loadFailed: blocked ? false : jobs.loadFailed,
       gamesAvailable: stored.matchups === 0 || stored.games > 0,
+      roundLabels: row.roundLabels,
     },
   };
 }
