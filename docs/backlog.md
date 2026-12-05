@@ -28,9 +28,9 @@ the event list in a drawer, event sizes on Top lists, and two sweeps of small fi
     player) with a region filter.
 
   Where Logis can do better: Listhammer never shows the Shadow Round games (it calls round 5 the
-  Shadow Round). Round 4.5 is fetched (#9) and named from `phases` on the Rounds tab and in the
-  player drawer (#11, #12); next, show who qualified and how. Suggested order: group column and filter → round
-  labels from phases → Groups view with the qualifying line → title race.
+  Shadow Round). Round 4.5 is fetched (#9) and named from `phases` wherever Logis names a round
+  (Rounds tab, player drawer, Queue page, team views; #11, #12); next, show who qualified and how.
+  Suggested order: group column and filter → Groups view with the qualifying line → title race.
 
 - **Pairing process.** Defender/attacker/refusal picks, if a source for them is ever found (BCP
   records only who played whom, by table). Blocked.

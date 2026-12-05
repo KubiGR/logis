@@ -66,6 +66,59 @@ describe('TeamPage', () => {
     expect(screen.queryByText(/^(VP|Victory points)/)).not.toBeInTheDocument();
   });
 
+  it("names a labelled round by BCP's name and keeps the short form for the others", async () => {
+    const [playerRow] = detail.players;
+    if (!playerRow) throw new Error('no player');
+    const labelled: TeamDetailResponse = {
+      ...detail,
+      rounds: [
+        { round: 1, bracket: false },
+        { round: 2, bracket: true },
+      ],
+      players: [{ ...playerRow, perRound: [round1, { ...round1, round: 2 }] }],
+    };
+    const matchup = (id: string) => ({
+      id,
+      tableNo: 1,
+      teamA: { id: 'RED', name: 'Red Legion' },
+      teamB: { id: 'BLUE', name: 'Blue Wardens' },
+      pointsA: 30,
+      pointsB: 10,
+      outcomeA: 'win' as const,
+      games: [],
+    });
+    const rounds: RoundsResponse = {
+      gamesAvailable: true,
+      rounds: [
+        { round: 1, bracket: false, matchups: [matchup('M1')], games: [] },
+        { round: 2, bracket: true, matchups: [matchup('M2')], games: [] },
+      ],
+    };
+    const event = anEventDetail();
+    stubFetchRoutes({
+      'GET /api/events/EVT1/teams/RED': labelled,
+      'GET /api/events/EVT1/rounds': rounds,
+      'GET /api/events/EVT1/players': { items: [] },
+      'GET /api/events/EVT1': {
+        ...event,
+        pairings: { ...event.pairings, roundLabels: { '1': 'Opening Round' } },
+      },
+    });
+    renderWithRouter(<TeamPage eventId="EVT1" teamId="RED" />);
+    expect(await screen.findByText('Opening Round')).toBeInTheDocument();
+    expect(screen.getByText('R2 · Bracket')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', {
+        name: (_, el) => el.textContent === 'Opening Round · vs Blue Wardens · W 30–10',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: (_, el) => el.textContent === 'R2 · Bracket · vs Blue Wardens · W 30–10',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('shows each player’s detachments and a guessed army’s ⚠', async () => {
     const [first] = detail.players;
     if (first === undefined) throw new Error('fixture');

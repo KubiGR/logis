@@ -12,9 +12,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import type { TournamentSource } from '../bcp/source';
 import type { Db } from '../db/client';
-import { fetchQueue as fetchQueueTable, players, teams } from '../db/schema';
-import { upsertEventSummaries } from '../repo/events';
-import { claimNextJob, markJobFailed } from '../repo/fetch-queue';
+import { events, fetchQueue as fetchQueueTable, players, teams } from '../db/schema';
+import { upsertEventDetail, upsertEventSummaries } from '../repo/events';
+import { claimNextJob, enqueueEventPairings, markJobFailed } from '../repo/fetch-queue';
 import { createTestDb, resetDb } from '../db/test-db';
 import type { FetchQueueWorker } from '../fetch-queue/worker';
 import { SyncRunner } from '../sync/runner';
@@ -254,6 +254,20 @@ describe('fetch queue routes', () => {
     expect(
       await json(await send('POST', '/api/fetch-queue/retry-failed', { code: 'BCP_UNAVAILABLE' })),
     ).toEqual({ requeued: 1 });
+  });
+
+  it("names a pairings job's round by BCP's label when it has one", async () => {
+    await upsertEventDetail(db, await sampleSource().getEvent(EVENT));
+    await db
+      .update(events)
+      .set({ roundLabels: { '4.5': 'Shadow Round' } })
+      .where(eq(events.id, EVENT));
+    await enqueueEventPairings(db, EVENT, { rounds: [4, 4.5], priority: 0 });
+    const details = await json<QueueDetails>(await app.request('/api/fetch-queue/details'));
+    expect(details.next.map((job) => [job.round, job.roundLabel])).toEqual([
+      [4, null],
+      [4.5, 'Shadow Round'],
+    ]);
   });
 
   it('can retry just an event’s pairings', async () => {

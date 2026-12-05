@@ -528,6 +528,8 @@ const QueueJobSchema = z.object({
   eventName: z.string(),
   playerName: z.string().nullable(),
   round: z.number().nullable(),
+  /** BCP's name for the job's round ("Shadow Round"), when it has one. */
+  roundLabel: z.string().nullable(),
 });
 
 /** GET /api/fetch-queue/details: failures by reason, and what runs next. */

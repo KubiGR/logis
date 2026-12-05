@@ -8,7 +8,7 @@ import { Card, scoreboardClasses, Stat } from '../../components/Scoreboard';
 import { sortRows, type SortDir, type SortValue } from '../../lib/table-sort';
 import classes from './StandingsPanel.module.css';
 import { standingsQuery } from './analysis-queries';
-import { formatPoints, formatTotals, outcomeLabel } from './format';
+import { formatPoints, formatTotals, outcomeLabel, shortRoundName } from './format';
 import { CardsSkeleton } from '../../components/Skeletons';
 
 function Cell({ cell }: { cell: StandingCell | null }) {
@@ -88,9 +88,7 @@ export function StandingsPanel({ event }: { event: EventDetail }) {
                       <span className={classes.roundLabel}>
                         {round === undefined
                           ? ''
-                          : round.bracket
-                            ? `R${String(round.round)} · Bracket`
-                            : `R${String(round.round)}`}
+                          : shortRoundName(round, event.pairings.roundLabels)}
                       </span>
                       <Cell cell={cell} />
                     </div>

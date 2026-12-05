@@ -1,6 +1,6 @@
 # Round names everywhere — design
 
-Status: not started. Needs: nothing. Small.
+Status: done. Needs: nothing. Small.
 
 ## Goal
 
