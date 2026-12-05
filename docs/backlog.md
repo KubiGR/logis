@@ -11,9 +11,10 @@ the event list in a drawer, event sizes on Top lists, and two sweeps of small fi
 
 ## Feature ideas
 
-- **Phased events (WCW): groups, Shadow Rounds and pods.** BCP has the data: each pairing in
-  `/v1/pairings` (kept in `games.raw`) carries `groupID` and `shadowRound`, and event detail's
-  `phases` give the structure (WCW 2026: a group phase of rounds 1–4 with Shadow Round 4.5 for the
+- **Phased events (WCW): groups, Shadow Rounds and pods.** Specced in
+  `docs/superpowers/specs/2026-12-05-phased-events-index.md`. BCP has the data: each player record
+  carries `groupID`, `groupName` (the region) and `podNum` (kept in `players.raw`), Shadow Round
+  pairings carry `groupID` and `shadowRound`, and event detail's `phases` give the structure (WCW 2026: a group phase of rounds 1–4 with Shadow Round 4.5 for the
   top 4 per group, then a pod phase of rounds 5–8 with another shadow round after round 6).
   Listhammer's live page (listhammer.info/wcw-2026) is a good model to borrow from:
   - a Groups view: a card per group with its top 8 by group-stage record and VP, "Show all", a
@@ -27,8 +28,8 @@ the event list in a drawer, event sizes on Top lists, and two sweeps of small fi
     player) with a region filter.
 
   Where Logis can do better: Listhammer never shows the Shadow Round games (it calls round 5 the
-  Shadow Round). Once round 4.5 is fetched (PR #9), label rounds from `phases` ("Shadow Round",
-  "Pod phase") and show who qualified and how. Suggested order: group column and filter → round
+  Shadow Round). Round 4.5 is fetched (#9) and named from `phases` on the Rounds tab and in the
+  player drawer (#11, #12); next, show who qualified and how. Suggested order: group column and filter → round
   labels from phases → Groups view with the qualifying line → title race.
 
 - **Pairing process.** Defender/attacker/refusal picks, if a source for them is ever found (BCP
@@ -39,7 +40,8 @@ exists, but not wanted for now.
 
 ## Things a user would notice
 
-- **Phone: the keyboard hides what a search finds.** Pickers already skip the keyboard on touch
+- **Phone: the keyboard hides what a search finds.** Specced in
+  `docs/superpowers/specs/2026-12-05-mobile-search-keyboard-design.md`. Pickers already skip the keyboard on touch
   screens (`useTypeToSearch`), but the text fields that filter a list open it and it covers most
   of the screen, so the matches below the field are hidden: Players search (`PlayersPanel`), the
   Rounds search (`RoundsPanel`), `ListDrawer`, the Players and Factions pages, Mathhammer's
