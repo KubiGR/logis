@@ -17,7 +17,7 @@ export function analysisRoutes(deps: { db: Db }) {
     .get('/events/:id/live', async (c) => {
       const id = c.req.param('id');
       const event = await requireEvent(deps.db, id);
-      const live = event.ended ? null : await getEventLive(deps.db, id);
+      const live = event.ended ? null : await getEventLive(deps.db, event);
       if (!live) throw new NotFoundError(`Event ${id} is not running`);
       return c.json(live);
     })

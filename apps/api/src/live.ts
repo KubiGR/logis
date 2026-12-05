@@ -3,6 +3,7 @@ import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from './db/client';
 import { games, players } from './db/schema';
 import { loadEventAnalysis } from './repo/analysis';
+import type { EventRow } from './repo/events';
 
 const RECENT_LIMIT = 10;
 
@@ -19,7 +20,10 @@ function scoreOf(game: GameRow, side: 'a' | 'b'): [number | null, number | null]
  * A running event's title race (unbeaten players and their current-round game) and its latest
  * results, or null before any game is stored. The caller rejects ended events.
  */
-export async function getEventLive(db: Db, eventId: string): Promise<LiveResponse | null> {
+export async function getEventLive(
+  db: Db,
+  { id: eventId, phases }: Pick<EventRow, 'id' | 'phases'>,
+): Promise<LiveResponse | null> {
   const [analysis, records, reported] = await Promise.all([
     loadEventAnalysis(db, eventId),
     db
@@ -46,8 +50,26 @@ export async function getEventLive(db: Db, eventId: string): Promise<LiveRespons
   const round = Math.max(...analysis.games.map((game) => game.round));
   const currentGames = analysis.games.filter((game) => game.round === round);
 
+  const shadowRounds = new Set(
+    phases.flatMap((phase) =>
+      phase.rounds.filter((round) => round.shadow).map((round) => round.round),
+    ),
+  );
+  const shadowGames = analysis.games.filter((game) => shadowRounds.has(game.round));
+  const latestShadowRound = Math.max(...shadowGames.map((game) => game.round));
+  const shadowPlayers = new Set(
+    shadowGames
+      .filter((game) => game.round === latestShadowRound)
+      .flatMap((game) => [game.playerAId, game.playerBId]),
+  );
+
   const titleRace = records
-    .filter((record) => record.losses === 0 && !record.dropped)
+    .filter(
+      (record) =>
+        record.losses === 0 &&
+        !record.dropped &&
+        (shadowGames.length === 0 || shadowPlayers.has(record.id)),
+    )
     .sort(
       (a, b) =>
         b.wins - a.wins ||
