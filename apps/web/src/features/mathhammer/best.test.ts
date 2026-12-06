@@ -1,7 +1,14 @@
 import type { UnitProfile } from '@bcp/shared';
 import { describe, expect, it } from 'vitest';
-import { calculateForm } from './best';
-import { defaultForm, newGroup, newWeapon, toCalculation, type MathhammerForm } from './form-state';
+import { bestPhase, calculateForm } from './best';
+import {
+  NO_SITUATION,
+  defaultForm,
+  newGroup,
+  newWeapon,
+  toCalculation,
+  type MathhammerForm,
+} from './form-state';
 
 const profile = (p: Partial<UnitProfile> & Pick<UnitProfile, 'name'>): UnitProfile => ({
   melee: false,
@@ -46,6 +53,34 @@ describe('calculateForm', () => {
     expect('best' in strongResult && strongResult.best[strong.weapons[0]?.key ?? '']).toBe(
       'Heavy shot',
     );
+  });
+});
+
+describe('bestPhase', () => {
+  const gun = { ...newWeapon(), name: 'Pistol', models: 1, attacks: '1', ap: 0 };
+  const blade = { ...newWeapon(), name: 'Blade', melee: true, models: 1, attacks: '6', ap: -2 };
+
+  it('fights when the unit’s melee does more than its guns', () => {
+    expect(bestPhase({ ...defaultForm(), weapons: [gun, blade] })).toBe('fighting');
+  });
+
+  it('shoots when the guns do more', () => {
+    const volley = { ...gun, models: 10, attacks: '4' };
+    expect(bestPhase({ ...defaultForm(), phase: 'fighting', weapons: [volley, blade] })).toBe(
+      'shooting',
+    );
+  });
+
+  it('keeps shooting when melee does just as much', () => {
+    const twin = { ...gun, models: 1, attacks: '6', ap: -2 };
+    // Out of cover, which would hold back only the gun.
+    const form = { ...defaultForm(), situation: NO_SITUATION };
+    expect(bestPhase({ ...form, weapons: [twin, { ...twin, melee: true }] })).toBe('shooting');
+  });
+
+  it('fights with a unit that has only melee weapons, even when it can’t hurt the target', () => {
+    const feeble = { ...blade, strength: 1, skill: 6, damage: '1' };
+    expect(bestPhase({ ...defaultForm(), weapons: [feeble] })).toBe('fighting');
   });
 });
 

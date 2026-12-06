@@ -2,6 +2,7 @@ import {
   Badge,
   Button,
   Group,
+  Input,
   Paper,
   SegmentedControl,
   Stack,
@@ -198,18 +199,23 @@ export function DefenderPanel({
   return (
     <Panel title="Defender">
       <Stack gap="md">
-        <SegmentedControl
-          size="xs"
-          aria-label="Defender source"
-          data={[
-            { value: 'unit', label: 'Any unit' },
-            { value: 'list', label: 'From a list' },
-          ]}
-          value={from}
-          onChange={(value) => {
-            setFrom(value === 'list' ? 'list' : 'unit');
-          }}
-        />
+        <Input.Wrapper label="Fill the target from">
+          <div>
+            <SegmentedControl
+              mt={4}
+              size="xs"
+              aria-label="Defender source"
+              data={[
+                { value: 'unit', label: 'Datasheet' },
+                { value: 'list', label: 'Army list' },
+              ]}
+              value={from}
+              onChange={(value) => {
+                setFrom(value === 'list' ? 'list' : 'unit');
+              }}
+            />
+          </div>
+        </Input.Wrapper>
         {from === 'unit' ? (
           <UnitPicker
             label="Defender"
