@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Group,
+  Loader,
   SegmentedControl,
   Stack,
   Text,
@@ -72,6 +73,23 @@ export function ListPicker({
   });
   const found = useQuery(storedListsQuery(debounced));
   const stored = useQuery({ ...storedListQuery(playerId ?? ''), enabled: playerId !== null });
+  const lists = found.data?.lists ?? [];
+  const wanted = search.trim();
+  // Searching from the first key press, through the pause in typing, until the answer comes back.
+  const searching = wanted.length >= 2 && (search !== debounced || found.isFetching);
+  const picked = lists.find((l) => l.playerId === playerId);
+  const bcpStatus =
+    wanted.length === 1
+      ? 'Type at least 2 letters of a player or event'
+      : searching
+        ? 'Searching BCP lists…'
+        : wanted.length >= 2 && found.data !== undefined && lists.length === 0
+          ? `No stored lists match “${wanted}”`
+          : stored.isFetching
+            ? picked
+              ? `Reading ${picked.player}’s list…`
+              : 'Reading the list…'
+            : null;
   const list = from === 'paste' ? pasted.data : stored.data;
   const error = from === 'paste' ? pasted.error : (stored.error ?? found.error);
   const units = list ? pickableUnits(list) : [];
@@ -130,16 +148,18 @@ export function ListPicker({
             placeholder="Player or event"
             w={200}
             value={search}
+            rightSection={searching ? <Loader size={14} /> : null}
             onChange={(event) => {
               setSearch(event.currentTarget.value);
             }}
           />
-          {(found.data?.lists.length ?? 0) > 0 ? (
+          {!searching && lists.length > 0 && (
             <SearchSelect
               size="xs"
               label={`${label} stored list`}
               w={360}
-              data={(found.data?.lists ?? []).map((l) => ({
+              placeholder={`${lists.length} ${lists.length === 1 ? 'list' : 'lists'} found: pick one`}
+              data={lists.map((l) => ({
                 value: l.playerId,
                 label: `${l.player} · ${l.event}${l.faction === null ? '' : ` · ${l.faction}`}`,
               }))}
@@ -149,15 +169,13 @@ export function ListPicker({
                 setUnitIndex(null);
               }}
             />
-          ) : (
-            debounced.trim().length >= 2 &&
-            found.data !== undefined && (
-              <Text size="xs" c="dimmed">
-                No lists found
-              </Text>
-            )
           )}
         </Group>
+      )}
+      {from === 'bcp' && (
+        <Text size="xs" c="dimmed" role="status">
+          {bcpStatus}
+        </Text>
       )}
       {error && (
         <Alert color="red" role="alert">
