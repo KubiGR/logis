@@ -10,6 +10,7 @@ import { WhatsNew } from '../features/changelog/WhatsNew';
 import { canUsePairings, isAdminView, meQuery } from '../features/auth/auth-queries';
 import { ReportButton } from '../features/feedback/ReportButton';
 import { QueueIndicator } from '../features/fetch-queue/QueueIndicator';
+import { InstallPrompt } from '../features/install/InstallPrompt';
 import classes from './AppLayout.module.css';
 import { Logo } from './Logo';
 
@@ -117,6 +118,7 @@ export function AppLayout() {
       </AppShell.Navbar>
       <AppShell.Main>
         <Container size="xl" fluid={wide} px={{ base: 0, sm: 'md' }}>
+          <InstallPrompt />
           <Outlet />
           <Text component="footer" size="xs" c="dimmed" ta="center" py="lg">
             Unofficial fan-made tool. Not affiliated with, endorsed or sponsored by Games Workshop.
