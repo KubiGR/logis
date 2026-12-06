@@ -69,7 +69,7 @@ describe('DefenderPanel with a remembered list', () => {
     });
     renderWithProviders(<DefenderPanel defender={defaultForm().defender} onChange={vi.fn()} />);
     expect(screen.getByRole('textbox', { name: 'Defender list' })).toHaveValue('my list');
-    expect(await screen.findByText('This list couldn’t be read')).toBeInTheDocument();
+    expect(await screen.findByText('This list couldn’t be fully read')).toBeInTheDocument();
     localStorage.clear();
   });
 });

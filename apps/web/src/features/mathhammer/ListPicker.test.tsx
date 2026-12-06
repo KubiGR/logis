@@ -68,9 +68,11 @@ describe('ListPicker', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Read list' }));
     const warning = await screen.findByRole('status');
-    expect(warning).toHaveTextContent('Part of this list wasn’t read');
-    expect(warning).toHaveTextContent('1 of 3 units not found: Made Up. It’s left out.');
-    expect(warning).toHaveTextContent('Wargear not found in 2 units: Relic shield, Twin dakkagun.');
+    expect(warning).toHaveTextContent('This list couldn’t be fully read');
+    expect(warning).toHaveTextContent(
+      'Some of it wasn’t recognised, so the results may have mistakes. Check the units and weapons before relying on them.',
+    );
+    expect(warning).not.toHaveTextContent('Made Up');
   });
 
   it('shows no warning when the whole list is read', async () => {
@@ -93,8 +95,8 @@ describe('ListPicker', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Read list' }));
     const warning = await screen.findByRole('status');
-    expect(warning).toHaveTextContent('This list couldn’t be read');
-    expect(warning).toHaveTextContent('Paste the full export from the GW app or NewRecruit.');
+    expect(warning).toHaveTextContent('This list couldn’t be fully read');
+    expect(warning).toHaveTextContent('the results may have mistakes');
   });
 
   it('finds a stored BCP list by player or event and opens it', async () => {
