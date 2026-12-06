@@ -97,6 +97,9 @@ The API refreshes access tokens itself and stores the session in Postgres. Setti
   by hand) stay in the lists, but Meta counts their players as "detachment unknown".
 - **Top lists** (header) searches every loaded big event in a date range for players of chosen
   factions who went X-n or better (default X-1, last 90 days), with their lists one click away.
+- **What's new** (the sparkle in the header) shows a dot when Logis has changed since your last
+  look; open it for the new entries, or **Full changelog** for every update (`/changelog`). The
+  entries live in `apps/web/src/features/changelog/changelog.ts`, newest first.
 - No Docker? `DATABASE_URL=pglite://memory pnpm dev` runs everything in memory (lost on restart).
 
 ## Commands

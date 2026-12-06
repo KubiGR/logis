@@ -1,0 +1,76 @@
+/** One change people will notice, in their words. */
+export interface ChangelogEntry {
+  /** Never reused or changed: "What's new" remembers the newest id seen. */
+  id: string;
+  /** The `YYYY-MM-DD` day it shipped. */
+  date: string;
+  title: string;
+  body: string;
+}
+
+/**
+ * What changed in Logis, newest first. Add an entry on top when a change ships that people will
+ * see; "What's new" in the header flags it until they open it.
+ */
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    id: '2026-12-06-changelog',
+    date: '2026-12-06',
+    title: 'Changelog',
+    body: 'What changed in Logis, newest first. The sparkle in the header lights up when something changes, and the full changelog keeps every update.',
+  },
+  {
+    id: '2026-12-05-title-race-armies',
+    date: '2026-12-05',
+    title: 'Armies on the title race',
+    body: 'The live title race cards show each unbeaten player’s army.',
+  },
+  {
+    id: '2026-12-05-android-app',
+    date: '2026-12-05',
+    title: 'Install Logis on Android',
+    body: 'Chrome on Android can install Logis to your home screen, where it opens in its own window like an app.',
+  },
+  {
+    id: '2026-12-05-groups-tab',
+    date: '2026-12-05',
+    title: 'Groups tab',
+    body: 'Grouped events, such as WCW, get a Groups tab: each group’s standings, the qualifying line and how the qualifiers did in the Shadow Round.',
+  },
+  {
+    id: '2026-12-05-round-status',
+    date: '2026-12-05',
+    title: 'Round status in the Rounds picker',
+    body: 'On phased events such as WCW, the Rounds tab’s picker groups rounds by phase and marks each Done, Live or Upcoming.',
+  },
+  {
+    id: '2026-12-05-live-section',
+    date: '2026-12-05',
+    title: 'Live section on running events',
+    body: 'A running event shows its unbeaten players and the latest results above the tabs, refreshed every minute.',
+  },
+  {
+    id: '2026-12-05-player-groups',
+    date: '2026-12-05',
+    title: 'Filter by group and region',
+    body: 'At grouped events, Players & lists shows each player’s group and filters by group or region; the Rounds tab filters by group.',
+  },
+  {
+    id: '2026-12-05-event-factions',
+    date: '2026-12-05',
+    title: 'Faction breakdown per event',
+    body: 'An event’s Matchups tab lists each faction’s players, games and win rate against the others, and how many are still X-0 or X-1.',
+  },
+  {
+    id: '2026-12-05-round-labels',
+    date: '2026-12-05',
+    title: 'Rounds named as BCP names them',
+    body: 'In-between rounds, such as the WCW Shadow Round, are fetched and shown under their own name.',
+  },
+  {
+    id: '2026-12-03-round-search',
+    date: '2026-12-03',
+    title: 'Better round search',
+    body: 'Searching a round puts the best matches first, with weaker matches a tap away.',
+  },
+];
