@@ -150,7 +150,12 @@ function Planner({ plan, use }: { plan: SheetPlan; use: (next: SheetPlan) => voi
     setFollow({});
   };
   return (
-    <Stack gap="lg">
+    <Stack
+      gap="lg"
+      data-unsaved-work={
+        square !== null || ruledOut.size > 0 || Object.keys(follow).length > 0 || undefined
+      }
+    >
       <Column>
         <PageTitle order={2}>Pairings</PageTitle>
         {source && (

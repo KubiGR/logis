@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-installed-app-updates',
+    date: '2026-12-06',
+    title: 'Installed Logis updates when you return',
+    body: 'Logis loads new versions when you come back to the app and asks before reloading if you have unsaved work.',
+  },
+  {
     id: '2026-12-06-install-prompt',
     date: '2026-12-06',
     title: 'Install Logis as an app',

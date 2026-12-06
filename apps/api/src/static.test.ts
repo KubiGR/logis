@@ -15,6 +15,7 @@ beforeAll(async () => {
   await writeFile(join(dist, 'index.html'), '<!doctype html><title>app</title>');
   await writeFile(join(dist, 'assets', 'app-abc.js'), 'console.log(1)');
   await writeFile(join(dist, 'manifest.webmanifest'), '{"name":"app"}');
+  await writeFile(join(dist, 'app-version.json'), '{"version":"build-a"}');
   await writeFile(join(root, 'secret.txt'), 'outside');
   app = new Hono();
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
@@ -50,6 +51,13 @@ describe('serveWebApp', () => {
 
   it('answers 404 for a missing file with an extension', async () => {
     expect((await app.request('/missing.png')).status).toBe(404);
+  });
+
+  it('serves the live app version without allowing caches to store it', async () => {
+    const response = await app.request('/app-version.json');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ version: 'build-a' });
   });
 
   it('never serves files outside the build directory', async () => {

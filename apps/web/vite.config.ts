@@ -1,11 +1,30 @@
 /// <reference types="vitest/config" />
+import { randomUUID } from 'node:crypto';
 import babel from '@rolldown/plugin-babel';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+const buildId = randomUUID();
+const versionFile = 'app-version.json';
+const versionJson = JSON.stringify({ version: buildId });
+
 export default defineConfig({
+  define: { __LOGIS_BUILD_ID__: JSON.stringify(buildId) },
   plugins: [
+    {
+      name: 'logis-app-version',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: versionFile, source: versionJson });
+      },
+      configureServer(server) {
+        server.middlewares.use(`/${versionFile}`, (_request, response) => {
+          response.setHeader('Content-Type', 'application/json');
+          response.setHeader('Cache-Control', 'no-store');
+          response.end(versionJson);
+        });
+      },
+    },
     // Generates src/routeTree.gen.ts from src/routes; must run before the React plugin.
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),

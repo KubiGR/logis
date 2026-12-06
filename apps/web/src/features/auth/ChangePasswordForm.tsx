@@ -35,7 +35,11 @@ export function ChangePasswordForm({ onDone }: ChangePasswordFormProps) {
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form
+      onSubmit={submit}
+      noValidate
+      data-unsaved-work={current !== '' || next !== '' || repeat !== '' || undefined}
+    >
       <Stack gap="sm">
         <PasswordInput
           label="Current password"

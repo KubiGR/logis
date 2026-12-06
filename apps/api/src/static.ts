@@ -55,7 +55,9 @@ export function serveWebApp(app: Hono, distDir: string): void {
 
     if (file !== root && (await isFile(file))) {
       const type = CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
-      const caching = path.startsWith('/assets/') ? IMMUTABLE : 'no-cache';
+      let caching = 'no-cache';
+      if (path.startsWith('/assets/')) caching = IMMUTABLE;
+      if (path === '/app-version.json') caching = 'no-store';
       return c.body(await readFile(file), 200, { 'Content-Type': type, 'Cache-Control': caching });
     }
     if (extname(path) !== '') return c.notFound();

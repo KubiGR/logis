@@ -13,6 +13,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { queryClient } from './api/query-client';
+import { AppUpdate } from './features/app-update/AppUpdate';
 import { router } from './router';
 import { theme } from './theme';
 
@@ -24,6 +25,7 @@ createRoot(rootElement).render(
     <MantineProvider theme={theme} forceColorScheme="dark">
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <AppUpdate />
       </QueryClientProvider>
     </MantineProvider>
   </StrictMode>,

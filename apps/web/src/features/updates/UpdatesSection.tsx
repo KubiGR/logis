@@ -100,7 +100,10 @@ export function UpdatesSection() {
   };
 
   return (
-    <Panel title="Game updates">
+    <Panel
+      title="Game updates"
+      data-unsaved-work={editing !== null || adding.name !== '' || adding.start !== '' || undefined}
+    >
       {updates.isPending && <PanelSkeleton label="Loading game updates" lines={2} />}
       {updates.error && <ErrorState error={updates.error} onRetry={() => void updates.refetch()} />}
       {updates.data && (

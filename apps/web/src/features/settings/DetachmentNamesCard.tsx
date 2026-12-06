@@ -125,7 +125,7 @@ function NameRow({
     onLink({ name: entry.name, ...request });
   };
   return (
-    <Card dense>
+    <Card dense data-unsaved-work={target !== null || undefined}>
       <Text size="sm" fw={600} className={classes.name}>
         {entry.name}
       </Text>

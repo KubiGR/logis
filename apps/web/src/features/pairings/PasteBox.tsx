@@ -19,7 +19,7 @@ export function PasteBox({ onUse, onto }: { onUse: (plan: SheetPlan) => void; on
   const unreadable = paste.unreadable.length;
   const armies = (players: SheetPlan['ours']) => players.map((p) => p.faction).join(' · ');
   return (
-    <Stack gap="sm">
+    <Stack gap="sm" data-unsaved-work={text !== '' || undefined}>
       <Textarea
         label="Copied cells"
         description="In the sheet, select the ratings with the army rows above and the army column to the left (names and lists can come along), copy, and paste here."
