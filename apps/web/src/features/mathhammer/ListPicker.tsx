@@ -26,31 +26,9 @@ const unreadOf = (list: MathhammerList, index: number) => [
   ),
 ];
 
-const plural = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
-
-/** What a read list left out, or null when it read in full. */
-function listWarning(list: MathhammerList): { title: string; lines: string[] } | null {
-  if (list.units.length === 0) {
-    return {
-      title: 'This list couldn’t be read',
-      lines: ['No units found. Paste the full export from the GW app or NewRecruit.'],
-    };
-  }
-  const missing = list.units.filter((u) => u.datasheetId === null).map((u) => u.name);
-  const short = list.units.filter((u) => u.datasheetId !== null && u.unread.length > 0);
-  if (missing.length === 0 && short.length === 0) return null;
-  const lines: string[] = [];
-  if (missing.length > 0) {
-    lines.push(
-      `${String(missing.length)} of ${plural(list.units.length, 'unit')} not found: ${missing.join(', ')}. ${missing.length === 1 ? 'It’s' : 'They’re'} left out.`,
-    );
-  }
-  if (short.length > 0) {
-    const wargear = [...new Set(short.flatMap((u) => u.unread))].sort();
-    lines.push(`Wargear not found in ${plural(short.length, 'unit')}: ${wargear.join(', ')}.`);
-  }
-  return { title: 'Part of this list wasn’t read', lines };
-}
+/** Whether a list was read in full: it has units, each found with all its wargear. */
+const readInFull = (list: MathhammerList) =>
+  list.units.length > 0 && list.units.every((u) => u.datasheetId !== null && u.unread.length === 0);
 
 /** The list last read for a side, kept in this browser. */
 const storageKey = (label: string) => `mathhammer:list:${label}`;
@@ -121,7 +99,7 @@ export function ListPicker({
   const units = list ? pickableUnits(list) : [];
   const index = unitIndex === null ? null : Number(unitIndex);
   const unread = list && index !== null ? unreadOf(list, index) : [];
-  const warning = list ? listWarning(list) : null;
+  const partlyRead = list !== undefined && !readInFull(list);
 
   return (
     <Stack gap="xs">
@@ -208,13 +186,10 @@ export function ListPicker({
           {error.message}
         </Alert>
       )}
-      {warning && (
-        <Alert color="yellow" role="status" title={warning.title}>
-          {warning.lines.map((line) => (
-            <Text key={line} size="sm">
-              {line}
-            </Text>
-          ))}
+      {partlyRead && (
+        <Alert color="yellow" role="status" title="This list couldn’t be fully read">
+          Some of it wasn’t recognised, so the results may have mistakes. Check the units and
+          weapons before relying on them.
         </Alert>
       )}
       {units.length > 0 && (
