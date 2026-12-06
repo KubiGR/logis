@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import type { Db } from '../db/client';
-import { events } from '../db/schema';
+import { armyLists, events } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { syncEvent } from '../sync/jobs';
 import { SyncRunner } from '../sync/runner';
@@ -292,5 +292,60 @@ describe('event snapshots', () => {
     const blocked = await call(app, 'GET', snapshotPath);
     expect(blocked.status).toBe(409);
     expect(((await blocked.json()) as ApiErrorBody).error.code).toBe('EVENT_BLOCKED');
+  });
+});
+
+describe('player lists', () => {
+  const listPath = (player: string) => `/api/v1/events/EVTTEAM0001/players/${player}/list`;
+  const storeList = () =>
+    db.insert(armyLists).values({
+      playerId: 'PL-ADA',
+      listId: 'LS-ADA',
+      text: 'Gladius Task Force\nCaptain in Terminator Armour',
+      raw: {},
+      fetchedAt: new Date('2026-12-04T09:00:00Z'),
+      detachments: ['Gladius Task Force'],
+    });
+
+  it('serves a tracked event player’s stored list', async () => {
+    const app = makeApp();
+    await call(app, 'PUT', '/api/v1/tracked/EVTTEAM0001');
+    await runner.idle();
+    await storeList();
+    const response = await call(app, 'GET', listPath('PL-ADA'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+    expect(await response.json()).toEqual({
+      playerId: 'PL-ADA',
+      faction: expect.any(String),
+      detachments: ['Gladius Task Force'],
+      text: 'Gladius Task Force\nCaptain in Terminator Armour',
+      fetchedAt: '2026-12-04T09:00:00.000Z',
+    });
+  });
+
+  it('answers 404 NO_LIST when the player has no stored list', async () => {
+    const app = makeApp();
+    await call(app, 'PUT', '/api/v1/tracked/EVTTEAM0001');
+    await runner.idle();
+    const response = await call(app, 'GET', listPath('PL-ADA'));
+    expect(response.status).toBe(404);
+    expect(((await response.json()) as ApiErrorBody).error.code).toBe('NO_LIST');
+  });
+
+  it('refuses an untracked event or a player from another event', async () => {
+    const app = makeApp();
+    await call(app, 'PUT', '/api/v1/tracked/EVTTEAM0001', { token: OTHER_TOKEN });
+    await runner.idle();
+    await storeList();
+    const untracked = await call(app, 'GET', listPath('PL-ADA'));
+    expect(untracked.status).toBe(404);
+    expect(((await untracked.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
+
+    await call(app, 'PUT', '/api/v1/tracked/EVTSINGLE01');
+    await runner.idle();
+    const elsewhere = await call(app, 'GET', '/api/v1/events/EVTSINGLE01/players/PL-ADA/list');
+    expect(elsewhere.status).toBe(404);
+    expect(((await elsewhere.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
   });
 });
