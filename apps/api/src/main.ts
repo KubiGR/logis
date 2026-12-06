@@ -8,6 +8,7 @@ import { createDb } from './db/client';
 import { AutoFetchPlanner } from './fetch-queue/auto-fetch';
 import { TrackedRefreshPlanner } from './fetch-queue/tracked-refresh';
 import { FetchQueueWorker } from './fetch-queue/worker';
+import { yafkaPairingsNotifier } from './fetch-queue/yafka-pairings-notifier';
 import { createLogger } from './logger';
 import { deleteSmallEvents } from './repo/events';
 import { reparseLists } from './repo/lists';
@@ -47,6 +48,11 @@ const fetchQueue = new FetchQueueWorker({
   source,
   logger: logger.child({ module: 'fetch-queue' }),
   intervalMs: config.FETCH_QUEUE_INTERVAL_MS,
+  onPairingsSaved: yafkaPairingsNotifier(
+    database.db,
+    config.YAFKA_WEBHOOK_ORIGIN,
+    config.YAFKA_WEBHOOK_TOKEN,
+  ),
   autoFetchAvailable: config.AUTO_FETCH_ENABLED,
   // Asked once per auth error: BCP refusing one list must not pause the queue while the login
   // works. The status check refreshes a stale login at most once (single-flight) and never

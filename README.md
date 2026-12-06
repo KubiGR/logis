@@ -144,6 +144,13 @@ Each app sends `Authorization: Bearer <token>`; `SERVICE_TOKENS` lists the apps 
 The design, statuses and snapshot format are in
 [docs/superpowers/specs/2026-12-04-bcp-service-api-design.md](docs/superpowers/specs/2026-12-04-bcp-service-api-design.md).
 
+For immediate Yafka imports, set `YAFKA_WEBHOOK_ORIGIN` to the Yafka app's reachable origin and
+`YAFKA_WEBHOOK_TOKEN` to the dedicated secret configured as `LOGIS_WEBHOOK_TOKEN` in Yafka.
+After a round is stored for an event tracked as `live` by the `yafka` service client, Logis POSTs
+`/api/integrations/logis/events/{bcpId}/pairings` at that origin with the bearer token. This covers
+**Refresh from BCP** and scheduled fetches. Delivery failure is logged and Yafka's scheduled import
+recovers the update.
+
 ## Hosting
 
 To run it on a server for yourself and a few friends (Portainer, Docker, Cloudflare Tunnel, with

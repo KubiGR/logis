@@ -21,8 +21,10 @@ import {
 import { findPlayerList, findPlayersMissingLists } from '../repo/lists';
 import { storedPairingsSummary } from '../repo/pairings';
 import { upsertPlayers } from '../repo/participants';
+import { trackEvent } from '../repo/service-trackers';
 import { drainQueue, sampleSource, silentLogger, sourceWith } from '../test/helpers';
 import { FetchQueueWorker } from './worker';
+import { yafkaPairingsNotifier } from './yafka-pairings-notifier';
 
 const EVENT = 'EVTTEAM0001';
 let db: Db;
@@ -63,6 +65,42 @@ const ada = { playerId: 'PL-ADA', listId: 'LS-ADA' };
 const ben = { playerId: 'PL-BEN', listId: 'LS-BEN' };
 
 describe('FetchQueueWorker', () => {
+  it('notifies Yafka only after pairings for a live tracked event are stored', async () => {
+    await trackEvent(db, 'yafka', EVENT, 'standard', new Date());
+    const notify = yafkaPairingsNotifier(db, 'http://yafka:8080', 'webhook-secret');
+    const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      await notify?.(EVENT);
+      expect(fetch).not.toHaveBeenCalled();
+      await trackEvent(db, 'yafka', EVENT, 'live', new Date());
+      await enqueueEventPairings(db, EVENT, { rounds: [1], priority: USER_WAITING_PRIORITY });
+      const storedRounds: number[] = [];
+      const worker = new FetchQueueWorker({
+        db,
+        source,
+        logger: silentLogger,
+        intervalMs: 5000,
+        onPairingsSaved: async (id) => {
+          const rows = await db.select().from(games).where(eq(games.eventId, id));
+          storedRounds.push(...rows.map((row) => row.round));
+          await notify?.(id);
+        },
+      });
+      expect(await worker.tick()).toBe('fetched');
+      expect(storedRounds).toContain(1);
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        new URL(`http://yafka:8080/api/integrations/logis/events/${EVENT}/pairings`),
+        expect.objectContaining({
+          method: 'POST',
+          headers: { authorization: 'Bearer webhook-secret' },
+        }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('reports automatic fetching off when the server runs without it, whatever the switch says', async () => {
     const on = await worker().state();
     expect(on.auto.enabled).toBe(true);

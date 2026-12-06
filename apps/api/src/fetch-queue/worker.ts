@@ -42,6 +42,7 @@ export interface FetchQueueWorkerOptions {
   logger: Logger;
   intervalMs: number;
   now?: () => Date;
+  onPairingsSaved?: (eventId: string) => Promise<void>;
   /**
    * Whether BCP rejects the login itself, asked once after a list fetch fails with an auth error.
    * True (or no check given): the whole queue pauses until resumed. False: BCP refused just this
@@ -392,6 +393,11 @@ export class FetchQueueWorker {
     } catch (error) {
       // The round is stored; the next round job (or a refresh) sets the synced time.
       logger.warn({ err: error, eventId: event.id }, 'Could not mark the event’s pairings synced');
+    }
+    try {
+      await this.#options.onPairingsSaved?.(event.id);
+    } catch {
+      logger.warn({ eventId: event.id }, 'Could not notify Yafka of saved pairings');
     }
   }
 }
