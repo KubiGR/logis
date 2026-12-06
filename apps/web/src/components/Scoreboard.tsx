@@ -56,6 +56,8 @@ interface CardGroupProps {
   dense?: boolean;
   /** A compact heading for sections in a long list. */
   subtleHeading?: boolean;
+  /** Keep the heading visible until the group scrolls past. */
+  stickyHeading?: boolean;
   children: ReactNode;
 }
 
@@ -66,6 +68,7 @@ export function CardGroup({
   ariaLabel,
   dense,
   subtleHeading,
+  stickyHeading,
   children,
 }: CardGroupProps) {
   return (
@@ -74,7 +77,11 @@ export function CardGroup({
       data-dense={dense === true ? true : undefined}
       aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
     >
-      <h2 className={classes.groupHeading} data-subtle={subtleHeading ? true : undefined}>
+      <h2
+        className={classes.groupHeading}
+        data-subtle={subtleHeading ? true : undefined}
+        data-sticky={stickyHeading ? true : undefined}
+      >
         <span className={classes.groupKey}>{label}</span>
         {description !== undefined && <span className={classes.groupLabel}>{description}</span>}
       </h2>

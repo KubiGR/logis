@@ -78,8 +78,9 @@ listed until BCP creates it (expect 6.5).
   within BCP's official order. A player without a matching neighbor shows their record on the
   card. Selecting Record groups matching regular-round records across the field and retains
   BCP placing order within each group.
-- On Players & lists, the roster header stays below the app bar while scrolling. Wide lists align
-  column labels with the cards, and narrow lists use a compact Players header.
+- On Players & lists, each record heading sticks below the app bar while its group scrolls.
+  Column labels appear at the top of the list. Wide lists align the labels with the cards,
+  and narrow lists use a compact Players header.
 
 ## Shape (packages/shared)
 
