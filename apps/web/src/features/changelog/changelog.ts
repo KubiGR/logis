@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-install-prompt',
+    date: '2026-12-06',
+    title: 'Install Logis as an app',
+    body: 'When your browser offers app installation, Logis asks once if you’d like to add it to your device.',
+  },
+  {
     id: '2026-12-06-mathhammer-clearer-attacker',
     date: '2026-12-06',
     title: 'Clearer Mathhammer attacker setup',
