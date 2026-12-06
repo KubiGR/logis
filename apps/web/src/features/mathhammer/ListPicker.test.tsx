@@ -91,9 +91,61 @@ describe('ListPicker', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Attacker BCP list' }), {
       target: { value: 'Ada' },
     });
-    fireEvent.click(await screen.findByRole('combobox', { name: 'Attacker stored list' }));
+    const pick = await screen.findByRole('combobox', { name: 'Attacker stored list' });
+    expect(pick).toHaveAttribute('placeholder', '1 list found: pick one');
+    fireEvent.click(pick);
     fireEvent.click(await screen.findByRole('option', { name: /Ada · Big GT/ }));
     expect(await screen.findByRole('combobox', { name: 'Attacker list unit' })).toBeInTheDocument();
+  });
+
+  it('asks for two letters, then says it’s searching until the BCP lists come back', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    stubFetchRoutes({
+      'GET /api/mathhammer/lists': () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderWithProviders(<ListPicker label="Attacker" onPick={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Pick from BCP' }));
+    const search = screen.getByRole('textbox', { name: 'Attacker BCP list' });
+    fireEvent.change(search, { target: { value: 'A' } });
+    expect(screen.getByText('Type at least 2 letters of a player or event')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'Ada' } });
+    // Straight away, before the pause in typing that starts the search.
+    expect(screen.getByText('Searching BCP lists…')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+    expect(screen.getByText('Searching BCP lists…')).toBeInTheDocument();
+    answer(Response.json({ lists: [] }));
+    expect(await screen.findByText('No stored lists match “Ada”')).toBeInTheDocument();
+    expect(screen.queryByText('Searching BCP lists…')).not.toBeInTheDocument();
+  });
+
+  it('says it’s reading a picked BCP list until its units come back', async () => {
+    stubFetchRoutes({
+      'GET /api/mathhammer/lists/PL-1': () => new Promise<Response>(() => undefined),
+      'GET /api/mathhammer/lists': {
+        lists: [
+          {
+            playerId: 'PL-1',
+            player: 'Ada',
+            event: 'Big GT',
+            faction: null,
+            date: '2026-09-01T00:00:00.000Z',
+          },
+        ],
+      },
+    });
+    renderWithProviders(<ListPicker label="Attacker" onPick={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Pick from BCP' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Attacker BCP list' }), {
+      target: { value: 'Ada' },
+    });
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Attacker stored list' }));
+    fireEvent.click(await screen.findByRole('option', { name: /Ada · Big GT/ }));
+    expect(await screen.findByText('Reading Ada’s list…')).toBeInTheDocument();
   });
 
   it('remembers a pasted list in this browser, read again next time', async () => {

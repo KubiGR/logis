@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-mathhammer-bcp-search-feedback',
+    date: '2026-12-06',
+    title: 'Clearer BCP list search in Mathhammer',
+    body: 'Picking a list from BCP now says when it’s searching, how many lists it found, when nothing matches, and when it’s reading the list you picked.',
+  },
+  {
     id: '2026-12-06-report-bug-or-idea',
     date: '2026-12-06',
     title: 'Report a bug or idea',
