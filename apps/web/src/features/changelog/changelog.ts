@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-wcw-official-placing',
+    date: '2026-12-06',
+    title: 'Official placings for WCW and other pod events',
+    body: 'Sort by Placing to see the official finishing order with each player’s record on their card, or sort by Record to see the undefeated groups.',
+  },
+  {
     id: '2026-12-06-shadow-round-player-records',
     date: '2026-12-06',
     title: 'Shadow Rounds stay out of player records',

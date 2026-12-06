@@ -284,7 +284,13 @@ export function PlayersPanel({
           );
         });
     }
-    if (sortKey === 'placing' || sortKey === 'wins' || (sortKey === 'elo' && !hasResults)) {
+    // A pod winner can have a better record than players placed above them in a higher pod.
+    const hasPodPhase = event.phases?.some((phase) => phase.type === 'pod_phase') ?? false;
+    if (
+      (sortKey === 'placing' && !hasPodPhase) ||
+      sortKey === 'wins' ||
+      (sortKey === 'elo' && !hasResults)
+    ) {
       return byRecord(sorted).map(({ record, players: members }) => {
         const [first] = members;
         return (
