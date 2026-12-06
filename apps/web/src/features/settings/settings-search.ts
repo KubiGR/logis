@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Settings' tabs, in the address so a link can open one ("/settings?tab=users"). */
-export const SETTINGS_TABS = ['general', 'users', 'detachments'] as const;
+export const SETTINGS_TABS = ['general', 'users', 'detachments', 'feedback'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 /** The detachments tab's faction in the address: a faction's name, or "all". */

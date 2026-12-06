@@ -8,6 +8,7 @@ import { AccountMenu } from '../features/auth/AccountMenu';
 import { AdminTodo } from '../features/auth/AdminTodo';
 import { WhatsNew } from '../features/changelog/WhatsNew';
 import { canUsePairings, isAdminView, meQuery } from '../features/auth/auth-queries';
+import { ReportButton } from '../features/feedback/ReportButton';
 import { QueueIndicator } from '../features/fetch-queue/QueueIndicator';
 import classes from './AppLayout.module.css';
 import { Logo } from './Logo';
@@ -100,6 +101,7 @@ export function AppLayout() {
                 ))}
               </Group>
               <WhatsNew />
+              <ReportButton />
               <AdminTodo />
               <AccountMenu />
             </Group>

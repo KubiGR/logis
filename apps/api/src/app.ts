@@ -1,10 +1,10 @@
-import type { ApiErrorBody, BcpStatus, EventSizeRule } from '@bcp/shared';
+import type { ApiErrorBody, BcpStatus, EventSizeRule, Feedback } from '@bcp/shared';
 import { Hono } from 'hono';
 import { authMiddleware, securityHeaders, type AuthOptions } from './auth/middleware';
 import { SERVICE_API_PREFIX } from './auth/service-token';
 import { LoginLimiter } from './auth/rate-limit';
 import type { Db } from './db/client';
-import { AppError, BcpRateLimitedError, LoginRateLimitedError, toErrorBody } from './errors';
+import { AppError, BcpRateLimitedError, RateLimitedError, toErrorBody } from './errors';
 import type { AutoFetchPlanner } from './fetch-queue/auto-fetch';
 import type { FetchQueueWorker } from './fetch-queue/worker';
 import type { Logger } from './logger';
@@ -16,6 +16,7 @@ import { catalogRoutes } from './routes/catalog';
 import { detachmentLinkRoutes } from './routes/detachment-links';
 import { eventBlockRoutes } from './routes/event-block';
 import { eventRoutes } from './routes/events';
+import { feedbackRoutes } from './routes/feedback';
 import { fetchQueueRoutes } from './routes/fetch-queue';
 import { matchupsRoutes } from './routes/matchups';
 import { metaRoutes } from './routes/meta';
@@ -50,6 +51,8 @@ export interface AppDeps {
   rules?: RulesClient;
   /** The service API's clients (see serviceTokensOf); without any, every /api/v1 call is refused. */
   serviceTokens?: Map<string, string>;
+  /** Told of each bug or idea someone reports (to email the admins). */
+  onFeedback?: (report: Feedback) => void;
 }
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -71,7 +74,7 @@ export function createApp(deps: AppDeps) {
 
   app.onError((error, c) => {
     if (error instanceof AppError) {
-      if (error instanceof BcpRateLimitedError || error instanceof LoginRateLimitedError) {
+      if (error instanceof BcpRateLimitedError || error instanceof RateLimitedError) {
         c.header('Retry-After', String(error.retryAfterSeconds));
       }
       return c.json(toErrorBody(error), error.status);
@@ -158,6 +161,15 @@ export function createApp(deps: AppDeps) {
   );
   app.route('/api', mathhammerRoutes({ db: deps.db }));
   app.route('/api', gameUpdateRoutes({ db: deps.db, authRequired: auth.required, now }));
+  app.route(
+    '/api',
+    feedbackRoutes({
+      db: deps.db,
+      authRequired: auth.required,
+      now,
+      onFeedback: deps.onFeedback,
+    }),
+  );
   app.route(
     '/api',
     autoFetchRoutes({ db: deps.db, planner: deps.autoFetch, authRequired: auth.required }),

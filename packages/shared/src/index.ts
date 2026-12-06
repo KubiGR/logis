@@ -8,6 +8,7 @@ export * from './detachment-match';
 export * from './domain';
 export * from './error-code';
 export * from './factions';
+export * from './feedback';
 export * from './lists';
 export * from './sync';
 export * from './game-updates';

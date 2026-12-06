@@ -6,6 +6,7 @@ import {
   DETACHMENT_NAMES_REFRESH_MS,
   detachmentNamesQuery,
 } from '../settings/detachment-names-queries';
+import { feedbackQuery } from '../feedback/feedback-queries';
 import { ALL_FACTIONS } from '../settings/settings-search';
 import classes from './AdminTodo.module.css';
 import { isAdminView, meQuery, usersQuery } from './auth-queries';
@@ -46,10 +47,19 @@ function ListIcon() {
   );
 }
 
+/** Reports to read. */
+function ReportIcon() {
+  return (
+    <svg {...ICON}>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
 /**
  * An admin's work left, in the header and the tab's title ("(6) Logis"): people waiting for
  * approval (the ignored left out; only through Cloudflare Access), detachment names to link and
- * detachments outside their faction. Each links to Settings, where it's done.
+ * detachments outside their faction, and bugs and ideas people reported. Each links to Settings, where it's done.
  */
 export function AdminTodo() {
   const me = useQuery(meQuery);
@@ -63,13 +73,20 @@ export function AdminTodo() {
     refetchInterval: DETACHMENT_NAMES_REFRESH_MS,
   });
 
+  const reports = useQuery({
+    ...feedbackQuery,
+    enabled: admin,
+    refetchInterval: EVERY_FEW_MINUTES,
+  });
+
   const waiting = approving
     ? (users.data?.users ?? []).filter((u) => u.disabled && !u.ignored).length
     : 0;
   const unlinked = names.data?.unsure.length ?? 0;
   const outside = names.data?.wrong.length ?? 0;
   const detachments = unlinked + outside;
-  const total = admin ? waiting + detachments : 0;
+  const feedback = (reports.data?.feedback ?? []).filter((r) => r.doneAt === null).length;
+  const total = admin ? waiting + detachments + feedback : 0;
 
   useTitleCount(total);
 
@@ -91,6 +108,11 @@ export function AdminTodo() {
       search: { faction: ALL_FACTIONS, section: 'outside' as const },
       label: plural(outside, 'detachment outside its faction', 'detachments outside their faction'),
     },
+    {
+      count: feedback,
+      tab: 'feedback' as const,
+      label: plural(feedback, 'report to read', 'reports to read'),
+    },
   ].filter((item) => item.count > 0);
 
   return (
@@ -100,6 +122,7 @@ export function AdminTodo() {
           aria-label={`To do: ${[
             waiting > 0 ? `${String(waiting)} for users` : null,
             detachments > 0 ? `${String(detachments)} for detachments` : null,
+            feedback > 0 ? `${String(feedback)} for feedback` : null,
           ]
             .filter(Boolean)
             .join(', ')}`}
@@ -118,6 +141,12 @@ export function AdminTodo() {
               <span className={classes.part}>
                 <ListIcon />
                 <span data-part="detachments">{detachments}</span>
+              </span>
+            )}
+            {feedback > 0 && (
+              <span className={classes.part}>
+                <ReportIcon />
+                <span data-part="feedback">{feedback}</span>
               </span>
             )}
           </span>

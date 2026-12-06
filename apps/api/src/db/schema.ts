@@ -429,6 +429,26 @@ export const gameUpdates = pgTable('game_updates', {
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 });
 
+export const feedbackKind = pgEnum('feedback_kind', ['bug', 'improvement']);
+
+/** Bugs and ideas people report from the app, for the admins (Settings → Feedback). */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: serial('id').primaryKey(),
+    kind: feedbackKind('kind').notNull(),
+    message: text('message').notNull(),
+    /** The page it was sent from (path and query). */
+    page: text('page').notNull().default(''),
+    /** Who sent it; null with logins off. Kept as a name too, should the account go. */
+    userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+    username: text('username'),
+    doneAt: timestamptz('done_at'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('feedback_open_idx').on(t.doneAt, desc(t.createdAt))],
+);
+
 /** The unit data read from 39k.pro (one row): replaced whole by each successful read. */
 export const rulesSnapshot = pgTable(
   'rules_snapshot',

@@ -1,3 +1,4 @@
+import type { Feedback } from '@bcp/shared';
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { users } from '../db/schema';
@@ -90,5 +91,25 @@ export function digestMail(work: AdminWork, siteUrl: string): Mail | null {
   return {
     subject: `Logis: ${parts.join(', ')}`,
     text: ['Still to do on Logis:', '', sections.join('\n\n')].join('\n'),
+  };
+}
+
+const SUBJECT_LENGTH = 60;
+
+/** A bug or idea someone just reported, with links to the page and to the reports. */
+export function feedbackMail(report: Feedback, siteUrl: string): Mail {
+  const what = report.kind === 'bug' ? 'bug' : 'idea';
+  const firstLine = report.message.split('\n')[0]?.trim() ?? '';
+  const summary =
+    firstLine.length > SUBJECT_LENGTH ? `${firstLine.slice(0, SUBJECT_LENGTH - 1)}…` : firstLine;
+  const from = report.username === null ? '' : ` from ${report.username}`;
+  return {
+    subject: `Logis ${what}${from}: ${summary}`,
+    text: [
+      report.message,
+      '',
+      ...(report.page === '' ? [] : [`Page: ${siteUrl}${report.page}`]),
+      `All reports: ${siteUrl}/settings?tab=feedback`,
+    ].join('\n'),
   };
 }

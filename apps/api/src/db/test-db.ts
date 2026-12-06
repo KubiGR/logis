@@ -10,6 +10,6 @@ export async function createTestDb(): Promise<{ db: Db; close: () => Promise<voi
 
 export async function resetDb(db: Db): Promise<void> {
   await db.execute(
-    sql`truncate events, teams, players, army_lists, team_matchups, games, sync_runs, bcp_session, fetch_queue, sessions, users, app_settings, detachment_links, bsdata_detachments, detachment_keeps, bsdata_commits, game_updates, rules_snapshot, wh40k_elo, service_trackers restart identity cascade`,
+    sql`truncate events, teams, players, army_lists, team_matchups, games, sync_runs, bcp_session, fetch_queue, sessions, users, app_settings, detachment_links, bsdata_detachments, detachment_keeps, bsdata_commits, game_updates, rules_snapshot, wh40k_elo, service_trackers, feedback restart identity cascade`,
   );
 }

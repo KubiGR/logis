@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-report-bug-or-idea',
+    date: '2026-12-06',
+    title: 'Report a bug or idea',
+    body: 'The speech bubble in the header sends a bug or an idea to the admins, along with the page you’re on.',
+  },
+  {
     id: '2026-12-06-changelog',
     date: '2026-12-06',
     title: 'Changelog',
