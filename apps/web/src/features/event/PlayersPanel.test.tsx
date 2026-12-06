@@ -157,7 +157,17 @@ describe('PlayersPanel', () => {
         items: [
           aPlayer({ bcpId: 'P3', name: 'Lower Pod Winner', placing: 34, wins: 8, losses: 0 }),
           aPlayer({ bcpId: 'P2', name: 'Runner-up', placing: 2, wins: 7, losses: 1 }),
-          aPlayer({ bcpId: 'P1', name: 'Champion', placing: 1, wins: 8, losses: 0 }),
+          aPlayer({
+            bcpId: 'P1',
+            name: 'Champion',
+            placing: 1,
+            wins: 8,
+            losses: 0,
+            shadowGames: [
+              { round: 4.5, opponentName: 'Alex', outcome: 'loss', points: [37, 100] },
+              { round: 6.5, opponentName: 'Blair', outcome: 'win', points: [91, 83] },
+            ],
+          }),
         ],
       },
     });
@@ -188,6 +198,10 @@ describe('PlayersPanel', () => {
         .map((link) => link.textContent);
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner']);
     expect(within(cardOf('Runner-up')).getByText('7-1-0')).toBeInTheDocument();
+    const champion = within(cardOf('Champion'));
+    expect(champion.getByText('8-0-0')).toBeInTheDocument();
+    expect(champion.getByText('Shadow Round 4.5 · L 37–100 vs Alex')).toBeInTheDocument();
+    expect(champion.getByText('Shadow Round 6.5 · W 91–83 vs Blair')).toBeInTheDocument();
 
     await pickSort('Record');
     expect(names().at(-1)).toBe('Runner-up');

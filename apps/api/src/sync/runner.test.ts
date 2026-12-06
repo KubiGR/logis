@@ -268,12 +268,22 @@ describe('SyncRunner', () => {
                 table: 26,
                 player1: { id: 'RON' },
                 player2: { id: 'JAKUB' },
-                metaData: { 'p1-gameResult': 0, 'p2-gameResult': 2, 'p1-gamePoints': 37 },
+                metaData: {
+                  'p1-gameResult': 0,
+                  'p2-gameResult': 2,
+                  'p1-gamePoints': 37,
+                  'p2-gamePoints': 100,
+                },
               },
             ],
           });
         }
-        return Promise.resolve({ active: [{ id: 'RON' }, { id: 'JAKUB' }] });
+        return Promise.resolve({
+          active: [
+            { id: 'RON', placing: 1, user: { firstName: 'Ron' } },
+            { id: 'JAKUB', placing: 2, user: { firstName: 'Jakub' } },
+          ],
+        });
       },
     });
     const runner = new SyncRunner({ db, source, logger: silentLogger, eventRule: ALL_EVENTS });
@@ -296,8 +306,24 @@ describe('SyncRunner', () => {
     ]);
     expect(await listEventPlayers(db, 'wcw')).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ bcpId: 'RON', wins: 1, losses: 0, draws: 0 }),
-        expect.objectContaining({ bcpId: 'JAKUB', wins: 0, losses: 1, draws: 0 }),
+        expect.objectContaining({
+          bcpId: 'RON',
+          placing: 1,
+          wins: 1,
+          losses: 0,
+          draws: 0,
+          shadowGames: [{ round: 4.5, opponentName: 'Jakub', outcome: 'loss', points: [37, 100] }],
+          opponents: expect.objectContaining({ games: 1 }),
+        }),
+        expect.objectContaining({
+          bcpId: 'JAKUB',
+          placing: 2,
+          wins: 0,
+          losses: 1,
+          draws: 0,
+          shadowGames: [{ round: 4.5, opponentName: 'Ron', outcome: 'win', points: [100, 37] }],
+          opponents: expect.objectContaining({ games: 1 }),
+        }),
       ]),
     );
     // The page names the round as BCP does; plain "Round N" labels add nothing.
