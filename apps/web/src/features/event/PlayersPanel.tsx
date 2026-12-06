@@ -26,6 +26,7 @@ import { Card, CardGroup, SidebarLayout, scoreboardClasses } from '../../compone
 import { renderFactionOption, renderFactionPill } from '../../components/FactionIcon';
 import { listPath, openHere } from '../../lib/open-link';
 import { sortRows, type SortValue } from '../../lib/table-sort';
+import { formatShadowResult } from '../analysis/format';
 import { useRefreshWhenPairingsSettle } from '../analysis/useRefreshWhenPairingsSettle';
 import { PlayerName } from '../rankings/PlayerName';
 import { RankBadge } from '../rankings/RankBadge';
@@ -587,6 +588,11 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
             {groupLabel(player.group)}
           </Text>
         )}
+        {player.shadowGames?.map((game) => (
+          <Text key={game.round} size="xs" c="dimmed">
+            {`Shadow Round ${String(game.round)} · ${formatShadowResult(game, game.opponentName)}`}
+          </Text>
+        ))}
       </div>
       <div className={classes.army}>
         <Text size="sm">

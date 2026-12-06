@@ -1,9 +1,11 @@
 import {
   knownDisposition,
   opponentStrengths,
+  outcomeOf,
   type EventCounts,
   type EventPlayer,
   type EventRecord,
+  type EventShadowGame,
   type Player,
   type Team,
 } from '@bcp/shared';
@@ -170,9 +172,19 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       .orderBy(sql`${players.placing} asc nulls last`, players.name),
     latestQueueRowsByPlayer(db, eventId),
     db
-      .select({ a: games.playerAId, b: games.playerBId, result: games.result, round: games.round })
+      .select({
+        a: games.playerAId,
+        b: games.playerBId,
+        result: games.result,
+        round: games.round,
+        vpA: games.vpA,
+        vpB: games.vpB,
+        gamePointsA: games.gamePointsA,
+        gamePointsB: games.gamePointsB,
+      })
       .from(games)
-      .where(eq(games.eventId, eventId)),
+      .where(eq(games.eventId, eventId))
+      .orderBy(games.round),
     db
       .select({ phases: events.phases, roundLabels: events.roundLabels })
       .from(events)
@@ -187,14 +199,48 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
   for (const [round, label] of Object.entries(event?.roundLabels ?? {})) {
     if (label.trim().toLowerCase() === 'shadow round') shadowRounds.add(Number(round));
   }
+  const names = new Map(rows.map(({ player }) => [player.id, player.name]));
+  const shadowGamesByPlayer = new Map<string, EventShadowGame[]>();
+  const addShadowGame = (game: (typeof paired)[number], playerId: string, side: 'a' | 'b') => {
+    const { round, result, vpA, vpB, gamePointsA, gamePointsB } = game;
+    const opponentId = side === 'a' ? game.b : game.a;
+    const [ownGamePoints, otherGamePoints] =
+      side === 'a' ? [gamePointsA, gamePointsB] : [gamePointsB, gamePointsA];
+    const points: EventShadowGame['points'] =
+      vpA !== null && vpB !== null
+        ? side === 'a'
+          ? [vpA, vpB]
+          : [vpB, vpA]
+        : [ownGamePoints, otherGamePoints];
+    let outcome = outcomeOf(ownGamePoints, otherGamePoints, opponentId !== null);
+    if (opponentId !== null && result !== null) {
+      outcome = result === 'draw' ? 'draw' : result === `${side}_win` ? 'win' : 'loss';
+    }
+    const shadowGame: EventShadowGame = {
+      round,
+      outcome,
+      opponentName: opponentId === null ? null : (names.get(opponentId) ?? 'Unknown player'),
+      points,
+    };
+    shadowGamesByPlayer.set(playerId, [...(shadowGamesByPlayer.get(playerId) ?? []), shadowGame]);
+  };
+  const regularGames: typeof paired = [];
   const pairingRecords = new Map<string, EventRecord>();
   const countResult = (playerId: string, outcome: keyof EventRecord) => {
     const record = pairingRecords.get(playerId) ?? { wins: 0, losses: 0, draws: 0 };
     record[outcome] += 1;
     pairingRecords.set(playerId, record);
   };
-  for (const { a, b, result, round } of paired) {
-    if (result === null || a === b || shadowRounds.has(round)) continue;
+  for (const game of paired) {
+    const { a, b, result, round } = game;
+    if (a === b) continue;
+    if (shadowRounds.has(round)) {
+      addShadowGame(game, a, 'a');
+      if (b !== null) addShadowGame(game, b, 'b');
+      continue;
+    }
+    regularGames.push(game);
+    if (result === null) continue;
     countResult(a, result === 'draw' ? 'draws' : result === 'a_win' ? 'wins' : 'losses');
     if (b !== null) {
       countResult(b, result === 'draw' ? 'draws' : result === 'b_win' ? 'wins' : 'losses');
@@ -210,9 +256,9 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       ] as const;
     }),
   );
-  // Opponents' strength from this event alone: their records here and their wh40k-elo.
+  // Opponent strength uses the same rounds that count toward the event record.
   const strengths = opponentStrengths(
-    paired,
+    regularGames,
     records,
     new Map(rows.flatMap((row) => (row.elo === null ? [] : [[row.player.id, row.elo] as const]))),
   );
@@ -220,6 +266,7 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
     const strength = strengths.get(row.player.id);
     const { player, teamName, teamPlacing, storedListId } = row;
     const { wins, losses, draws } = records.get(player.id) ?? player;
+    const shadowGames = shadowGamesByPlayer.get(player.id);
     return {
       bcpId: player.id,
       name: player.name,
@@ -242,6 +289,7 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       pod: player.pod,
       countryCode: player.countryCode,
       ...listStateOf(player.listId, storedListId, queue.get(player.id)),
+      ...(shadowGames && { shadowGames }),
       ...(strength && {
         opponents: {
           ...strength,

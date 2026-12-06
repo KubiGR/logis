@@ -67,9 +67,10 @@ listed until BCP creates it (expect 6.5).
 - Keep it on `events` as `phases jsonb not null default '[]'`, written only by event detail and kept
   by catalogue upserts (like `extra_rounds` and `round_labels`, see `upsertEventSummaries`).
 - Leave `extraRounds` and `roundLabels` as they are (other code uses them); `phases` adds to them.
-- On Players & lists, exclude shadow rounds when tallying the record from scored pairings. Use
-  the phase's shadow flag or the cached Shadow Round label. The games remain visible in Rounds
-  and Groups.
+- On Players & lists, use the phase's shadow flag or cached Shadow Round label to identify
+  Shadow Round games. Show each game on the player's card with its round, outcome, score and
+  opponent when available. Exclude these games from the pairing-based record and opponent-strength
+  calculations. Overall placing comes from BCP.
 - In individual events with a pod phase, sorting Players & lists by Placing follows BCP's overall
   placing and shows the record on each card. Sorting by Record groups players by their win, loss
   and draw totals.

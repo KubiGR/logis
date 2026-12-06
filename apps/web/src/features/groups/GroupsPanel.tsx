@@ -1,4 +1,4 @@
-import type { EventDetail, GroupRow, GroupsResponse, ShadowResult } from '@bcp/shared';
+import type { EventDetail, GroupRow, GroupsResponse } from '@bcp/shared';
 import { Button, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,7 +6,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { FactionText } from '../../components/FactionText';
 import { CardsSkeleton } from '../../components/Skeletons';
 import { groupsQuery } from '../analysis/analysis-queries';
-import { formatPoints, formatTotals, outcomeLabel, roundName } from '../analysis/format';
+import { formatShadowResult, formatTotals, roundName } from '../analysis/format';
 import { playersQuery } from '../event/event-queries';
 import { ListDrawer } from '../event/ListDrawer';
 import { groupLabel } from '../event/players-filter';
@@ -14,15 +14,6 @@ import classes from './GroupsPanel.module.css';
 
 /** Rows a card shows until "Show all". */
 const TOP = 8;
-
-/** "L 37–100 vs Jakub Jansa"; "playing vs …" until it has a result. */
-function shadowText(shadow: ShadowResult): string {
-  const opponent = shadow.opponent ? ` vs ${shadow.opponent.name}` : '';
-  if (shadow.outcome === 'bye') return 'Bye';
-  if (shadow.outcome === null) return `playing${opponent}`;
-  const [own, other] = shadow.points;
-  return `${outcomeLabel(shadow.outcome)} ${formatPoints(own)}–${formatPoints(other)}${opponent}`;
-}
 
 function GroupRowItem({
   row,
@@ -54,7 +45,9 @@ function GroupRowItem({
         </Text>
         {row.qualified && (
           <Text size="xs" className={classes.shadow}>
-            {row.shadow ? `${qualifierLabel}: ${shadowText(row.shadow)}` : qualifierLabel}
+            {row.shadow
+              ? `${qualifierLabel}: ${formatShadowResult(row.shadow, row.shadow.opponent?.name ?? null)}`
+              : qualifierLabel}
           </Text>
         )}
       </div>

@@ -1,4 +1,4 @@
-import type { Outcome, Totals } from '@bcp/shared';
+import type { Outcome, ShadowResult, Totals } from '@bcp/shared';
 
 /** A score or VP; BCP doesn't serve VP for bracket events, so missing values show as a dash. */
 export const formatPoints = (value: number | null): string =>
@@ -17,6 +17,19 @@ export function outcomeLabel(outcome: Outcome | null): string {
     case null:
       return '–';
   }
+}
+
+export function formatShadowResult(
+  { outcome, points }: Pick<ShadowResult, 'outcome' | 'points'>,
+  opponentName: string | null,
+): string {
+  const opponent = opponentName ? ` vs ${opponentName}` : '';
+  if (outcome === 'bye') return 'Bye';
+  if (outcome === null) return `playing${opponent}`;
+  const [own, other] = points;
+  const score =
+    own === null && other === null ? '' : ` ${formatPoints(own)}–${formatPoints(other)}`;
+  return `${outcomeLabel(outcome)}${score}${opponent}`;
 }
 
 /** "3-0-1": wins (byes included), losses, draws. */

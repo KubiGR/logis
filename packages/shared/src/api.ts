@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ShadowResultSchema } from './analysis/schemas';
 import { EventSummarySchema, TournamentPhaseSchema } from './domain';
 import { ApiErrorCodeSchema } from './error-code';
 import { MAX_LOSSES_LIMIT } from './lists';
@@ -172,6 +173,13 @@ export const ListStatusSchema = z.enum([
 ]);
 export type ListStatus = z.infer<typeof ListStatusSchema>;
 
+const EventShadowGameSchema = ShadowResultSchema.omit({ opponent: true }).extend({
+  round: z.number().positive(),
+  /** Null for a bye. */
+  opponentName: z.string().nullable(),
+});
+export type EventShadowGame = z.infer<typeof EventShadowGameSchema>;
+
 export const EventPlayerSchema = z.object({
   bcpId: z.string().min(1),
   name: z.string(),
@@ -218,7 +226,9 @@ export const EventPlayerSchema = z.object({
    * has no such list. NO_LIST is final: not counted as failed, not retried, not queued in bulk.
    */
   listErrorCode: z.string().nullable(),
-  /** How strong their opponents at this event were; absent before any of its games are stored. */
+  /** Shadow Round games in round order, shown separately from the player's event record. */
+  shadowGames: z.array(EventShadowGameSchema).optional(),
+  /** How strong their opponents in regular rounds were; absent before any such games are stored. */
   opponents: z
     .object({
       /** The opponents' average win rate at this event (a draw is half). */
