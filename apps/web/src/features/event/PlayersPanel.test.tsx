@@ -209,6 +209,14 @@ describe('PlayersPanel', () => {
         })
         .map((link) => link.textContent);
     expect(screen.getAllByLabelText('Sort by')[0]).toHaveValue('Placing');
+    const header = within(screen.getByRole('group', { name: 'Player list header' }));
+    expect(header.getByText('Place')).toBeInTheDocument();
+    expect(header.getByText('Player')).toBeInTheDocument();
+    expect(header.getByText('Army')).toBeInTheDocument();
+    expect(header.getByText('Record')).toBeInTheDocument();
+    expect(header.getByText('Opp. win %')).toBeInTheDocument();
+    expect(header.getByText('Opp. Elo')).toBeInTheDocument();
+    expect(header.getByText('List')).toBeInTheDocument();
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner', 'Another Pod Winner']);
     const adjacent = within(screen.getByRole('region', { name: '8-0-0' }));
     expect(adjacent.getByRole('heading')).toHaveTextContent('Regular rounds');
@@ -654,6 +662,7 @@ describe('PlayersPanel', () => {
       target: { value: 'nobody matches this' },
     });
     expect(await screen.findByText('No players match the filter.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Player list header' })).not.toBeInTheDocument();
   });
 
   it('shows the loading message for a team event while loading from BCP', async () => {
