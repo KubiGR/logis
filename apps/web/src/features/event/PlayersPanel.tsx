@@ -495,23 +495,7 @@ export function PlayersPanel({
             regular rounds. Placing follows Best Coast Pairings.
           </Text>
         )}
-        <div className={classes.roster}>
-          {!players.error && !players.isPending && sorted.length > 0 && (
-            <div className={classes.rosterHeader} role="group" aria-label="Player list header">
-              <span className={classes.mobileHeader}>Players</span>
-              <div className={classes.columns}>
-                <span>Place</span>
-                <span>Player</span>
-                <span>Army</span>
-                <span>Record</span>
-                <span>Opp. win %</span>
-                <span>Opp. Elo</span>
-                <span>List</span>
-              </div>
-            </div>
-          )}
-          {content()}
-        </div>
+        <div className={classes.roster}>{content()}</div>
       </Stack>
 
       <ListDrawer
@@ -628,9 +612,8 @@ interface PlayerCardProps {
 function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: PlayerCardProps) {
   const winRate = player.opponents?.winRate ?? null;
   const strength = player.opponents;
-  const shadowRecord = tally(
-    (player.shadowGames ?? []).map(({ outcome }) => ({ outcome, points: null })),
-  );
+  const shadowGames = player.shadowGames ?? [];
+  const shadowRecord = tally(shadowGames.map(({ outcome }) => ({ outcome, points: null })));
   const overallRecord =
     shadowRecord.wins + shadowRecord.losses + shadowRecord.draws > 0
       ? formatRecord({
@@ -672,11 +655,21 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
             Overall {overallRecord}
           </Text>
         )}
-        {player.shadowGames?.map((game) => (
-          <Text key={game.round} size="xs" c="dimmed">
-            {`Shadow Round ${String(game.round)} · ${formatShadowResult(game, game.opponentName)}`}
-          </Text>
-        ))}
+        {shadowGames.length > 0 && (
+          <div className={classes.shadowRounds}>
+            <Text size="xs" fw={600}>
+              Shadow rounds
+            </Text>
+            <ul className={classes.shadowResults} role="list" aria-label="Shadow round results">
+              {shadowGames.map((game) => (
+                <li className={classes.shadowResult} key={game.round}>
+                  <span className={classes.shadowRoundNumber}>{game.round}</span>{' '}
+                  <span>{formatShadowResult(game, game.opponentName)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       <div className={classes.army}>
         <Text size="sm">
@@ -696,7 +689,7 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
       {showRecord && (
         <span className={classes.record}>
           {player.wins + player.losses + player.draws === 0 ? '—' : formatRecord(player)}
-          {!!player.shadowGames?.length && (
+          {shadowGames.length > 0 && (
             <Text component="span" size="xs" c="dimmed" display="block">
               Regular
             </Text>
