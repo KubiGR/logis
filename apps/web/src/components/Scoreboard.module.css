@@ -80,8 +80,9 @@
 }
 
 .groupHeading[data-subtle] {
-  gap: 4px var(--mantine-spacing-sm);
-  padding-bottom: 4px;
+  align-items: center;
+  gap: 4px var(--mantine-spacing-xs);
+  padding-bottom: 3px;
 }
 
 .groupHeading[data-sticky] {
@@ -93,8 +94,16 @@
 }
 
 .groupHeading[data-subtle] .groupKey {
-  font-size: var(--mantine-font-size-sm);
+  padding: 1px 7px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xl);
   color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.35;
+}
+
+.groupHeading[data-subtle] .groupLabel {
+  font-size: var(--mantine-font-size-xs);
 }
 
 .groupLabel {

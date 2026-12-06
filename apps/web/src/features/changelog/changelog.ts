@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-clearer-rounds-on-player-cards',
+    date: '2026-12-06',
+    title: 'Cleaner round results on player cards',
+    body: 'Players & lists uses slim sticky record headings and a compact Shadow rounds section on each applicable card.',
+  },
+  {
     id: '2026-12-06-individual-wld-group-headings',
     date: '2026-12-06',
     title: 'Win–loss–draw headings for every placing group',

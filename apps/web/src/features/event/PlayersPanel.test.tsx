@@ -209,14 +209,7 @@ describe('PlayersPanel', () => {
         })
         .map((link) => link.textContent);
     expect(screen.getAllByLabelText('Sort by')[0]).toHaveValue('Placing');
-    const header = within(screen.getByRole('group', { name: 'Player list header' }));
-    expect(header.getByText('Place')).toBeInTheDocument();
-    expect(header.getByText('Player')).toBeInTheDocument();
-    expect(header.getByText('Army')).toBeInTheDocument();
-    expect(header.getByText('Record')).toBeInTheDocument();
-    expect(header.getByText('Opp. win %')).toBeInTheDocument();
-    expect(header.getByText('Opp. Elo')).toBeInTheDocument();
-    expect(header.getByText('List')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Player list header' })).not.toBeInTheDocument();
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner', 'Another Pod Winner']);
     const [firstGroup, adjacentGroup] = screen.getAllByRole('region', { name: '8-0-0' });
     if (!firstGroup || !adjacentGroup) throw new Error('Expected two separate 8-0-0 groups');
@@ -239,14 +232,21 @@ describe('PlayersPanel', () => {
     ).toBeInTheDocument();
     const runnerUp = within(cardOf('Runner-up'));
     expect(runnerUp.getByText('7-1-0')).toBeInTheDocument();
-    expect(runnerUp.getByText('Shadow Round 6.5 · playing vs Casey')).toBeInTheDocument();
+    const pending = within(runnerUp.getByRole('list', { name: 'Shadow round results' }));
+    expect(pending.getByText('6.5')).toBeInTheDocument();
+    expect(pending.getByText('playing vs Casey')).toBeInTheDocument();
     expect(runnerUp.queryByText(/^Overall /)).not.toBeInTheDocument();
     const champion = within(cardOf('Champion'));
     expect(champion.getByText('8-0-0')).toBeInTheDocument();
     expect(champion.getByText('Regular')).toBeInTheDocument();
     expect(champion.getByText('Overall 9-1-0')).toBeInTheDocument();
-    expect(champion.getByText('Shadow Round 4.5 · L 37–100 vs Alex')).toBeInTheDocument();
-    expect(champion.getByText('Shadow Round 6.5 · W 91–83 vs Blair')).toBeInTheDocument();
+    expect(champion.getByText('Shadow rounds')).toBeInTheDocument();
+    const results = within(champion.getByRole('list', { name: 'Shadow round results' }));
+    const rows = results.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('4.5 L 37–100 vs Alex');
+    expect(rows[1]).toHaveTextContent('6.5 W 91–83 vs Blair');
+    expect(within(cardOf('Lower Pod Winner')).queryByText('Shadow rounds')).not.toBeInTheDocument();
     await pickSort('Record');
     expect(names()).toEqual(['Champion', 'Lower Pod Winner', 'Another Pod Winner', 'Runner-up']);
     const record = within(screen.getByRole('region', { name: '8-0-0' }));
@@ -671,7 +671,6 @@ describe('PlayersPanel', () => {
       target: { value: 'nobody matches this' },
     });
     expect(await screen.findByText('No players match the filter.')).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Player list header' })).not.toBeInTheDocument();
   });
 
   it('shows the loading message for a team event while loading from BCP', async () => {
