@@ -218,14 +218,16 @@ describe('PlayersPanel', () => {
     expect(header.getByText('Opp. Elo')).toBeInTheDocument();
     expect(header.getByText('List')).toBeInTheDocument();
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner', 'Another Pod Winner']);
-    const firstSection = within(screen.getByRole('region', { name: 'Regular-round records' }));
-    expect(
-      firstSection.getByRole('heading', { name: 'Regular-round records' }),
-    ).toBeInTheDocument();
-    expect(firstSection.getByRole('link', { name: 'Champion' })).toBeInTheDocument();
-    expect(firstSection.getByRole('link', { name: 'Runner-up' })).toBeInTheDocument();
-    expect(firstSection.queryByRole('link', { name: 'Lower Pod Winner' })).not.toBeInTheDocument();
-    const adjacent = within(screen.getByRole('region', { name: '8-0-0' }));
+    const [firstGroup, adjacentGroup] = screen.getAllByRole('region', { name: '8-0-0' });
+    if (!firstGroup || !adjacentGroup) throw new Error('Expected two separate 8-0-0 groups');
+    const first = within(firstGroup);
+    expect(first.getByRole('heading')).toHaveTextContent('8-0-0');
+    expect(first.getByRole('link', { name: 'Champion' })).toBeInTheDocument();
+    expect(first.queryByRole('link', { name: 'Runner-up' })).not.toBeInTheDocument();
+    const second = within(screen.getByRole('region', { name: '7-1-0' }));
+    expect(second.getByRole('heading')).toHaveTextContent('7-1-0');
+    expect(second.getByRole('link', { name: 'Runner-up' })).toBeInTheDocument();
+    const adjacent = within(adjacentGroup);
     expect(adjacent.getByRole('heading')).toHaveTextContent('Regular rounds');
     expect(adjacent.getByRole('link', { name: 'Lower Pod Winner' })).toBeInTheDocument();
     expect(adjacent.getByRole('link', { name: 'Another Pod Winner' })).toBeInTheDocument();

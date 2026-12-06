@@ -75,10 +75,9 @@ listed until BCP creates it (expect 6.5).
   results. Explain the two records on Players & lists. Overall placing comes from BCP.
 - In individual events with a pod phase, Players & lists defaults to Placing once results are
   available. Consecutive players with the same regular-round record share a compact heading
-  within BCP's official order. Stretches of players without matching neighbors use a
-  Regular-round records heading and show each record on its card. Selecting Record groups
-  matching regular-round records across the field and retains BCP placing order within each
-  group.
+  within BCP's official order. A player without a matching neighbor gets a heading with their own
+  regular-round record. Selecting Record groups matching regular-round records across the field
+  and retains BCP placing order within each group.
 - On Players & lists, each record heading sticks below the app bar while its group scrolls.
   Column labels appear at the top of the list. Wide lists align the labels with the cards,
   and narrow lists use a compact Players header.

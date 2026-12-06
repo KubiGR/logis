@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-individual-wld-group-headings',
+    date: '2026-12-06',
+    title: 'Win–loss–draw headings for every placing group',
+    body: 'The Placing view labels each group with its actual regular-round record, even when the group has one player.',
+  },
+  {
     id: '2026-12-06-regular-record-start-heading',
     date: '2026-12-06',
     title: 'Regular-round headings throughout the standings',

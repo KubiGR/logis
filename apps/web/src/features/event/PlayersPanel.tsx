@@ -143,18 +143,6 @@ function adjacentRecords(players: EventPlayer[]) {
   return groups;
 }
 
-/** Combine runs of one player under a heading that leaves their individual records visible. */
-function placingRecordSections(players: EventPlayer[]) {
-  const sections: { record: string | null; players: [EventPlayer, ...EventPlayer[]] }[] = [];
-  for (const group of adjacentRecords(players)) {
-    const previous = sections.at(-1);
-    if (group.players.length > 1) sections.push(group);
-    else if (previous?.record === null) previous.players.push(group.players[0]);
-    else sections.push({ record: null, players: group.players });
-  }
-  return sections;
-}
-
 /** Players by record, best record first; each group keeps the players' order. */
 function byRecord(players: EventPlayer[]): { record: string; players: EventPlayer[] }[] {
   const groups = new Map<string, EventPlayer[]>();
@@ -317,20 +305,20 @@ export function PlayersPanel({
     if (sortKey === 'placing' && hasPodPhase) {
       return (
         <div className={scoreboardClasses.group} data-dense>
-          {placingRecordSections(sorted).map(({ record, players: members }) => (
+          {adjacentRecords(sorted).map(({ record, players: members }) => (
             <CardGroup
               dense
               subtleHeading
               stickyHeading
               key={members[0].bcpId}
-              label={record ?? 'Regular-round records'}
-              description={record === null || record === 'No games' ? undefined : 'Regular rounds'}
+              label={record}
+              description={record === 'No games' ? undefined : 'Regular rounds'}
             >
               {members.map((player) => (
                 <PlayerCard
                   key={player.bcpId}
                   player={player}
-                  showRecord={record === null}
+                  showRecord={members.length === 1}
                   {...cardProps}
                 />
               ))}
