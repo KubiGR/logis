@@ -103,6 +103,10 @@
     overflow-wrap: anywhere;
   }
 
+  .playerCard:not([data-show-record]) .army {
+    grid-column: 3 / 5;
+  }
+
   .playerCard .oppWinRate {
     grid-column: 5;
   }

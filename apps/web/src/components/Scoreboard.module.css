@@ -82,7 +82,7 @@
 .groupHeading[data-subtle] {
   align-items: center;
   gap: 4px var(--mantine-spacing-xs);
-  padding-bottom: 3px;
+  padding: 4px var(--mantine-spacing-sm);
 }
 
 .groupHeading[data-sticky] {
@@ -121,6 +121,10 @@
   align-items: center;
   gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+}
+
+.card,
+.groupHeading[data-subtle] {
   background: var(--mantine-color-dark-7);
   border: 1px solid rgb(255 255 255 / 0.07);
   border-radius: var(--mantine-radius-md);
