@@ -66,6 +66,9 @@ const EnvSchema = z.object({
       'Use comma-separated name:sha256hex pairs (lower-case names, letters, digits and -)',
     )
     .optional(),
+  /** Optional callback to Yafka after storing pairings for a live event. */
+  YAFKA_WEBHOOK_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
+  YAFKA_WEBHOOK_TOKEN: z.string().min(1).optional(),
   /** Keys the session id hashes; at least 32 characters. Required when AUTH_REQUIRED is on. */
   SESSION_SECRET: z.string().min(32).optional(),
   /** With both set, sign-in is Cloudflare Access's: its token says who the visitor is. */
