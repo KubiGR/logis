@@ -18,7 +18,7 @@ import { backfillPlayerUserIds } from './repo/player-accounts';
 import { failInterruptedSyncRuns } from './repo/sync-runs';
 import { serveWebApp } from './static';
 import { SyncRunner } from './sync/runner';
-import { adminWork, approvedMail, newUserMail } from './notify/admin-mail';
+import { adminWork, approvedMail, feedbackMail, newUserMail } from './notify/admin-mail';
 import { sendDigestIfDue } from './notify/digest';
 import { smtpMailer } from './notify/mailer';
 import { importWh40kElo, wh40kEloDue } from './repo/wh40k-elo';
@@ -182,6 +182,14 @@ const app = createApp({
   autoFetch,
   rules,
   serviceTokens: serviceTokensOf(config),
+  onFeedback:
+    mail === null || mailer === null
+      ? undefined
+      : (report) => {
+          mailer.send({ to: mail.to, ...feedbackMail(report, siteUrl) }).catch((error: unknown) => {
+            logger.warn({ err: error, id: report.id }, 'Could not email the admins a report');
+          });
+        },
   auth: {
     required: config.AUTH_REQUIRED || access !== undefined,
     secret: config.SESSION_SECRET ?? '',

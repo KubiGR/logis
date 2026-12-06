@@ -17,7 +17,7 @@ import {
   SESSION_ABSOLUTE_MS,
 } from '../auth/sessions';
 import type { Db } from '../db/client';
-import { LoginRateLimitedError, UnauthorizedError, ValidationError } from '../errors';
+import { RateLimitedError, UnauthorizedError, ValidationError } from '../errors';
 import { findLoginUser, passwordHashOf, updateUser } from '../repo/users';
 import { parseInput } from '../validation';
 import { requireJson } from './require-json';
@@ -64,7 +64,7 @@ export function authRoutes(deps: {
     const byUser = limiters.perUser.check(userKey);
     const byIp = limiters.perIp.check(ip);
     if (!byUser.allowed || !byIp.allowed) {
-      throw new LoginRateLimitedError(Math.max(byUser.retryAfterSeconds, byIp.retryAfterSeconds));
+      throw new RateLimitedError(Math.max(byUser.retryAfterSeconds, byIp.retryAfterSeconds));
     }
 
     // Count the attempt as failed before any await, so parallel guesses can't all get past the
@@ -123,7 +123,7 @@ export function authRoutes(deps: {
     // attempt counts before the check, so parallel guesses can't slip past it.
     const key = `password:${String(user.id)}`;
     const allowance = limiters.perUser.check(key);
-    if (!allowance.allowed) throw new LoginRateLimitedError(allowance.retryAfterSeconds);
+    if (!allowance.allowed) throw new RateLimitedError(allowance.retryAfterSeconds);
     limiters.perUser.fail(key);
     const stored = await passwordHashOf(db, user.id);
     if (stored === null || !(await verifyPassword(current, stored))) {

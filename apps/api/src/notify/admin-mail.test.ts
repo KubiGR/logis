@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvedMail, digestMail, newUserMail } from './admin-mail';
+import { approvedMail, digestMail, feedbackMail, newUserMail } from './admin-mail';
 
 const SITE = 'https://logis.example.com';
 
@@ -43,5 +43,34 @@ describe('digestMail', () => {
     const mail = digestMail({ waiting: [], unlinked: 1, outside: 0 }, SITE);
     expect(mail?.subject).toBe('Logis: 1 detachment name to link');
     expect(mail?.text).not.toContain('tab=users');
+  });
+});
+
+describe('feedbackMail', () => {
+  const report = {
+    id: 7,
+    kind: 'bug' as const,
+    message: 'Rounds tab shows round 5 twice\nOn WCW.',
+    page: '/events/e1?tab=rounds',
+    username: 'ana@example.com',
+    createdAt: '2026-12-06T10:00:00.000Z',
+    doneAt: null,
+  };
+
+  it('says what was reported, by whom and where, with links to the page and the reports', () => {
+    const mail = feedbackMail(report, SITE);
+    expect(mail.subject).toBe('Logis bug from ana@example.com: Rounds tab shows round 5 twice');
+    expect(mail.text).toContain('Rounds tab shows round 5 twice\nOn WCW.');
+    expect(mail.text).toContain(`${SITE}/events/e1?tab=rounds`);
+    expect(mail.text).toContain(`${SITE}/settings?tab=feedback`);
+  });
+
+  it('names an idea from someone unknown, and shortens a long first line', () => {
+    const mail = feedbackMail(
+      { ...report, kind: 'improvement', username: null, page: '', message: 'x'.repeat(100) },
+      SITE,
+    );
+    expect(mail.subject).toBe(`Logis idea: ${'x'.repeat(59)}…`);
+    expect(mail.text).not.toContain('Page:');
   });
 });

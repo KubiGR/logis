@@ -2,6 +2,7 @@ import { Grid, Stack, Tabs, Text, useMatches } from '@mantine/core';
 import { PageTitle } from '../../components/Scoreboard';
 import { useQuery } from '@tanstack/react-query';
 import { meQuery } from '../auth/auth-queries';
+import { FeedbackCard } from '../feedback/FeedbackCard';
 import { FetchQueueCard } from '../fetch-queue/FetchQueueCard';
 import { UpdatesSection } from '../updates/UpdatesSection';
 import { AutoFetchCard } from './AutoFetchCard';
@@ -17,9 +18,13 @@ const LABELS: Record<SettingsTab, string> = {
   general: 'General',
   users: 'Users',
   detachments: 'Detachments',
+  feedback: 'Feedback',
 };
 
-/** Settings on three tabs: the app's state, who may use it, and detachment names to sort. */
+/**
+ * Settings on four tabs: the app's state, who may use it, detachment names to sort, and the bugs
+ * and ideas people reported.
+ */
 export function SettingsPage({
   tab,
   onTabChange,
@@ -91,6 +96,9 @@ export function SettingsPage({
             onSectionChange={onDetachmentSectionChange}
             onFactionChange={onFactionChange}
           />
+        </Tabs.Panel>
+        <Tabs.Panel value="feedback">
+          <FeedbackCard />
         </Tabs.Panel>
       </Tabs>
     </Stack>

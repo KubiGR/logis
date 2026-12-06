@@ -67,6 +67,33 @@ describe('AdminTodo', () => {
     ).toHaveAttribute('href', '/settings?tab=detachments&faction=all&section=outside');
   });
 
+  it('counts open reports, with a link to them', async () => {
+    const report = (id: number, doneAt: string | null) => ({
+      id,
+      kind: 'bug',
+      message: 'x',
+      page: '',
+      username: null,
+      createdAt: '2026-12-06T10:00:00.000Z',
+      doneAt,
+    });
+    stubFetchRoutes({
+      'GET /api/auth/me': loggedIn(admin),
+      'GET /api/detachments': detachments(0, 0),
+      'GET /api/feedback': {
+        feedback: [report(3, null), report(2, null), report(1, '2026-12-06T11:00:00.000Z')],
+      },
+    });
+    renderWithRouter(<AdminTodo />);
+    const badge = await screen.findByRole('button', { name: 'To do: 2 for feedback' });
+    expect(within(badge).getByText('2')).toHaveAttribute('data-part', 'feedback');
+    fireEvent.click(badge);
+    expect(await screen.findByRole('link', { name: '2 reports to read' })).toHaveAttribute(
+      'href',
+      '/settings?tab=feedback',
+    );
+  });
+
   it('shows nothing, and a plain title, when there is nothing to do', async () => {
     stubFetchRoutes({
       'GET /api/auth/me': viaAccess(admin),

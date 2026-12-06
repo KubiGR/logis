@@ -95,12 +95,12 @@ export class EventBlockedError extends AppError {
   }
 }
 
-/** Too many failed logins; the client may try again after `retryAfterSeconds`. */
-export class LoginRateLimitedError extends AppError {
+/** Too many tries (failed logins, reports); the client may try again after `retryAfterSeconds`. */
+export class RateLimitedError extends AppError {
   readonly retryAfterSeconds: number;
 
-  constructor(retryAfterSeconds: number) {
-    super('RATE_LIMITED', 429, 'Too many failed logins; try again later');
+  constructor(retryAfterSeconds: number, message = 'Too many failed logins; try again later') {
+    super('RATE_LIMITED', 429, message);
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
