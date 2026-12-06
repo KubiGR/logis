@@ -2,7 +2,7 @@ import { calculate, type MathhammerList } from '@bcp/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubFetchRoutes } from '../../test/render';
-import { CAPTAIN, INTERCESSORS } from './unit-fixtures';
+import { CAPTAIN, INTERCESSORS, KNIGHT } from './unit-fixtures';
 import { defaultForm, newWeapon, toCalculation } from './form-state';
 import { MathhammerPage } from './MathhammerPage';
 import { UnitPicker } from './UnitPicker';
@@ -275,6 +275,45 @@ describe('picking units', () => {
     expect(captain.getByLabelText('Weapon')).toHaveValue('Captain: Master-crafted power weapon');
   });
 
+  const sheetRoutes = {
+    'GET /api/mathhammer/factions': {
+      factions: [{ faction: 'Space Marines (Astartes)', units: 3 }],
+    },
+    'GET /api/mathhammer/units': {
+      faction: 'Space Marines (Astartes)',
+      datasheets: [CAPTAIN, INTERCESSORS, KNIGHT],
+    },
+  };
+  const phase = (name: 'Shooting' | 'Fighting') =>
+    within(screen.getByRole('radiogroup', { name: 'Phase' })).getByRole('radio', { name });
+
+  it('fights by default with a unit that has only melee weapons, and says so', async () => {
+    stubFetchRoutes(sheetRoutes);
+    renderWithProviders(<MathhammerPage />);
+    await choose('Attacker faction', 'Space Marines (Astartes)');
+    await choose('Attacker unit', 'Knight Gallant');
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    await waitFor(() => {
+      expect(phase('Fighting')).toBeChecked();
+    });
+    expect(screen.getByText('Knight Gallant does more when fighting')).toBeInTheDocument();
+    fireEvent.click(phase('Shooting'));
+    expect(screen.queryByText('Knight Gallant does more when fighting')).toBeNull();
+  });
+
+  it('goes back to shooting for a unit whose guns do more', async () => {
+    stubFetchRoutes(sheetRoutes);
+    renderWithProviders(<MathhammerPage />);
+    fireEvent.click(phase('Fighting'));
+    await choose('Attacker faction', 'Space Marines (Astartes)');
+    await choose('Attacker unit', 'Intercessor Squad');
+    await choose('Attached characters', 'Captain');
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    await waitFor(() => {
+      expect(phase('Shooting')).toBeChecked();
+    });
+  });
+
   /** Intercessor Squad ×5 (bolt rifles), led by a Captain. */
   const LIST: MathhammerList = {
     army: 'Space Marines (Astartes)',
@@ -310,7 +349,7 @@ describe('picking units', () => {
   const pasteAndUse = async (side: 'Attacker' | 'Defender') => {
     fireEvent.click(
       within(screen.getByRole('radiogroup', { name: `${side} source` })).getByRole('radio', {
-        name: 'From a list',
+        name: 'Army list',
       }),
     );
     fireEvent.change(screen.getByRole('textbox', { name: `${side} list` }), {
@@ -417,6 +456,21 @@ describe('MathhammerPage steps', () => {
   it('shows no stray code comments as text', () => {
     renderWithProviders(<MathhammerPage />);
     expect(screen.queryByText(/^\s*\/\//)).toBeNull();
+  });
+
+  it('labels the attacker’s top choices in the order they’re made', () => {
+    renderWithProviders(<MathhammerPage />);
+    const labels = ['Phase', 'Attacking units', 'Fill Unit 1 from'].map((text) =>
+      screen.getByText(text),
+    );
+    for (const [before, after] of labels.slice(0, -1).map((l, i) => [l, labels[i + 1]] as const)) {
+      expect(after && before.compareDocumentPosition(after)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    expect(screen.getByRole('radio', { name: 'Datasheet' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Army list' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add attacking unit' })).toHaveTextContent(
+      'Add unit',
+    );
   });
 
   it('has no other layout to switch to', () => {

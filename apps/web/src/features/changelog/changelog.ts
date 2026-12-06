@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-mathhammer-clearer-attacker',
+    date: '2026-12-06',
+    title: 'Clearer Mathhammer attacker setup',
+    body: 'The phase, attacking units and where to fill a unit from are now labelled in order, and a unit whose melee does more starts out fighting.',
+  },
+  {
     id: '2026-12-06-mathhammer-list-warning',
     date: '2026-12-06',
     title: 'Warning for lists Mathhammer can’t fully read',

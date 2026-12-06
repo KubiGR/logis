@@ -87,3 +87,29 @@ export function calculateForm(form: MathhammerForm): Outcome {
   if ('error' in final) return final;
   return { ...final.outcome, best: names(chosen) };
 }
+
+type Phase = MathhammerForm['phase'];
+
+/** Averages closer than this are the same. */
+const TIE = 1e-4;
+
+/**
+ * The phase in which the form's attacking units do most to the target: Fighting when they have
+ * only melee weapons or their melee slays more (then wounds more), else Shooting.
+ */
+export function bestPhase(form: MathhammerForm): Phase {
+  const armed = (phase: Phase) => attackingRows({ ...form, phase }).length > 0;
+  if (!armed('fighting')) return armed('shooting') ? 'shooting' : form.phase;
+  if (!armed('shooting')) return 'fighting';
+  const score = (phase: Phase): [number, number] | null => {
+    const outcome = calculateForm({ ...form, phase });
+    if ('error' in outcome) return null;
+    return [outcome.result.averages.modelsSlain, outcome.result.averages.woundsDealt];
+  };
+  const fighting = score('fighting');
+  const shooting = score('shooting');
+  if (fighting === null || shooting === null) return form.phase;
+  // The engine's totals carry rounding noise: a tie stays Shooting.
+  const [slain, wounds] = [fighting[0] - shooting[0], fighting[1] - shooting[1]];
+  return slain > TIE || (Math.abs(slain) <= TIE && wounds > TIE) ? 'fighting' : 'shooting';
+}

@@ -1,6 +1,7 @@
-import { Button, CloseButton, Group, SegmentedControl, Stack, Text } from '@mantine/core';
+import { Button, CloseButton, Group, Input, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
+import { bestPhase } from './best';
 import { attackerRows, attackerRowsFromList } from './datasheet-form';
 import {
   addUnit,
@@ -45,6 +46,18 @@ export function AttackerPanel({
     const why = sitsOut(form, weapon);
     if (why !== null) idle.set(why, [...(idle.get(why) ?? []), weapon.name || 'Unnamed weapon']);
   }
+  // Why the phase changed when a unit was filled in, until the phase is chosen by hand.
+  const [picked, setPicked] = useState<string | null>(null);
+  /** Fills in the unit, in the phase where the attacking units do most. */
+  const use = (next: MathhammerForm) => {
+    const phase = bestPhase(next);
+    setPicked(
+      phase === form.phase || next.source === null
+        ? null
+        : `${next.source} does more when ${phase}`,
+    );
+    onChange({ ...next, phase });
+  };
   const setWeapons = (weapons: WeaponRow[]) => {
     onChange({ ...form, weapons });
   };
@@ -58,8 +71,40 @@ export function AttackerPanel({
   return (
     <Panel title="Attacker">
       <Stack gap="md">
-        <Stack gap={4}>
-          <Group gap="xs" role="group" aria-label="Attacking units">
+        <Input.Wrapper
+          label="Phase"
+          description="Shooting uses ranged weapons, fighting melee ones"
+        >
+          <Group gap="sm" mt={4}>
+            <SegmentedControl
+              size="xs"
+              aria-label="Phase"
+              data={[
+                { value: 'shooting', label: 'Shooting' },
+                { value: 'fighting', label: 'Fighting' },
+              ]}
+              value={form.phase}
+              onChange={(phase) => {
+                setPicked(null);
+                onChange({ ...form, phase: phase === 'fighting' ? 'fighting' : 'shooting' });
+              }}
+            />
+            {picked !== null && (
+              <Text size="xs" c="dimmed">
+                {picked}
+              </Text>
+            )}
+          </Group>
+        </Input.Wrapper>
+        <Input.Wrapper
+          label="Attacking units"
+          description={
+            units.length > 1
+              ? 'They attack the target in this order, in the same phase and situation.'
+              : undefined
+          }
+        >
+          <Group gap="xs" mt={4} role="group" aria-label="Attacking units">
             {units.map((u, i) => {
               const label = unitLabel(u, i);
               const editing = i === form.active;
@@ -89,75 +134,66 @@ export function AttackerPanel({
             })}
             <Button
               size="compact-sm"
-              variant="light"
+              variant="subtle"
               aria-label="Add attacking unit"
               onClick={() => {
                 onChange(addUnit(form));
               }}
             >
-              + Unit
+              + Add unit
             </Button>
           </Group>
-          {units.length > 1 && (
-            <Text size="xs" c="dimmed">
-              The units attack the target in this order. The phase and situation apply to all of
-              them.
-            </Text>
+        </Input.Wrapper>
+        <Stack gap="xs">
+          <Input.Wrapper label={`Fill ${units.map(unitLabel)[form.active] ?? 'the unit'} from`}>
+            <div>
+              <SegmentedControl
+                mt={4}
+                size="xs"
+                aria-label="Attacker source"
+                data={[
+                  { value: 'unit', label: 'Datasheet' },
+                  { value: 'list', label: 'Army list' },
+                ]}
+                value={from}
+                onChange={(value) => {
+                  setFrom(value === 'list' ? 'list' : 'unit');
+                }}
+              />
+            </div>
+          </Input.Wrapper>
+          {from === 'unit' ? (
+            <UnitPicker
+              key={form.unitKey}
+              label="Attacker"
+              onPick={(sheet, size, attached) => {
+                use({
+                  ...form,
+                  source: [sheet.name, ...attached.map((a) => a.name)].join(' + '),
+                  weapons: attackerRows(sheet, size, attached),
+                });
+              }}
+            />
+          ) : (
+            <ListPicker
+              key={form.unitKey}
+              label="Attacker"
+              onPick={(list, index) => {
+                const attached = list.units
+                  .filter((u) => u.attachedTo === index)
+                  .map((u) => u.name);
+                use({
+                  ...form,
+                  source: [list.units[index]?.name ?? '', ...attached].join(' + '),
+                  weapons: attackerRowsFromList(list, index),
+                });
+              }}
+            />
+          )}
+          {form.source !== null && (
+            <Text size="xs" c="dimmed">{`From datasheet: ${form.source}`}</Text>
           )}
         </Stack>
-        <SegmentedControl
-          size="xs"
-          aria-label="Attacker source"
-          data={[
-            { value: 'unit', label: 'Any unit' },
-            { value: 'list', label: 'From a list' },
-          ]}
-          value={from}
-          onChange={(value) => {
-            setFrom(value === 'list' ? 'list' : 'unit');
-          }}
-        />
-        {from === 'unit' ? (
-          <UnitPicker
-            key={form.unitKey}
-            label="Attacker"
-            onPick={(sheet, size, attached) => {
-              onChange({
-                ...form,
-                source: [sheet.name, ...attached.map((a) => a.name)].join(' + '),
-                weapons: attackerRows(sheet, size, attached),
-              });
-            }}
-          />
-        ) : (
-          <ListPicker
-            key={form.unitKey}
-            label="Attacker"
-            onPick={(list, index) => {
-              const attached = list.units.filter((u) => u.attachedTo === index).map((u) => u.name);
-              onChange({
-                ...form,
-                source: [list.units[index]?.name ?? '', ...attached].join(' + '),
-                weapons: attackerRowsFromList(list, index),
-              });
-            }}
-          />
-        )}
-        <SegmentedControl
-          size="xs"
-          aria-label="Phase"
-          data={[
-            { value: 'shooting', label: 'Shooting' },
-            { value: 'fighting', label: 'Fighting' },
-          ]}
-          value={form.phase}
-          onChange={(phase) => {
-            onChange({ ...form, phase: phase === 'fighting' ? 'fighting' : 'shooting' });
-          }}
-        />
-        {form.source !== null && (
-          <Text size="xs" c="dimmed">{`From datasheet: ${form.source}`}</Text>
-        )}
         {idle.size > 0 && (
           <Group gap="xs" align="center">
             <Stack gap={0}>
