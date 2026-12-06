@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-sticky-regular-round-record-headings',
+    date: '2026-12-06',
+    title: 'Regular-round records stay visible while scrolling',
+    body: 'A record heading stays below the app bar while you scroll through its group of players.',
+  },
+  {
     id: '2026-12-06-sticky-players-header',
     date: '2026-12-06',
     title: 'Sticky headings on Players & lists',

@@ -84,6 +84,14 @@
   padding-bottom: 4px;
 }
 
+.groupHeading[data-sticky] {
+  position: sticky;
+  top: var(--app-shell-header-offset, 0px);
+  z-index: 2;
+  padding-top: 4px;
+  background: var(--mantine-color-body);
+}
+
 .groupHeading[data-subtle] .groupKey {
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-text);

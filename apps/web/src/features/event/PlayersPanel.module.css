@@ -27,9 +27,6 @@
 }
 
 .rosterHeader {
-  position: sticky;
-  top: var(--app-shell-header-offset, 0px);
-  z-index: 2;
   margin-bottom: 6px;
   padding: 6px var(--mantine-spacing-md);
   border: 1px solid transparent;

@@ -314,6 +314,7 @@ export function PlayersPanel({
               <CardGroup
                 dense
                 subtleHeading
+                stickyHeading
                 key={first.bcpId}
                 label={record}
                 description={record === 'No games' ? undefined : 'Regular rounds'}
@@ -337,6 +338,7 @@ export function PlayersPanel({
           <CardGroup
             dense
             subtleHeading
+            stickyHeading
             key={record}
             label={record}
             description={
