@@ -99,7 +99,7 @@ const SUBJECT_LENGTH = 60;
 /** A bug or idea someone just reported, with links to the page and to the reports. */
 export function feedbackMail(report: Feedback, siteUrl: string): Mail {
   const what = report.kind === 'bug' ? 'bug' : 'idea';
-  const firstLine = report.message.split('\n')[0]?.trim() ?? '';
+  const firstLine = report.message.split(/[\r\n]/)[0]?.trim() ?? '';
   const summary =
     firstLine.length > SUBJECT_LENGTH ? `${firstLine.slice(0, SUBJECT_LENGTH - 1)}…` : firstLine;
   const from = report.username === null ? '' : ` from ${report.username}`;

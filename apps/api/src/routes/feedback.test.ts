@@ -128,6 +128,29 @@ describe('/api/feedback', () => {
     );
   });
 
+  it('keeps only a page on this site, so a report can’t carry a link elsewhere', async () => {
+    const app = appWith();
+    for (const page of [
+      '@evil.example/login',
+      '//evil.example',
+      'https://evil.example',
+      'javascript:alert(1)',
+    ]) {
+      expect(
+        (await send(app, 'POST', '/api/feedback', { kind: 'bug', message: 'x', page })).status,
+      ).toBe(400);
+    }
+    expect(
+      (
+        await send(app, 'POST', '/api/feedback', {
+          kind: 'bug',
+          message: 'x',
+          page: '/players?q=a',
+        })
+      ).status,
+    ).toBe(201);
+  });
+
   it('slows down someone sending many reports in a row', async () => {
     const app = appWith();
     const statuses: number[] = [];

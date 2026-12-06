@@ -8,7 +8,15 @@ export const FeedbackCreateSchema = z.object({
   kind: z.enum(FEEDBACK_KINDS),
   message: z.string().trim().min(1, 'Say what happened or what you’d like').max(4000),
   /** The page's path and query ("/events/abc?tab=rounds"), so an admin can open it. */
-  page: z.string().trim().max(500).default(''),
+  page: z
+    .string()
+    .trim()
+    .max(500)
+    // Only a path on this site: the admins open it, and the email puts the site's address before it.
+    .refine((page) => page === '' || (page.startsWith('/') && !page.startsWith('//')), {
+      message: 'Not a page on this site',
+    })
+    .default(''),
 });
 export type FeedbackCreate = z.input<typeof FeedbackCreateSchema>;
 

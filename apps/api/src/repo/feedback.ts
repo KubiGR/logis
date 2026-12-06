@@ -1,5 +1,5 @@
 import type { Feedback, FeedbackKind } from '@bcp/shared';
-import { asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { asc, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { feedback } from '../db/schema';
 
@@ -46,15 +46,6 @@ export async function listFeedback(db: Db): Promise<Feedback[]> {
     .from(feedback)
     .orderBy(asc(sql`${feedback.doneAt} is not null`), desc(feedback.createdAt), desc(feedback.id));
   return rows.map(toFeedback);
-}
-
-/** How many reports wait for an admin. */
-export async function openFeedbackCount(db: Db): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(feedback)
-    .where(isNull(feedback.doneAt));
-  return row?.n ?? 0;
 }
 
 /** Marks a report done (now) or opens it again; false when there's no such report. */
