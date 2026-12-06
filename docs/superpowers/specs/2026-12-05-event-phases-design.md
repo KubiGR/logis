@@ -73,9 +73,10 @@ listed until BCP creates it (expect 6.5).
   win–loss–draw record that adds their completed Shadow Round results to the regular record.
   Ranking, record filters, group standings and opponent strength continue to exclude Shadow Round
   results. Explain the two records on Players & lists. Overall placing comes from BCP.
-- In individual events with a pod phase, sorting Players & lists by Placing follows BCP's overall
-  placing and shows the record on each card. Sorting by Record groups players by their win, loss
-  and draw totals.
+- In individual events with a pod phase, Players & lists defaults to Record once results are
+  available. Players with the same regular-round win, loss and draw totals appear under compact
+  headings in BCP placing order within each group. Choosing Placing follows BCP's overall order
+  across the whole field and shows the record on each card.
 
 ## Shape (packages/shared)
 

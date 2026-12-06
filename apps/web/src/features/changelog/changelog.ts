@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-subtle-player-record-groups',
+    date: '2026-12-06',
+    title: 'Compact player record groups',
+    body: 'Pod events open grouped by their regular-round records, with smaller headings. Choose Placing for the official order.',
+  },
+  {
     id: '2026-12-06-overall-record-with-shadow-rounds',
     date: '2026-12-06',
     title: 'See the overall record with Shadow Rounds',
