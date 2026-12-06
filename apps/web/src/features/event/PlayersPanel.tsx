@@ -127,17 +127,31 @@ function recordMeaning(player: EventPlayer, count: number): string {
   return `${losses}${draws} · ${players}`;
 }
 
+function recordKey(player: EventPlayer): string {
+  return player.wins + player.losses + player.draws > 0 ? formatRecord(player) : 'No games';
+}
+
+/** Group only neighbors with the same record, preserving the official placing order. */
+function adjacentRecords(players: EventPlayer[]) {
+  const groups: { record: string; players: [EventPlayer, ...EventPlayer[]] }[] = [];
+  for (const player of players) {
+    const record = recordKey(player);
+    const previous = groups.at(-1);
+    if (previous?.record === record) previous.players.push(player);
+    else groups.push({ record, players: [player] });
+  }
+  return groups;
+}
+
 /** Players by record, best record first; each group keeps the players' order. */
 function byRecord(players: EventPlayer[]): { record: string; players: EventPlayer[] }[] {
   const groups = new Map<string, EventPlayer[]>();
   const best = sortRows(players, PLAYER_SORT.wins, 'desc');
   for (const player of best) {
-    const played = player.wins + player.losses + player.draws > 0;
-    groups.set(played ? formatRecord(player) : 'No games', []);
+    groups.set(recordKey(player), []);
   }
   for (const player of players) {
-    const played = player.wins + player.losses + player.draws > 0;
-    groups.get(played ? formatRecord(player) : 'No games')?.push(player);
+    groups.get(recordKey(player))?.push(player);
   }
   return [...groups].map(([record, members]) => ({ record, players: members }));
 }
@@ -196,8 +210,8 @@ export function PlayersPanel({
     );
   const hasPodPhase =
     !event.isTeamEvent && (event.phases?.some((phase) => phase.type === 'pod_phase') ?? false);
-  const resultSort = hasPodPhase ? 'wins' : 'placing';
-  const sortKey = search.sort ?? (hasResults ? resultSort : 'elo');
+  const hasShadowGames = all.some((player) => player.shadowGames?.length);
+  const sortKey = search.sort ?? (hasResults ? 'placing' : 'elo');
   const { data: ratings } = useQuery({
     ...topRanksQuery,
     enabled: sortKey === 'elo' && all.some((player) => player.bcpUserId !== null),
@@ -288,23 +302,48 @@ export function PlayersPanel({
           );
         });
     }
-    // A pod winner can have a better record than players placed above them in a higher pod.
-    if (
-      (sortKey === 'placing' && !hasPodPhase) ||
-      sortKey === 'wins' ||
-      (sortKey === 'elo' && !hasResults)
-    ) {
+    if (sortKey === 'placing' && hasPodPhase) {
+      return (
+        <div className={scoreboardClasses.group} data-dense>
+          {adjacentRecords(sorted).map(({ record, players: members }) => {
+            const [first] = members;
+            if (members.length === 1) {
+              return <PlayerCard key={first.bcpId} player={first} showRecord {...cardProps} />;
+            }
+            return (
+              <CardGroup
+                dense
+                subtleHeading
+                key={first.bcpId}
+                label={record}
+                description={record === 'No games' ? undefined : 'Regular rounds'}
+              >
+                {members.map((player) => (
+                  <PlayerCard key={player.bcpId} player={player} {...cardProps} />
+                ))}
+              </CardGroup>
+            );
+          })}
+        </div>
+      );
+    }
+    if (sortKey === 'placing' || sortKey === 'wins' || (sortKey === 'elo' && !hasResults)) {
       return byRecord(sorted).map(({ record, players: members }) => {
         const orderedMembers =
           sortKey === 'wins' ? sortRows(members, PLAYER_SORT.placing, 'asc') : members;
         const [first] = orderedMembers;
+        const description = first === undefined ? undefined : recordMeaning(first, members.length);
         return (
           <CardGroup
             dense
             subtleHeading
             key={record}
             label={record}
-            description={first === undefined ? undefined : recordMeaning(first, members.length)}
+            description={
+              hasShadowGames && record !== 'No games' && description
+                ? `Regular rounds · ${description}`
+                : description
+            }
           >
             {orderedMembers.map((player) => (
               <PlayerCard key={player.bcpId} player={player} {...cardProps} />
@@ -449,7 +488,7 @@ export function PlayersPanel({
             {`${String(sorted.length)} of ${String(all.length)} ${all.length === 1 ? 'player' : 'players'}`}
           </Text>
         )}
-        {all.some((player) => player.shadowGames?.length) && (
+        {hasShadowGames && (
           <Text size="sm" c="dimmed">
             Overall includes completed Shadow Round games. Record groups and group standings use
             regular rounds. Placing follows Best Coast Pairings.
@@ -639,6 +678,11 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
       {showRecord && (
         <span className={classes.record}>
           {player.wins + player.losses + player.draws === 0 ? '—' : formatRecord(player)}
+          {!!player.shadowGames?.length && (
+            <Text component="span" size="xs" c="dimmed" display="block">
+              Regular
+            </Text>
+          )}
         </span>
       )}
       <div className={classes.opp}>

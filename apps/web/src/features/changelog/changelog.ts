@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-wcw-placing-with-record-headings',
+    date: '2026-12-06',
+    title: 'Official standings with compact record headings',
+    body: 'Pod events open in official placing order. Consecutive players with the same regular-round record share a heading.',
+  },
+  {
     id: '2026-12-06-subtle-player-record-groups',
     date: '2026-12-06',
     title: 'Compact player record groups',
