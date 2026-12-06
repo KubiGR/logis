@@ -4,7 +4,7 @@ import { toBlob } from 'html-to-image';
 import { useRef, useState } from 'react';
 import { Breakdown } from './Breakdown';
 import { DamageChart } from './DamageChart';
-import type { MathhammerForm } from './form-state';
+import { attackingUnits, unitLabel, type MathhammerForm } from './form-state';
 import { expectedStat, percent } from './ResultPanel';
 import classes from './ShareResult.module.css';
 import { appliedModifiers, defenderSummary, modLabels, weaponSummary } from './share-summary';
@@ -18,13 +18,16 @@ interface ShareProps {
 
 /** The result as one card: matchup, profiles as used, modifiers, numbers and the damage graph. */
 function ShareCard({ form, calculation, result }: ShareProps) {
-  const attacker = form.source ?? 'Attacker';
+  const units = attackingUnits(form);
+  const attacker =
+    units.length > 1 ? units.map(unitLabel).join(' + ') : (form.source ?? 'Attacker');
   const defender = form.defender.source ?? 'Defender';
   const { phase } = form;
   const target = defenderSummary(calculation.defender);
   const applied = appliedModifiers(form);
   // The unit's own switches are listed once, under Modifiers applied, not on every weapon.
-  const unitLabels = new Set(modLabels(form.unit));
+  // (With several units each weapon keeps its tags: they can differ from unit to unit.)
+  const unitLabels = new Set(units.length > 1 ? [] : modLabels(form.unit));
   const numbers: [string, { value: string; note?: string }][] = [
     ['Models slain', expectedStat(result.modelsSlain, result.averages.modelsSlain)],
     ['Wounds dealt', expectedStat(result.woundsDealt, result.averages.woundsDealt)],

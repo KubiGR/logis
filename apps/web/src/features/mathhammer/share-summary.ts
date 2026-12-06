@@ -6,11 +6,13 @@ import {
   type WeaponMods,
 } from '@bcp/shared';
 import {
+  attackingUnits,
   defenderChanges,
   defenderOriginalText,
   groupChanges,
   groupOriginalText,
   originalText,
+  unitLabel,
   weaponChanges,
   type MathhammerForm,
 } from './form-state';
@@ -191,12 +193,16 @@ const change = (field: string, now: unknown, was: string | null) =>
  */
 export function appliedModifiers(form: MathhammerForm): string[] {
   const lines: string[] = [];
-  const unit = modLabels(form.unit);
-  if (unit.length > 0) lines.push(`Unit: ${unit.join(' · ')}`);
+  const units = attackingUnits(form);
+  units.forEach((u, i) => {
+    const mods = modLabels(u.unit);
+    const name = units.length > 1 ? unitLabel(u, i) : 'Unit';
+    if (mods.length > 0) lines.push(`${name}: ${mods.join(' · ')}`);
+  });
   // Every box ticked, the starting ones (half range, cover) too: the picture says what was used.
   const situation = situationLabels(form.situation);
   if (situation.length > 0) lines.push(`Situation: ${situation.join(' · ')}`);
-  for (const w of form.weapons) {
+  for (const w of units.flatMap((u) => u.weapons)) {
     if (w.original === null) {
       lines.push(`${w.name}: added by hand`);
       continue;

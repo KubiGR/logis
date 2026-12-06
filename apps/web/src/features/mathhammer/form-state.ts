@@ -105,7 +105,22 @@ export interface DefenderForm {
   original: DefenderOriginal | null;
 }
 
+/** One attacking unit: its weapons and its switches. */
+export interface AttackingUnit {
+  key: string;
+  /** The datasheet it was filled from; null when typed. */
+  source: string | null;
+  weapons: WeaponRow[];
+  unit: WeaponMods;
+}
+
 export interface MathhammerForm {
+  /** The attacking unit being edited, whose source, weapons and switches are below. */
+  unitKey: string;
+  /** The other attacking units, in the order they attack, around the one being edited. */
+  others: AttackingUnit[];
+  /** Where the unit being edited attacks among all of them (0 = first). */
+  active: number;
   /** The datasheet the attacker was filled from; null when typed. */
   source: string | null;
   /** Shooting counts ranged weapons, Fighting melee ones. */
@@ -313,6 +328,9 @@ export const resetDefender = (defender: DefenderForm): DefenderForm =>
 /** A setup to start from: five bolt rifles into ten Boyz. */
 export function defaultForm(): MathhammerForm {
   return {
+    unitKey: nextKey(),
+    others: [],
+    active: 0,
     source: null,
     phase: 'shooting',
     weapons: [
@@ -352,6 +370,76 @@ export function defaultForm(): MathhammerForm {
     flatMortals: '',
   };
 }
+
+/** Every attacking unit, in the order they attack (the one being edited from the form). */
+export function attackingUnits(form: MathhammerForm): AttackingUnit[] {
+  const editing: AttackingUnit = {
+    key: form.unitKey,
+    source: form.source,
+    weapons: form.weapons,
+    unit: form.unit,
+  };
+  return [...form.others.slice(0, form.active), editing, ...form.others.slice(form.active)];
+}
+
+/** How a unit is named in the picker and in front of its weapons. */
+export const unitLabel = (unit: AttackingUnit, index: number) =>
+  unit.source ?? `Unit ${String(index + 1)}`;
+
+/** The form editing the unit at `index` of `units` (all the attacking units, in order). */
+function editing(form: MathhammerForm, units: AttackingUnit[], index: number): MathhammerForm {
+  const chosen = units[index];
+  if (chosen === undefined) return form;
+  return {
+    ...form,
+    unitKey: chosen.key,
+    others: units.filter((_, i) => i !== index),
+    active: index,
+    source: chosen.source,
+    weapons: chosen.weapons,
+    unit: chosen.unit,
+  };
+}
+
+/** The form editing another of its attacking units. */
+export const focusUnit = (form: MathhammerForm, index: number): MathhammerForm =>
+  editing(form, attackingUnits(form), index);
+
+/** Another attacking unit after the others, with one weapon to fill in, ready to edit. */
+export function addUnit(form: MathhammerForm): MathhammerForm {
+  const units = attackingUnits(form);
+  const added: AttackingUnit = {
+    key: nextKey(),
+    source: null,
+    weapons: [newWeapon()],
+    unit: DEFAULT_MODS,
+  };
+  return editing(form, [...units, added], units.length);
+}
+
+/** The form without the attacking unit at `index` (the last one stays). */
+export function removeUnit(form: MathhammerForm, index: number): MathhammerForm {
+  const units = attackingUnits(form);
+  if (units.length < 2) return form;
+  const left = units.filter((_, i) => i !== index);
+  const stays = units[form.active]?.key;
+  const at = left.findIndex((u) => u.key === stays);
+  return editing(form, left, at === -1 ? Math.min(index, left.length - 1) : at);
+}
+
+/** One unit's weapons and switches in the form's place, for the rules that look at one unit. */
+const asUnit = (form: MathhammerForm, unit: AttackingUnit): MathhammerForm => ({
+  ...form,
+  source: unit.source,
+  weapons: unit.weapons,
+  unit: unit.unit,
+});
+
+/** Every weapon that attacks this phase, from all the attacking units. */
+export const attackingRows = (form: MathhammerForm): WeaponRow[] =>
+  attackingUnits(form).flatMap((u) =>
+    u.weapons.filter((row) => sitsOut(asUnit(form, u), row) === null),
+  );
 
 const optional = (text: string) => (text.trim() === '' ? null : text.trim());
 
@@ -490,59 +578,65 @@ export function toCalculation(
     if (parseDice(text) === null)
       problems.push(`${label}: can’t read “${text}” (use 3, D6, 2D6, D6+3…)`);
   };
-  const weapons = form.weapons
-    .filter((typed) => sitsOut(form, typed) === null)
-    .map((typed) => {
-      const row = statsOf(typed, chosen[typed.key], form.phase);
-      dice(`${row.name} attacks`, row.attacks);
-      dice(`${row.name} damage`, row.damage);
-      if (optional(row.sustainedHits) !== null)
-        dice(`${row.name} Sustained Hits`, row.sustainedHits);
-      if (optional(row.rapidFire) !== null) dice(`${row.name} Rapid Fire`, row.rapidFire);
-      const anti = parseAnti(row.anti);
-      if (anti === null)
-        problems.push(`${row.name}: can’t read Anti “${row.anti}” (write e.g. INFANTRY 4+)`);
-      return buildWeapon(
-        {
-          name: row.name,
-          models: row.models,
-          melee: row.melee,
-          attacks: row.attacks,
-          skill: row.skill,
-          strength: row.strength,
-          ap: row.ap,
-          damage: row.damage,
-        },
-        merge(
+  const units = attackingUnits(form);
+  const weapons = units.flatMap((attacker, unitIndex) =>
+    attacker.weapons
+      .filter((typed) => sitsOut(asUnit(form, attacker), typed) === null)
+      .map((typed) => {
+        const row = statsOf(typed, chosen[typed.key], form.phase);
+        dice(`${row.name} attacks`, row.attacks);
+        dice(`${row.name} damage`, row.damage);
+        if (optional(row.sustainedHits) !== null)
+          dice(`${row.name} Sustained Hits`, row.sustainedHits);
+        if (optional(row.rapidFire) !== null) dice(`${row.name} Rapid Fire`, row.rapidFire);
+        const anti = parseAnti(row.anti);
+        if (anti === null)
+          problems.push(`${row.name}: can’t read Anti “${row.anti}” (write e.g. INFANTRY 4+)`);
+        return buildWeapon(
           {
-            torrent: row.torrent,
-            lethalHits: row.lethalHits,
-            sustainedHits: optional(row.sustainedHits),
-            devastatingWounds: row.devastatingWounds,
-            twinLinked: row.twinLinked,
-            heavy: row.heavy,
-            lance: row.lance,
-            ignoresCover: row.ignoresCover,
-            precision: row.precision,
-            indirectFire: row.indirectFire,
-            psychic: row.psychic,
-            anti: anti ?? [],
-            rapidFire: optional(row.rapidFire),
-            blast: row.blast,
-            cleave: row.cleave,
-            melta: row.melta,
+            // With several units, each weapon is named after its unit too.
+            name: units.length > 1 ? `${unitLabel(attacker, unitIndex)}: ${row.name}` : row.name,
+            models: row.models,
+            melee: row.melee,
+            attacks: row.attacks,
+            skill: row.skill,
+            strength: row.strength,
+            ap: row.ap,
+            damage: row.damage,
           },
-          // A Best row uses its chosen profile's keywords; any other row's keywords are in its
-          // boxes, except those that depend on the target.
-          readKeywords(
-            choosing(typed) ? row.keywordNames : row.keywordNames.filter(isConditional),
-            targetKeywords,
+          merge(
+            {
+              torrent: row.torrent,
+              lethalHits: row.lethalHits,
+              sustainedHits: optional(row.sustainedHits),
+              devastatingWounds: row.devastatingWounds,
+              twinLinked: row.twinLinked,
+              heavy: row.heavy,
+              lance: row.lance,
+              ignoresCover: row.ignoresCover,
+              precision: row.precision,
+              indirectFire: row.indirectFire,
+              psychic: row.psychic,
+              anti: anti ?? [],
+              rapidFire: optional(row.rapidFire),
+              blast: row.blast,
+              cleave: row.cleave,
+              melta: row.melta,
+            },
+            // A Best row uses its chosen profile's keywords; any other row's keywords are in its
+            // boxes, except those that depend on the target.
+            readKeywords(
+              choosing(typed) ? row.keywordNames : row.keywordNames.filter(isConditional),
+              targetKeywords,
+            ),
           ),
-        ),
-        row.own ?? form.unit,
-      );
-    });
-  if (form.unit.sustainedHits !== null) dice('Sustained Hits', form.unit.sustainedHits);
+          row.own ?? attacker.unit,
+        );
+      }),
+  );
+  for (const attacker of units) {
+    if (attacker.unit.sustainedHits !== null) dice('Sustained Hits', attacker.unit.sustainedHits);
+  }
   const flatMortals = optional(form.flatMortals);
   if (flatMortals !== null) dice('Mortal wounds', flatMortals);
   if (form.defender.groups.length === 0)

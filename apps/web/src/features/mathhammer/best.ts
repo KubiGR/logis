@@ -1,5 +1,5 @@
 import { calculate } from '@bcp/shared';
-import { phaseProfiles, sitsOut, toCalculation, type MathhammerForm } from './form-state';
+import { attackingRows, phaseProfiles, toCalculation, type MathhammerForm } from './form-state';
 import type { Outcome } from './ResultPanel';
 
 /** More than this many combinations: each Best weapon is chosen on its own instead. */
@@ -37,10 +37,9 @@ const better = (a: [number, number], b: [number, number]) =>
  * overkill against this target (then most wounds). `best` names the profiles chosen.
  */
 export function calculateForm(form: MathhammerForm): Outcome {
-  // Weapons with a choice in this phase: Best rows that attack, with 2+ usable profiles.
-  const open = form.weapons.filter(
-    (w) =>
-      w.profile === 'best' && sitsOut(form, w) === null && phaseProfiles(w, form.phase).length > 1,
+  // Weapons with a choice in this phase: Best rows that attack (any unit's), with 2+ profiles.
+  const open = attackingRows(form).filter(
+    (w) => w.profile === 'best' && phaseProfiles(w, form.phase).length > 1,
   );
   const names = (chosen: Record<string, number>) =>
     Object.fromEntries(

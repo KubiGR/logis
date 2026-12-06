@@ -1,10 +1,15 @@
-import { Button, Group, SegmentedControl, Stack, Text } from '@mantine/core';
+import { Button, CloseButton, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
 import { attackerRows, attackerRowsFromList } from './datasheet-form';
 import {
+  addUnit,
+  attackingUnits,
+  focusUnit,
   newWeapon,
+  removeUnit,
   sitsOut,
+  unitLabel,
   targetKeywordsOf,
   type MathhammerForm,
   type WeaponRow,
@@ -15,7 +20,10 @@ import { SwitchesEditor } from './SwitchesEditor';
 import { UnitPicker } from './UnitPicker';
 import { WeaponEditor } from './WeaponEditor';
 
-/** The attacking unit: picked or typed weapons in the order they resolve, and its switches. */
+/**
+ * The attacking units, one edited at a time: each one's picked or typed weapons in the order they
+ * resolve, and its switches. Several units attack the same target one after another.
+ */
 export function AttackerPanel({
   form,
   best,
@@ -31,6 +39,7 @@ export function AttackerPanel({
   );
   // Weapons that sit out stay hidden behind one line per reason, unless asked for.
   const [showIdle, setShowIdle] = useState(false);
+  const units = attackingUnits(form);
   const idle = new Map<string, string[]>();
   for (const weapon of form.weapons) {
     const why = sitsOut(form, weapon);
@@ -49,6 +58,53 @@ export function AttackerPanel({
   return (
     <Panel title="Attacker">
       <Stack gap="md">
+        <Stack gap={4}>
+          <Group gap="xs" role="group" aria-label="Attacking units">
+            {units.map((u, i) => {
+              const label = unitLabel(u, i);
+              const editing = i === form.active;
+              return (
+                <Group key={u.key} gap={0} wrap="nowrap">
+                  <Button
+                    size="compact-sm"
+                    variant={editing ? 'filled' : 'default'}
+                    aria-pressed={editing}
+                    onClick={() => {
+                      onChange(focusUnit(form, i));
+                    }}
+                  >
+                    {label}
+                  </Button>
+                  {units.length > 1 && (
+                    <CloseButton
+                      size="sm"
+                      aria-label={`Remove ${label}`}
+                      onClick={() => {
+                        onChange(removeUnit(form, i));
+                      }}
+                    />
+                  )}
+                </Group>
+              );
+            })}
+            <Button
+              size="compact-sm"
+              variant="light"
+              aria-label="Add attacking unit"
+              onClick={() => {
+                onChange(addUnit(form));
+              }}
+            >
+              + Unit
+            </Button>
+          </Group>
+          {units.length > 1 && (
+            <Text size="xs" c="dimmed">
+              The units attack the target in this order. The phase and situation apply to all of
+              them.
+            </Text>
+          )}
+        </Stack>
         <SegmentedControl
           size="xs"
           aria-label="Attacker source"
@@ -63,6 +119,7 @@ export function AttackerPanel({
         />
         {from === 'unit' ? (
           <UnitPicker
+            key={form.unitKey}
             label="Attacker"
             onPick={(sheet, size, attached) => {
               onChange({
@@ -74,6 +131,7 @@ export function AttackerPanel({
           />
         ) : (
           <ListPicker
+            key={form.unitKey}
             label="Attacker"
             onPick={(list, index) => {
               const attached = list.units.filter((u) => u.attachedTo === index).map((u) => u.name);
