@@ -151,11 +151,12 @@ describe('PlayersPanel', () => {
     ).toEqual(['Casey Rated', 'Blair Rated', 'Alex Unrated']);
   });
 
-  it('groups pod events by record by default and shows official placings when selected', async () => {
+  it('keeps official pod placings with compact sections for adjacent matching records', async () => {
     stubFetchRoutes({
       'GET /api/events/EVT1/players': {
         items: [
           aPlayer({ bcpId: 'P3', name: 'Lower Pod Winner', placing: 34, wins: 8, losses: 0 }),
+          aPlayer({ bcpId: 'P4', name: 'Another Pod Winner', placing: 40, wins: 8, losses: 0 }),
           aPlayer({
             bcpId: 'P2',
             name: 'Runner-up',
@@ -203,19 +204,17 @@ describe('PlayersPanel', () => {
     await screen.findByRole('link', { name: 'Champion' });
     const names = () =>
       screen
-        .getAllByRole('link', { name: /^(Champion|Runner-up|Lower Pod Winner)$/ })
+        .getAllByRole('link', {
+          name: /^(Champion|Runner-up|Lower Pod Winner|Another Pod Winner)$/,
+        })
         .map((link) => link.textContent);
-    expect(screen.getAllByLabelText('Sort by')[0]).toHaveValue('Record');
-    const undefeated = within(screen.getByRole('region', { name: '8-0-0' }));
-    expect(undefeated.getByRole('heading')).toHaveTextContent('Undefeated · 2 players');
-    expect(undefeated.getByRole('link', { name: 'Champion' })).toBeInTheDocument();
-    expect(undefeated.getByRole('link', { name: 'Lower Pod Winner' })).toBeInTheDocument();
-    expect(undefeated.getByText('Overall 9-1-0')).toBeInTheDocument();
-    expect(names()).toEqual(['Champion', 'Lower Pod Winner', 'Runner-up']);
-
-    await pickSort('Placing');
-    expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner']);
-    expect(screen.queryByRole('region', { name: '8-0-0' })).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText('Sort by')[0]).toHaveValue('Placing');
+    expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner', 'Another Pod Winner']);
+    const adjacent = within(screen.getByRole('region', { name: '8-0-0' }));
+    expect(adjacent.getByRole('heading')).toHaveTextContent('Regular rounds');
+    expect(adjacent.getByRole('link', { name: 'Lower Pod Winner' })).toBeInTheDocument();
+    expect(adjacent.getByRole('link', { name: 'Another Pod Winner' })).toBeInTheDocument();
+    expect(adjacent.queryByRole('link', { name: 'Champion' })).not.toBeInTheDocument();
     expect(
       screen.getByText(
         /Overall includes completed Shadow Round games.*group standings use regular rounds/,
@@ -227,9 +226,17 @@ describe('PlayersPanel', () => {
     expect(runnerUp.queryByText(/^Overall /)).not.toBeInTheDocument();
     const champion = within(cardOf('Champion'));
     expect(champion.getByText('8-0-0')).toBeInTheDocument();
+    expect(champion.getByText('Regular')).toBeInTheDocument();
     expect(champion.getByText('Overall 9-1-0')).toBeInTheDocument();
     expect(champion.getByText('Shadow Round 4.5 · L 37–100 vs Alex')).toBeInTheDocument();
     expect(champion.getByText('Shadow Round 6.5 · W 91–83 vs Blair')).toBeInTheDocument();
+    await pickSort('Record');
+    expect(names()).toEqual(['Champion', 'Lower Pod Winner', 'Another Pod Winner', 'Runner-up']);
+    const record = within(screen.getByRole('region', { name: '8-0-0' }));
+    expect(record.getByRole('heading')).toHaveTextContent(
+      'Regular rounds · Undefeated · 3 players',
+    );
+    expect(record.getByText('Overall 9-1-0')).toBeInTheDocument();
   });
 
   it('groups by record like standings: most wins, then draws, then fewest losses', async () => {
