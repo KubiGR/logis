@@ -1,4 +1,4 @@
-import type { EventDetail, EventPlayer } from '@bcp/shared';
+import { tally, type EventDetail, type EventPlayer } from '@bcp/shared';
 import {
   Badge,
   Button,
@@ -444,6 +444,12 @@ export function PlayersPanel({
             {`${String(sorted.length)} of ${String(all.length)} ${all.length === 1 ? 'player' : 'players'}`}
           </Text>
         )}
+        {all.some((player) => player.shadowGames?.length) && (
+          <Text size="sm" c="dimmed">
+            Overall includes completed Shadow Round games. Record groups and group standings use
+            regular rounds. Placing follows Best Coast Pairings.
+          </Text>
+        )}
         {content()}
       </Stack>
 
@@ -561,6 +567,17 @@ interface PlayerCardProps {
 function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: PlayerCardProps) {
   const winRate = player.opponents?.winRate ?? null;
   const strength = player.opponents;
+  const shadowRecord = tally(
+    (player.shadowGames ?? []).map(({ outcome }) => ({ outcome, points: null })),
+  );
+  const overallRecord =
+    shadowRecord.wins + shadowRecord.losses + shadowRecord.draws > 0
+      ? formatRecord({
+          wins: player.wins + shadowRecord.wins,
+          losses: player.losses + shadowRecord.losses,
+          draws: player.draws + shadowRecord.draws,
+        })
+      : null;
   return (
     <Card
       dense
@@ -586,6 +603,11 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
         {player.group !== null && (
           <Text size="sm" c="dimmed">
             {groupLabel(player.group)}
+          </Text>
+        )}
+        {overallRecord !== null && (
+          <Text size="sm" fw={600}>
+            Overall {overallRecord}
           </Text>
         )}
         {player.shadowGames?.map((game) => (

@@ -156,7 +156,16 @@ describe('PlayersPanel', () => {
       'GET /api/events/EVT1/players': {
         items: [
           aPlayer({ bcpId: 'P3', name: 'Lower Pod Winner', placing: 34, wins: 8, losses: 0 }),
-          aPlayer({ bcpId: 'P2', name: 'Runner-up', placing: 2, wins: 7, losses: 1 }),
+          aPlayer({
+            bcpId: 'P2',
+            name: 'Runner-up',
+            placing: 2,
+            wins: 7,
+            losses: 1,
+            shadowGames: [
+              { round: 6.5, opponentName: 'Casey', outcome: null, points: [null, null] },
+            ],
+          }),
           aPlayer({
             bcpId: 'P1',
             name: 'Champion',
@@ -197,9 +206,18 @@ describe('PlayersPanel', () => {
         .getAllByRole('link', { name: /^(Champion|Runner-up|Lower Pod Winner)$/ })
         .map((link) => link.textContent);
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner']);
-    expect(within(cardOf('Runner-up')).getByText('7-1-0')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Overall includes completed Shadow Round games.*group standings use regular rounds/,
+      ),
+    ).toBeInTheDocument();
+    const runnerUp = within(cardOf('Runner-up'));
+    expect(runnerUp.getByText('7-1-0')).toBeInTheDocument();
+    expect(runnerUp.getByText('Shadow Round 6.5 · playing vs Casey')).toBeInTheDocument();
+    expect(runnerUp.queryByText(/^Overall /)).not.toBeInTheDocument();
     const champion = within(cardOf('Champion'));
     expect(champion.getByText('8-0-0')).toBeInTheDocument();
+    expect(champion.getByText('Overall 9-1-0')).toBeInTheDocument();
     expect(champion.getByText('Shadow Round 4.5 · L 37–100 vs Alex')).toBeInTheDocument();
     expect(champion.getByText('Shadow Round 6.5 · W 91–83 vs Blair')).toBeInTheDocument();
 
@@ -208,6 +226,7 @@ describe('PlayersPanel', () => {
     expect(screen.getByRole('heading', { name: /8-0-0/ })).toHaveTextContent(
       'Undefeated · 2 players',
     );
+    expect(within(cardOf('Champion')).getByText('Overall 9-1-0')).toBeInTheDocument();
   });
 
   it('groups by record like standings: most wins, then draws, then fewest losses', async () => {
