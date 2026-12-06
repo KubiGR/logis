@@ -78,9 +78,9 @@ listed until BCP creates it (expect 6.5).
   within BCP's official order. A player without a matching neighbor gets a heading with their own
   regular-round record. Selecting Record groups matching regular-round records across the field
   and retains BCP placing order within each group.
-- On Players & lists, each compact record heading sticks below the app bar while its group
-  scrolls. Cards carry their own labels and display Shadow Round games under one Shadow rounds
-  label.
+- On Players & lists, each compact, card-style record heading sticks below the app bar while its
+  group scrolls. The heading supplies the regular-round record for its player cards. Cards
+  display Shadow Round games under one Shadow rounds label.
 
 ## Shape (packages/shared)
 

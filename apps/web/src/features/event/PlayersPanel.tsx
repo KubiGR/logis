@@ -315,12 +315,7 @@ export function PlayersPanel({
               description={record === 'No games' ? undefined : 'Regular rounds'}
             >
               {members.map((player) => (
-                <PlayerCard
-                  key={player.bcpId}
-                  player={player}
-                  showRecord={members.length === 1}
-                  {...cardProps}
-                />
+                <PlayerCard key={player.bcpId} player={player} {...cardProps} />
               ))}
             </CardGroup>
           ))}
@@ -626,6 +621,7 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
     <Card
       className={classes.playerCard}
       dense
+      data={{ 'show-record': showRecord ? true : undefined }}
       onOpen={() => {
         onOpen(player.bcpId);
       }}

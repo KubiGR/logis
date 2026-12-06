@@ -231,14 +231,14 @@ describe('PlayersPanel', () => {
       ),
     ).toBeInTheDocument();
     const runnerUp = within(cardOf('Runner-up'));
-    expect(runnerUp.getByText('7-1-0')).toBeInTheDocument();
+    expect(runnerUp.queryByText('7-1-0')).not.toBeInTheDocument();
     const pending = within(runnerUp.getByRole('list', { name: 'Shadow round results' }));
     expect(pending.getByText('6.5')).toBeInTheDocument();
     expect(pending.getByText('playing vs Casey')).toBeInTheDocument();
     expect(runnerUp.queryByText(/^Overall /)).not.toBeInTheDocument();
     const champion = within(cardOf('Champion'));
-    expect(champion.getByText('8-0-0')).toBeInTheDocument();
-    expect(champion.getByText('Regular')).toBeInTheDocument();
+    expect(champion.queryByText('8-0-0')).not.toBeInTheDocument();
+    expect(champion.queryByText('Regular')).not.toBeInTheDocument();
     expect(champion.getByText('Overall 9-1-0')).toBeInTheDocument();
     expect(champion.getByText('Shadow rounds')).toBeInTheDocument();
     const results = within(champion.getByRole('list', { name: 'Shadow round results' }));
@@ -254,6 +254,9 @@ describe('PlayersPanel', () => {
       'Regular rounds · Undefeated · 3 players',
     );
     expect(record.getByText('Overall 9-1-0')).toBeInTheDocument();
+
+    await pickSort('Player');
+    expect(within(cardOf('Champion')).getByText('8-0-0')).toBeInTheDocument();
   });
 
   it('groups by record like standings: most wins, then draws, then fewest losses', async () => {

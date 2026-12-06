@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-card-style-record-headings',
+    date: '2026-12-06',
+    title: 'Card-style record headings',
+    body: 'The sticky record headings match the player cards, and each regular-round record appears once per group.',
+  },
+  {
     id: '2026-12-06-clearer-rounds-on-player-cards',
     date: '2026-12-06',
     title: 'Cleaner round results on player cards',
