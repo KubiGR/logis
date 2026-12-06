@@ -11,7 +11,7 @@ import { and, count, eq, isNotNull, notInArray, sql } from 'drizzle-orm';
 import type { Fetched } from '../bcp/source';
 import type { Db } from '../db/client';
 import { armyRules } from './detachment-links';
-import { armyLists, games, players, teams, wh40kElo } from '../db/schema';
+import { armyLists, events, games, players, teams, wh40kElo } from '../db/schema';
 import { isRetryableFailure, latestQueueRowsByPlayer, type LatestQueueRow } from './fetch-queue';
 import { findPlayersMissingLists, storedCurrentList } from './lists';
 import { excludedColumns } from './upsert';
@@ -148,7 +148,7 @@ const gamesPlayed = ({ wins, losses, draws }: EventRecord) => wins + losses + dr
 /** An event's players, best placing first (unplaced last, by name), with team and list state. */
 export async function listEventPlayers(db: Db, eventId: string): Promise<EventPlayer[]> {
   const rules = await armyRules(db);
-  const [rows, queue, paired] = await Promise.all([
+  const [rows, queue, paired, [event]] = await Promise.all([
     db
       .select({
         player: players,
@@ -170,18 +170,31 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       .orderBy(sql`${players.placing} asc nulls last`, players.name),
     latestQueueRowsByPlayer(db, eventId),
     db
-      .select({ a: games.playerAId, b: games.playerBId, result: games.result })
+      .select({ a: games.playerAId, b: games.playerBId, result: games.result, round: games.round })
       .from(games)
       .where(eq(games.eventId, eventId)),
+    db
+      .select({ phases: events.phases, roundLabels: events.roundLabels })
+      .from(events)
+      .where(eq(events.id, eventId)),
   ]);
+  const shadowRounds = new Set(
+    event?.phases.flatMap((phase) =>
+      phase.rounds.filter((round) => round.shadow).map((round) => round.round),
+    ),
+  );
+  // Events cached before phases were stored can still have BCP's round label.
+  for (const [round, label] of Object.entries(event?.roundLabels ?? {})) {
+    if (label.trim().toLowerCase() === 'shadow round') shadowRounds.add(Number(round));
+  }
   const pairingRecords = new Map<string, EventRecord>();
   const countResult = (playerId: string, outcome: keyof EventRecord) => {
     const record = pairingRecords.get(playerId) ?? { wins: 0, losses: 0, draws: 0 };
     record[outcome] += 1;
     pairingRecords.set(playerId, record);
   };
-  for (const { a, b, result } of paired) {
-    if (result === null || a === b) continue;
+  for (const { a, b, result, round } of paired) {
+    if (result === null || a === b || shadowRounds.has(round)) continue;
     countResult(a, result === 'draw' ? 'draws' : result === 'a_win' ? 'wins' : 'losses');
     if (b !== null) {
       countResult(b, result === 'draw' ? 'draws' : result === 'b_win' ? 'wins' : 'losses');

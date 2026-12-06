@@ -67,6 +67,9 @@ listed until BCP creates it (expect 6.5).
 - Keep it on `events` as `phases jsonb not null default '[]'`, written only by event detail and kept
   by catalogue upserts (like `extra_rounds` and `round_labels`, see `upsertEventSummaries`).
 - Leave `extraRounds` and `roundLabels` as they are (other code uses them); `phases` adds to them.
+- On Players & lists, exclude shadow rounds when tallying the record from scored pairings. Use
+  the phase's shadow flag or the cached Shadow Round label. The games remain visible in Rounds
+  and Groups.
 
 ## Shape (packages/shared)
 
