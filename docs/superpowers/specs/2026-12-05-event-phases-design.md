@@ -69,8 +69,10 @@ listed until BCP creates it (expect 6.5).
 - Leave `extraRounds` and `roundLabels` as they are (other code uses them); `phases` adds to them.
 - On Players & lists, use the phase's shadow flag or cached Shadow Round label to identify
   Shadow Round games. Show each game on the player's card with its round, outcome, score and
-  opponent when available. Exclude these games from the pairing-based record and opponent-strength
-  calculations. Overall placing comes from BCP.
+  opponent when available. When a player has a completed Shadow Round game, show an Overall
+  win–loss–draw record that adds their completed Shadow Round results to the regular record.
+  Ranking, record filters, group standings and opponent strength continue to exclude Shadow Round
+  results. Explain the two records on Players & lists. Overall placing comes from BCP.
 - In individual events with a pod phase, sorting Players & lists by Placing follows BCP's overall
   placing and shows the record on each card. Sorting by Record groups players by their win, loss
   and draw totals.
