@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { defaultForm, newWeapon, sitsOut, toCalculation, type MathhammerForm } from './form-state';
+import {
+  addUnit,
+  attackingUnits,
+  defaultForm,
+  focusUnit,
+  newWeapon,
+  removeUnit,
+  sitsOut,
+  toCalculation,
+  type MathhammerForm,
+} from './form-state';
 
 const read = (form: MathhammerForm) => toCalculation(form);
 
@@ -138,5 +148,46 @@ describe('sitsOut', () => {
     ]);
     const read = toCalculation(fighting);
     expect('calculation' in read && read.calculation.weapons.map((w) => w.name)).toEqual(['Fists']);
+  });
+});
+
+describe('combined attackers', () => {
+  const bolter = { ...newWeapon(), name: 'Boltgun', models: 10, attacks: '2', ap: 0 };
+
+  it('fires every unit’s weapons at the target in order, each with its own switches', () => {
+    let form = addUnit(defaultForm());
+    form = {
+      ...form,
+      source: 'Tactical Squad',
+      weapons: [bolter],
+      unit: { ...form.unit, hitReroll: 'failures' },
+    };
+    const result = read(form);
+    if (!('calculation' in result)) throw new Error(result.error);
+    const { weapons } = result.calculation;
+    expect(weapons.map((w) => w.name)).toEqual(['Unit 1: Bolt rifle', 'Tactical Squad: Boltgun']);
+    expect(weapons[0]?.mods.hitReroll).toBe('none');
+    expect(weapons[1]?.mods.hitReroll).toBe('failures');
+  });
+
+  it('keeps each unit’s weapons while switching between them', () => {
+    let form = addUnit(defaultForm());
+    form = { ...form, weapons: [bolter] };
+    form = focusUnit(form, 0);
+    expect(form.weapons.map((w) => w.name)).toEqual(['Bolt rifle']);
+    form = focusUnit(form, 1);
+    expect(form.weapons.map((w) => w.name)).toEqual(['Boltgun']);
+    expect(attackingUnits(form)).toHaveLength(2);
+  });
+
+  it('removes a unit and edits the one left', () => {
+    let form = addUnit(defaultForm());
+    form = { ...form, weapons: [bolter] };
+    form = removeUnit(form, 0);
+    expect(attackingUnits(form)).toHaveLength(1);
+    expect(form.weapons.map((w) => w.name)).toEqual(['Boltgun']);
+    const result = read(form);
+    if (!('calculation' in result)) throw new Error(result.error);
+    expect(result.calculation.weapons.map((w) => w.name)).toEqual(['Boltgun']);
   });
 });

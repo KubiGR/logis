@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubFetchRoutes } from '../../test/render';
 import { CAPTAIN, INTERCESSORS } from './unit-fixtures';
-import { defaultForm, toCalculation } from './form-state';
+import { defaultForm, newWeapon, toCalculation } from './form-state';
 import { MathhammerPage } from './MathhammerPage';
 import { UnitPicker } from './UnitPicker';
 import { percent } from './ResultPanel';
@@ -85,6 +85,27 @@ describe('MathhammerPage', () => {
     goTo('Result');
     const steps = within(screen.getByRole('table', { name: 'Step by step' }));
     expect(steps.getAllByRole('rowheader').length).toBeGreaterThan(0);
+  });
+
+  it('combines a second attacking unit into one result against the same target', async () => {
+    renderWithProviders(<MathhammerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add attacking unit' }));
+    expect(screen.getByRole('button', { name: 'Unit 2' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.change(weapon().getByLabelText('Attacks'), { target: { value: '2' } });
+    fireEvent.change(weapon().getByLabelText('Weapons'), { target: { value: '5' } });
+    // Two units do what one unit with both units' weapons does.
+    const want = expectedSlain((form) => {
+      form.weapons = [...form.weapons, { ...newWeapon(), models: 5, attacks: '2' }];
+    });
+    await waitFor(() => {
+      expect(summary()).toHaveTextContent(`Models slain ${want}`);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Unit 1' }));
+    expect(weapon().getByLabelText('Attacks')).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Unit 2' }));
+    await waitFor(() => {
+      expect(summary()).toHaveTextContent(`Models slain ${expectedSlain(() => undefined)}`);
+    });
   });
 
   it('recalculates when a weapon changes', async () => {

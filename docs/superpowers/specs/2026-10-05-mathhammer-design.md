@@ -20,8 +20,9 @@ A **Mathhammer** page, like UnitCrunch, for Warhammer 40,000 **11th edition**:
 
 - AI anything. No Claude, no reading ability text into modifiers.
 - Saving or sharing setups by link; loading units from stored BCP lists.
-- Fight-back, multi-phase or multi-unit sequences (one attacking unit, one target, one
-  activation).
+- Fight-back or multi-phase sequences (one target, one phase). Several attacking units can
+  combine into one result against the same target: they attack in the order listed, each with its
+  own weapons and switches, sharing the phase, situation and mortal wounds.
 - Hazardous rolls, One Shot tracking, charges, movement.
 - Making 39k.pro data public: the page and API sit behind login like every page.
 
