@@ -15,7 +15,7 @@ import { latestEventSyncRuns } from '../repo/sync-runs';
 import type { SyncRunner } from '../sync/runner';
 import { eventRounds } from '../lib/rounds';
 
-/** How long a running tracked event's data is good for, by the refresh its clients asked for. */
+/** How long a tracked event's data is good for, by the refresh its clients asked for. */
 export const TRACKED_REFRESH_MS: Record<TrackerRefresh, number> = {
   live: 15 * 60_000,
   standard: 2 * 60 * 60_000,
@@ -48,8 +48,10 @@ async function loadIfDue(deps: Deps, eventId: string, intervalMs: number, now: D
  * fetched within the interval, until the event is over and its pairings final. Failed jobs are
  * left for an admin to retry, as for every other event.
  */
-async function queueDueWork(db: Db, event: EventRow, intervalMs: number, now: Date) {
-  if (event.startDate > now || event.lastSyncedAt === null) return;
+async function queueDueWork(db: Db, event: EventRow, refresh: TrackerRefresh, now: Date) {
+  const upcoming = event.startDate > now;
+  if (event.lastSyncedAt === null || (upcoming && refresh !== 'live')) return;
+  const intervalMs = TRACKED_REFRESH_MS[refresh];
   const jobs = await eventPairingsJobs(db, event.id);
   const cutoff = eventFinishedBy(event);
   const finished = event.ended || cutoff <= now;
@@ -57,7 +59,7 @@ async function queueDueWork(db: Db, event: EventRow, intervalMs: number, now: Da
   if (!jobs.loadFailed && stale && (!finished || event.lastSyncedAt < cutoff)) {
     await enqueueEventLoad(db, event.id, OPTIONS);
   }
-  if (jobs.queuedRounds > 0 || (finished && event.pairingsSyncedAt)) return;
+  if (upcoming || jobs.queuedRounds > 0 || (finished && event.pairingsSyncedAt)) return;
 
   const { doneRounds } = await failedTargets(db, event.id);
   const failed = new Set(jobs.failedRounds);
@@ -73,11 +75,10 @@ async function queueDueWork(db: Db, event: EventRow, intervalMs: number, now: Da
 /** One pass over every tracked event. Never fetches itself: the sync runner and fetch queue do. */
 export async function planTrackedRefresh(deps: Deps, now: Date): Promise<void> {
   for (const [eventId, refresh] of await trackedEventRefresh(deps.db)) {
-    const intervalMs = TRACKED_REFRESH_MS[refresh];
     const event = await findEvent(deps.db, eventId);
     if (event?.blockedAt || event?.removedFromBcpAt) continue;
-    if (!event?.lastSyncedAt) await loadIfDue(deps, eventId, intervalMs, now);
-    else await queueDueWork(deps.db, event, intervalMs, now);
+    if (!event?.lastSyncedAt) await loadIfDue(deps, eventId, TRACKED_REFRESH_MS[refresh], now);
+    else await queueDueWork(deps.db, event, refresh, now);
   }
 }
 
