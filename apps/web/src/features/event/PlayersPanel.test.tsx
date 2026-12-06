@@ -151,6 +151,51 @@ describe('PlayersPanel', () => {
     ).toEqual(['Casey Rated', 'Blair Rated', 'Alex Unrated']);
   });
 
+  it('shows official pod placings in order and groups by record when selected', async () => {
+    stubFetchRoutes({
+      'GET /api/events/EVT1/players': {
+        items: [
+          aPlayer({ bcpId: 'P3', name: 'Lower Pod Winner', placing: 34, wins: 8, losses: 0 }),
+          aPlayer({ bcpId: 'P2', name: 'Runner-up', placing: 2, wins: 7, losses: 1 }),
+          aPlayer({ bcpId: 'P1', name: 'Champion', placing: 1, wins: 8, losses: 0 }),
+        ],
+      },
+    });
+    renderWithRouter(
+      <PlayersPanel
+        event={anEventDetail({
+          isTeamEvent: false,
+          ended: true,
+          phases: [
+            {
+              phase: 2,
+              label: 'Pod Phase',
+              type: 'pod_phase',
+              rounds: [],
+              qualifiersPerGroup: null,
+              shadowAfterRound: 6,
+            },
+          ],
+        })}
+        loadingFromBcp={false}
+      />,
+    );
+
+    await screen.findByRole('link', { name: 'Champion' });
+    const names = () =>
+      screen
+        .getAllByRole('link', { name: /^(Champion|Runner-up|Lower Pod Winner)$/ })
+        .map((link) => link.textContent);
+    expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner']);
+    expect(within(cardOf('Runner-up')).getByText('7-1-0')).toBeInTheDocument();
+
+    await pickSort('Record');
+    expect(names().at(-1)).toBe('Runner-up');
+    expect(screen.getByRole('heading', { name: /8-0-0/ })).toHaveTextContent(
+      'Undefeated · 2 players',
+    );
+  });
+
   it('groups by record like standings: most wins, then draws, then fewest losses', async () => {
     stubFetchRoutes({
       'GET /api/events/EVT1/players': {

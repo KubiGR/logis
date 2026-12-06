@@ -70,6 +70,9 @@ listed until BCP creates it (expect 6.5).
 - On Players & lists, exclude shadow rounds when tallying the record from scored pairings. Use
   the phase's shadow flag or the cached Shadow Round label. The games remain visible in Rounds
   and Groups.
+- In individual events with a pod phase, sorting Players & lists by Placing follows BCP's overall
+  placing and shows the record on each card. Sorting by Record groups players by their win, loss
+  and draw totals.
 
 ## Shape (packages/shared)
 
