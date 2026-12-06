@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-shadow-round-player-records',
+    date: '2026-12-06',
+    title: 'Shadow Rounds stay out of player records',
+    body: 'Players & lists counts regular-round results for player records. You can still see Shadow Round results in Rounds and Groups.',
+  },
+  {
     id: '2026-12-06-installed-app-updates',
     date: '2026-12-06',
     title: 'Installed Logis updates when you return',

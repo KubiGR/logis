@@ -203,7 +203,7 @@ describe('SyncRunner', () => {
     );
   });
 
-  it('event: fetches a shadow round BCP numbers between two rounds (WCW round 4.5)', async () => {
+  it('event: stores a shadow round result and excludes it from player records', async () => {
     // As BCP served WCW 2026: the group phase ends with "Shadow Round" 4.5, which numberOfRounds
     // and currentRound don't count.
     const asked: unknown[] = [];
@@ -246,6 +246,19 @@ describe('SyncRunner', () => {
         }
         if (path === '/v1/pairings') {
           asked.push(query?.round);
+          if (query?.round === 5) {
+            return Promise.resolve({
+              data: [
+                {
+                  id: 'ROUND5',
+                  round: 5,
+                  player1: { id: 'RON' },
+                  player2: { id: 'JAKUB' },
+                  metaData: { 'p1-gameResult': 2, 'p2-gameResult': 0 },
+                },
+              ],
+            });
+          }
           if (query?.round !== 4.5) return Promise.resolve({ data: [] });
           return Promise.resolve({
             data: [
@@ -272,11 +285,20 @@ describe('SyncRunner', () => {
     const worker = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 200 });
     while ((await worker.tick()) === 'fetched');
     expect(asked).toContain(4.5);
-    expect(await db.select({ id: games.id, round: games.round }).from(games)).toEqual([
-      { id: 'SHADOW26', round: 4.5 },
+    expect(
+      await db
+        .select({ id: games.id, round: games.round, result: games.result })
+        .from(games)
+        .orderBy(games.round),
+    ).toEqual([
+      { id: 'SHADOW26', round: 4.5, result: 'b_win' },
+      { id: 'ROUND5', round: 5, result: 'a_win' },
     ]);
     expect(await listEventPlayers(db, 'wcw')).toEqual(
-      expect.arrayContaining([expect.objectContaining({ bcpId: 'RON', wins: 0, losses: 1 })]),
+      expect.arrayContaining([
+        expect.objectContaining({ bcpId: 'RON', wins: 1, losses: 0, draws: 0 }),
+        expect.objectContaining({ bcpId: 'JAKUB', wins: 0, losses: 1, draws: 0 }),
+      ]),
     );
     // The page names the round as BCP does; plain "Round N" labels add nothing.
     const detail = await getEventDetail({ db, fetchQueue: worker }, 'wcw', new Date());
