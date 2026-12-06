@@ -494,7 +494,23 @@ export function PlayersPanel({
             regular rounds. Placing follows Best Coast Pairings.
           </Text>
         )}
-        {content()}
+        <div className={classes.roster}>
+          {!players.error && !players.isPending && sorted.length > 0 && (
+            <div className={classes.rosterHeader} role="group" aria-label="Player list header">
+              <span className={classes.mobileHeader}>Players</span>
+              <div className={classes.columns}>
+                <span>Place</span>
+                <span>Player</span>
+                <span>Army</span>
+                <span>Record</span>
+                <span>Opp. win %</span>
+                <span>Opp. Elo</span>
+                <span>List</span>
+              </div>
+            </div>
+          )}
+          {content()}
+        </div>
       </Stack>
 
       <ListDrawer
@@ -624,6 +640,7 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
       : null;
   return (
     <Card
+      className={classes.playerCard}
       dense
       onOpen={() => {
         onOpen(player.bcpId);
@@ -685,7 +702,7 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
           )}
         </span>
       )}
-      <div className={classes.opp}>
+      <div className={`${classes.opp} ${classes.oppWinRate}`}>
         {winRate === null ? (
           <Text component="span">—</Text>
         ) : (
@@ -699,7 +716,7 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
         )}
         <span className={scoreboardClasses.statLabel}>Opp. win %</span>
       </div>
-      <div className={classes.opp}>
+      <div className={`${classes.opp} ${classes.oppElo}`}>
         {strength?.elo === null || strength?.elo === undefined ? (
           <Text component="span">—</Text>
         ) : (

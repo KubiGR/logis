@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-sticky-players-header',
+    date: '2026-12-06',
+    title: 'Sticky headings on Players & lists',
+    body: 'Column labels stay in view while scrolling the player list. Narrow screens show a compact Players header.',
+  },
+  {
     id: '2026-12-06-wcw-placing-with-record-headings',
     date: '2026-12-06',
     title: 'Official standings with compact record headings',

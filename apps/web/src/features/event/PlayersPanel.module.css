@@ -22,6 +22,27 @@
   font-weight: 600;
 }
 
+.roster {
+  container: player-roster / inline-size;
+}
+
+.rosterHeader {
+  position: sticky;
+  top: var(--app-shell-header-offset, 0px);
+  z-index: 2;
+  margin-bottom: 6px;
+  padding: 6px var(--mantine-spacing-md);
+  border: 1px solid transparent;
+  border-bottom-color: var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.columns {
+  display: none;
+}
+
 /* A player card's pieces, left to right; each wraps under the one before on a narrow card. */
 .placing {
   flex: 0 0 3rem;
@@ -57,4 +78,40 @@
 .list {
   flex: 0 0 auto;
   margin-left: auto;
+}
+
+/* Keep the header and cards on the same tracks, including cards whose group supplies the record. */
+@container player-roster (min-width: 48rem) {
+  .mobileHeader {
+    display: none;
+  }
+
+  .columns,
+  .roster .playerCard[data-dense] {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 1.65fr) repeat(3, 4.5rem) 5.25rem;
+    column-gap: var(--mantine-spacing-md);
+    align-items: center;
+  }
+
+  .columns > :nth-child(n + 5) {
+    text-align: right;
+  }
+
+  .playerCard .who,
+  .playerCard .army {
+    overflow-wrap: anywhere;
+  }
+
+  .playerCard .oppWinRate {
+    grid-column: 5;
+  }
+
+  .playerCard .oppElo {
+    grid-column: 6;
+  }
+
+  .playerCard .list {
+    grid-column: 7;
+  }
 }
