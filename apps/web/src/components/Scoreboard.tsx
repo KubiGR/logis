@@ -54,18 +54,27 @@ interface CardGroupProps {
   ariaLabel?: string;
   /** Cards closer together, for long lists. */
   dense?: boolean;
+  /** A compact heading for sections in a long list. */
+  subtleHeading?: boolean;
   children: ReactNode;
 }
 
-/** A run of cards under a big heading. */
-export function CardGroup({ label, description, ariaLabel, dense, children }: CardGroupProps) {
+/** A run of cards under a heading. */
+export function CardGroup({
+  label,
+  description,
+  ariaLabel,
+  dense,
+  subtleHeading,
+  children,
+}: CardGroupProps) {
   return (
     <section
       className={classes.group}
       data-dense={dense === true ? true : undefined}
       aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
     >
-      <h2 className={classes.groupHeading}>
+      <h2 className={classes.groupHeading} data-subtle={subtleHeading ? true : undefined}>
         <span className={classes.groupKey}>{label}</span>
         {description !== undefined && <span className={classes.groupLabel}>{description}</span>}
       </h2>

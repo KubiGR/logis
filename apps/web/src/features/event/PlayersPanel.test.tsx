@@ -151,7 +151,7 @@ describe('PlayersPanel', () => {
     ).toEqual(['Casey Rated', 'Blair Rated', 'Alex Unrated']);
   });
 
-  it('shows official pod placings in order and groups by record when selected', async () => {
+  it('groups pod events by record by default and shows official placings when selected', async () => {
     stubFetchRoutes({
       'GET /api/events/EVT1/players': {
         items: [
@@ -205,7 +205,17 @@ describe('PlayersPanel', () => {
       screen
         .getAllByRole('link', { name: /^(Champion|Runner-up|Lower Pod Winner)$/ })
         .map((link) => link.textContent);
+    expect(screen.getAllByLabelText('Sort by')[0]).toHaveValue('Record');
+    const undefeated = within(screen.getByRole('region', { name: '8-0-0' }));
+    expect(undefeated.getByRole('heading')).toHaveTextContent('Undefeated · 2 players');
+    expect(undefeated.getByRole('link', { name: 'Champion' })).toBeInTheDocument();
+    expect(undefeated.getByRole('link', { name: 'Lower Pod Winner' })).toBeInTheDocument();
+    expect(undefeated.getByText('Overall 9-1-0')).toBeInTheDocument();
+    expect(names()).toEqual(['Champion', 'Lower Pod Winner', 'Runner-up']);
+
+    await pickSort('Placing');
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner']);
+    expect(screen.queryByRole('region', { name: '8-0-0' })).not.toBeInTheDocument();
     expect(
       screen.getByText(
         /Overall includes completed Shadow Round games.*group standings use regular rounds/,
@@ -220,13 +230,6 @@ describe('PlayersPanel', () => {
     expect(champion.getByText('Overall 9-1-0')).toBeInTheDocument();
     expect(champion.getByText('Shadow Round 4.5 · L 37–100 vs Alex')).toBeInTheDocument();
     expect(champion.getByText('Shadow Round 6.5 · W 91–83 vs Blair')).toBeInTheDocument();
-
-    await pickSort('Record');
-    expect(names().at(-1)).toBe('Runner-up');
-    expect(screen.getByRole('heading', { name: /8-0-0/ })).toHaveTextContent(
-      'Undefeated · 2 players',
-    );
-    expect(within(cardOf('Champion')).getByText('Overall 9-1-0')).toBeInTheDocument();
   });
 
   it('groups by record like standings: most wins, then draws, then fewest losses', async () => {

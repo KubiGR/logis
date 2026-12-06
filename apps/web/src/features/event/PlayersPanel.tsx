@@ -194,7 +194,10 @@ export function PlayersPanel({
         PLAYER_SORT.wins(player) !== null ||
         (player.opponents?.games ?? 0) > 0,
     );
-  const sortKey = search.sort ?? (hasResults ? 'placing' : 'elo');
+  const hasPodPhase =
+    !event.isTeamEvent && (event.phases?.some((phase) => phase.type === 'pod_phase') ?? false);
+  const resultSort = hasPodPhase ? 'wins' : 'placing';
+  const sortKey = search.sort ?? (hasResults ? resultSort : 'elo');
   const { data: ratings } = useQuery({
     ...topRanksQuery,
     enabled: sortKey === 'elo' && all.some((player) => player.bcpUserId !== null),
@@ -286,22 +289,24 @@ export function PlayersPanel({
         });
     }
     // A pod winner can have a better record than players placed above them in a higher pod.
-    const hasPodPhase = event.phases?.some((phase) => phase.type === 'pod_phase') ?? false;
     if (
       (sortKey === 'placing' && !hasPodPhase) ||
       sortKey === 'wins' ||
       (sortKey === 'elo' && !hasResults)
     ) {
       return byRecord(sorted).map(({ record, players: members }) => {
-        const [first] = members;
+        const orderedMembers =
+          sortKey === 'wins' ? sortRows(members, PLAYER_SORT.placing, 'asc') : members;
+        const [first] = orderedMembers;
         return (
           <CardGroup
             dense
+            subtleHeading
             key={record}
             label={record}
             description={first === undefined ? undefined : recordMeaning(first, members.length)}
           >
-            {members.map((player) => (
+            {orderedMembers.map((player) => (
               <PlayerCard key={player.bcpId} player={player} {...cardProps} />
             ))}
           </CardGroup>

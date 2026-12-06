@@ -79,6 +79,16 @@
   color: var(--mantine-primary-color-filled);
 }
 
+.groupHeading[data-subtle] {
+  gap: 4px var(--mantine-spacing-sm);
+  padding-bottom: 4px;
+}
+
+.groupHeading[data-subtle] .groupKey {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+}
+
 .groupLabel {
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-dimmed);
