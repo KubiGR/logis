@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-mathhammer-list-warning',
+    date: '2026-12-06',
+    title: 'Warning for lists Mathhammer can’t fully read',
+    body: 'When a pasted or BCP list has units or wargear Mathhammer doesn’t recognise, a warning says what was left out.',
+  },
+  {
     id: '2026-12-06-mathhammer-bcp-search-feedback',
     date: '2026-12-06',
     title: 'Clearer BCP list search in Mathhammer',

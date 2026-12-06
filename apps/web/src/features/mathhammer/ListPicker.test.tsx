@@ -56,19 +56,45 @@ describe('ListPicker', () => {
     fireEvent.click(unit);
     fireEvent.click(await screen.findByRole('option', { name: 'Intercessor Squad ×5 + Captain' }));
     expect(screen.getByText('Couldn’t read: Twin dakkagun, Relic shield')).toBeInTheDocument();
-    expect(screen.getByText('Couldn’t read: Made Up')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Use' }));
     expect(onPick).toHaveBeenCalledWith(list, 1);
   });
 
-  it('says when a list has no units it can read', async () => {
+  it('warns when some of a list isn’t read', async () => {
+    stubFetchRoutes({ 'POST /api/mathhammer/list': list });
+    renderWithProviders(<ListPicker label="Attacker" onPick={vi.fn()} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Attacker list' }), {
+      target: { value: 'my list' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Read list' }));
+    const warning = await screen.findByRole('status');
+    expect(warning).toHaveTextContent('Part of this list wasn’t read');
+    expect(warning).toHaveTextContent('1 of 3 units not found: Made Up. It’s left out.');
+    expect(warning).toHaveTextContent('Wargear not found in 2 units: Relic shield, Twin dakkagun.');
+  });
+
+  it('shows no warning when the whole list is read', async () => {
+    const clean = { ...list, units: list.units.slice(0, 2).map((u) => ({ ...u, unread: [] })) };
+    stubFetchRoutes({ 'POST /api/mathhammer/list': clean });
+    renderWithProviders(<ListPicker label="Attacker" onPick={vi.fn()} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Attacker list' }), {
+      target: { value: 'my list' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Read list' }));
+    await screen.findByRole('combobox', { name: 'Attacker list unit' });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('warns when a list has no units it can read', async () => {
     stubFetchRoutes({ 'POST /api/mathhammer/list': { army: null, units: [], datasheets: [] } });
     renderWithProviders(<ListPicker label="Defender" onPick={vi.fn()} />);
     fireEvent.change(screen.getByRole('textbox', { name: 'Defender list' }), {
       target: { value: '* [L1] Farsight [70]' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Read list' }));
-    expect(await screen.findByText('No units found in this list')).toBeInTheDocument();
+    const warning = await screen.findByRole('status');
+    expect(warning).toHaveTextContent('This list couldn’t be read');
+    expect(warning).toHaveTextContent('Paste the full export from the GW app or NewRecruit.');
   });
 
   it('finds a stored BCP list by player or event and opens it', async () => {
