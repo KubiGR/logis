@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-06-regular-record-start-heading',
+    date: '2026-12-06',
+    title: 'Regular-round headings throughout the standings',
+    body: 'The Placing view has a sticky Regular-round records heading above stretches of players whose records differ.',
+  },
+  {
     id: '2026-12-06-sticky-regular-round-record-headings',
     date: '2026-12-06',
     title: 'Regular-round records stay visible while scrolling',

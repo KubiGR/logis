@@ -218,6 +218,13 @@ describe('PlayersPanel', () => {
     expect(header.getByText('Opp. Elo')).toBeInTheDocument();
     expect(header.getByText('List')).toBeInTheDocument();
     expect(names()).toEqual(['Champion', 'Runner-up', 'Lower Pod Winner', 'Another Pod Winner']);
+    const firstSection = within(screen.getByRole('region', { name: 'Regular-round records' }));
+    expect(
+      firstSection.getByRole('heading', { name: 'Regular-round records' }),
+    ).toBeInTheDocument();
+    expect(firstSection.getByRole('link', { name: 'Champion' })).toBeInTheDocument();
+    expect(firstSection.getByRole('link', { name: 'Runner-up' })).toBeInTheDocument();
+    expect(firstSection.queryByRole('link', { name: 'Lower Pod Winner' })).not.toBeInTheDocument();
     const adjacent = within(screen.getByRole('region', { name: '8-0-0' }));
     expect(adjacent.getByRole('heading')).toHaveTextContent('Regular rounds');
     expect(adjacent.getByRole('link', { name: 'Lower Pod Winner' })).toBeInTheDocument();
