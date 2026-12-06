@@ -273,7 +273,7 @@ export function UsersCard() {
         )}
 
         {secret !== null && (
-          <Alert color="neon" title={`One-time password for ${secret.username}`}>
+          <Alert color="neon" title={`One-time password for ${secret.username}`} data-unsaved-work>
             <Stack gap="xs">
               <Text size="sm">
                 Give this to {secret.username}. It is shown only once; they choose their own
@@ -472,7 +472,7 @@ function AddUserForm({ pending, error, onAdd }: AddUserFormProps) {
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} data-unsaved-work={username !== '' || role !== 'member' || undefined}>
       <Group align="flex-end" gap="sm">
         <TextInput
           label="New username"

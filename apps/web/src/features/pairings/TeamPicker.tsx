@@ -92,7 +92,15 @@ export function TeamPicker({ onUse }: { onUse: (plan: SheetPlan) => void }) {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((e) => ({ value: e.bcpId, label: `${e.name} · ${e.startDate.slice(0, 10)}` }));
   return (
-    <Stack gap="sm">
+    <Stack
+      gap="sm"
+      data-unsaved-work={
+        event !== (last.event ?? null) ||
+        team !== (last.team ?? null) ||
+        opponent !== null ||
+        undefined
+      }
+    >
       <Group align="flex-end" gap="sm">
         <SearchSelect
           label="Event"

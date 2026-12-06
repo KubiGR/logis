@@ -45,7 +45,7 @@ export function LoginPage({ next }: LoginPageProps) {
   return (
     <Center mih="100vh" p="md">
       <Panel w="100%" maw={380}>
-        <form onSubmit={submit}>
+        <form onSubmit={submit} data-unsaved-work={username !== '' || password !== '' || undefined}>
           <Stack gap="md">
             <Title order={1} size="h3">
               Logis

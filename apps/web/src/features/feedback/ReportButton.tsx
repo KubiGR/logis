@@ -81,7 +81,11 @@ function ReportForm({ onSent }: { onSent: () => void }) {
 
   const prompt = PROMPTS[kind];
   return (
-    <form onSubmit={submit} noValidate>
+    <form
+      onSubmit={submit}
+      noValidate
+      data-unsaved-work={message !== '' || kind !== 'bug' || undefined}
+    >
       <Stack gap="sm">
         <SegmentedControl
           value={kind}

@@ -25,7 +25,8 @@ function toTop() {
 
 /** Exact chances for one unit's attacks into one target (11th edition). */
 export function MathhammerPage() {
-  const [form, setForm] = useState(defaultForm);
+  const [initialForm] = useState(defaultForm);
+  const [form, setForm] = useState(initialForm);
   // Typing stays quick while a big calculation catches up.
   const settled = useDeferredValue(form);
   const outcome = useMemo<Outcome>(() => calculateForm(settled), [settled]);
@@ -62,7 +63,7 @@ export function MathhammerPage() {
   // From tablet width up the steps are a list on the left, like the other pages' sidebars.
   const orientation = useMatches<'horizontal' | 'vertical'>({ base: 'horizontal', sm: 'vertical' });
   return (
-    <Stack gap="lg">
+    <Stack gap="lg" data-unsaved-work={form !== initialForm || undefined}>
       <PageTitle>Mathhammer</PageTitle>
       {/* One step at a time: attacker, then defender, then the result. */}
       <Tabs
