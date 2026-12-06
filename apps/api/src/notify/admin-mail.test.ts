@@ -73,4 +73,9 @@ describe('feedbackMail', () => {
     expect(mail.subject).toBe(`Logis idea: ${'x'.repeat(59)}…`);
     expect(mail.text).not.toContain('Page:');
   });
+
+  it('keeps a carriage return out of the subject', () => {
+    const mail = feedbackMail({ ...report, message: 'First\rSecond' }, SITE);
+    expect(mail.subject).toBe('Logis bug from ana@example.com: First');
+  });
 });
