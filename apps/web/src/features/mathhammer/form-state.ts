@@ -164,8 +164,12 @@ export const NO_SITUATION: Situation = {
   armourOfContempt: false,
 };
 
-/** Where a calculation starts: within half range (Rapid Fire, Melta), the target in cover. */
-export const DEFAULT_SITUATION: Situation = { ...NO_SITUATION, halfRange: true, cover: true };
+export const DEFAULT_SITUATION: Situation = {
+  ...NO_SITUATION,
+  charged: true,
+  halfRange: true,
+  cover: true,
+};
 
 let counter = 0;
 const nextKey = () => {

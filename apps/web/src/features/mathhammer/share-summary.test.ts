@@ -122,18 +122,20 @@ describe('appliedModifiers', () => {
     const [rifle] = form.weapons;
     if (rifle === undefined) throw new Error('no rifle');
     form.unit = { ...DEFAULT_MODS, lethalHits: true, strengthModifier: 1 };
-    form.situation = { ...form.situation, cover: false, charged: true };
+    form.situation = { ...form.situation, cover: false, charged: false };
     form.weapons = [{ ...rifle, attacks: '3' }];
     form.defender = { ...form.defender, stealth: true };
     expect(appliedModifiers(form)).toEqual([
       'Unit: Strength +1 · Lethal Hits',
-      'Situation: Half range · Charged',
+      'Situation: Half range',
       'Bolt rifle: Attacks 3 (was 2)',
       'Defender: Stealth on (was off)',
     ]);
   });
 
   it('lists the situation as it is, even when it’s the starting one', () => {
-    expect(appliedModifiers(defaultForm())).toEqual(['Situation: Half range · Target in cover']);
+    expect(appliedModifiers(defaultForm())).toEqual([
+      'Situation: Half range · Charged · Target in cover',
+    ]);
   });
 });

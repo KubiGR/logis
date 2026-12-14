@@ -96,6 +96,8 @@ models they cover.
 
 ### Situation (whole calculation)
 
+New calculations and Reset situation start with Charged, Half range, and Cover enabled.
+
 | Attacker                                             | Target                              |
 | ---------------------------------------------------- | ----------------------------------- |
 | Moved more than 3" (Heavy off)                       | Cover                               |
