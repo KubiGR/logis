@@ -71,6 +71,9 @@ export function WeaponEditor({
   const w = weapon;
   // With Best, the profile is chosen for the target: its values aren't typed.
   const picked = w.profile === 'best';
+  const keywordNames = picked
+    ? (w.profiles.find((profile) => profile.name === bestName)?.keywords ?? [])
+    : w.keywordNames;
   // A datasheet weapon whose keywords are as the datasheet has them folds its keyword boxes away.
   const keywordsChanged = weaponChanges(w).some((field) => KEYWORD_FIELDS.has(field));
   const [openKeywords, setOpenKeywords] = useState(false);
@@ -290,8 +293,11 @@ export function WeaponEditor({
             )}
           </Group>
         )}
-        {w.profiles.length > 0 && w.keywordNames.length > 0 && !picked && (
-          <Text size="xs" c="dimmed">{`From datasheet: ${w.keywordNames
+        {w.profiles.length > 0 && keywordNames.length > 0 && (
+          <Text
+            size="xs"
+            c="dimmed"
+          >{`${picked ? 'Profile keywords' : 'From datasheet'}: ${keywordNames
             .map((name) => {
               const effect = keywordEffect(name, targetKeywords);
               return effect === 'applies'

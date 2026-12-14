@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-14-benefictus-lethal-hits',
+    date: '2026-12-14',
+    title: 'Benefictus grants Lethal Hits in Mathhammer',
+    body: 'Attach a Benefictus to give the unit’s ranged weapons Lethal Hits, including Psionic Cascade.',
+  },
+  {
     id: '2026-12-14-player-record-group-spacing',
     date: '2026-12-14',
     title: 'Clearer spacing between player record groups',
