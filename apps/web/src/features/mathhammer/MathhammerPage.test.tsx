@@ -80,6 +80,16 @@ describe('MathhammerPage', () => {
     expect(Number(/(\d+)%/.exec(last)?.[1])).toBeGreaterThanOrEqual(1);
   });
 
+  it('applies the defender’s mortal-wound Feel No Pain setting to flat mortal wounds', () => {
+    renderWithProviders(<MathhammerPage />);
+    fireEvent.change(screen.getByLabelText('Mortal wounds'), { target: { value: '2' } });
+    goTo('Defender');
+    fireEvent.change(screen.getByLabelText('FNP vs mortal wounds'), { target: { value: '4' } });
+    goTo('Result');
+    const mortal = screen.getByRole('row', { name: /^Mortal wounds/ });
+    expect(within(mortal).getByRole('cell', { name: '1.00' })).toBeVisible();
+  });
+
   it('shows each weapon step by step under the result', () => {
     renderWithProviders(<MathhammerPage />);
     goTo('Result');

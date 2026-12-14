@@ -276,7 +276,7 @@ function resolveWeapon(
       let tags = from;
       let used = 0;
       for (const c of faceClasses(defender.groups, profile)) {
-        const step = hitStep(space, allocation, profile.damage, c.hurts);
+        const step = hitStep(space, allocation, profile.damage, c.hurts, weapon);
         const share = Math.min(1, c.chance / (1 - used));
         const result =
           tags === null
@@ -301,7 +301,10 @@ function resolveWeapon(
     const mortal =
       setup.devastating === null
         ? null
-        : hitStep(space, { ...allocation, precision: false }, setup.devastating, null);
+        : hitStep(space, { ...allocation, precision: false }, setup.devastating, null, {
+            psychic: weapon.psychic,
+            mortal: true,
+          });
     for (const tag of tagged.values()) {
       if (mortal === null || tag.later === 0) {
         for (const [id, p] of tag.vector) addTo(out, id, p);
@@ -443,9 +446,16 @@ function allocationOrders(groups: DefenderGroup[]): number[][] {
         const g = groups[i];
         return g === undefined
           ? ''
-          : [g.toughness, g.save, g.invuln, g.invulnAgainst, g.wounds, g.fnp, g.fnpPsychic].join(
-              '/',
-            );
+          : [
+              g.toughness,
+              g.save,
+              g.invuln,
+              g.invulnAgainst,
+              g.wounds,
+              g.fnp,
+              g.fnpPsychic,
+              g.fnpMortal,
+            ].join('/');
       })
       .join('|');
   const distinct = (orders: number[][]) => {
@@ -595,7 +605,11 @@ export function calculate(calculation: Calculation): CalculationResult {
       median: medianSlainOf(space, vector, defender),
       wounds: lostOf(vector),
     };
-    const result = repeat(vector, hitStep(space, mortal, one, null), dice(calculation.flatMortals));
+    const result = repeat(
+      vector,
+      hitStep(space, mortal, one, null, { mortal: true }),
+      dice(calculation.flatMortals),
+    );
     vector = result.vector;
     wasted += result.wasted;
     breakdown.push({

@@ -145,19 +145,28 @@ export function invulnAgainst(group: DefenderGroup, weapon: { melee: boolean }):
   return group.invuln;
 }
 
-/** The group's Feel No Pain against this weapon: its psychic-only one counts against psychic attacks. */
-export function fnpAgainst(group: DefenderGroup, weapon: { psychic: boolean }): number | null {
-  if (!weapon.psychic || group.fnpPsychic === null) return group.fnp;
-  return group.fnp === null ? group.fnpPsychic : Math.min(group.fnp, group.fnpPsychic);
+export interface DamageKind {
+  psychic?: boolean;
+  mortal?: boolean;
 }
 
-/**
- * The defender as this weapon meets it: invulnerable saves that don't work against it dropped,
- * Feel No Pain against psychic attacks added for a psychic weapon.
- */
+/** Roll the best Feel No Pain that applies to this damage. */
+export function fnpAgainst(
+  group: DefenderGroup,
+  { psychic, mortal }: DamageKind = {},
+): number | null {
+  let best = group.fnp;
+  if (psychic && group.fnpPsychic !== null)
+    best = Math.min(best ?? group.fnpPsychic, group.fnpPsychic);
+  if (mortal && group.fnpMortal !== null && group.fnpMortal !== undefined)
+    best = Math.min(best ?? group.fnpMortal, group.fnpMortal);
+  return best;
+}
+
+/** The defender with the invulnerable saves that work against this weapon. */
 export function defenderFacing<D extends { groups: DefenderGroup[] }>(
   defender: D,
-  weapon: { melee: boolean; psychic: boolean },
+  weapon: { melee: boolean },
 ): D {
   return {
     ...defender,
@@ -165,8 +174,6 @@ export function defenderFacing<D extends { groups: DefenderGroup[] }>(
       ...g,
       invuln: invulnAgainst(g, weapon),
       invulnAgainst: 'all',
-      fnp: fnpAgainst(g, weapon),
-      fnpPsychic: null,
     })),
   };
 }

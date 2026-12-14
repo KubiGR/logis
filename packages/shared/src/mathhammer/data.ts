@@ -72,6 +72,8 @@ export const UnitDatasheetSchema = z.object({
     .object({ value: z.number().int(), wholeUnit: z.boolean() })
     .nullable()
     .default(null),
+  /** Feel No Pain against mortal wounds, with model or unit scope. */
+  fnpMortal: z.object({ value: z.number().int(), wholeUnit: z.boolean() }).nullable().default(null),
   stealth: z.boolean(),
   /** An ability subtracting from (or halving) the Damage of attacks allocated to its models. */
   damageReduction: z

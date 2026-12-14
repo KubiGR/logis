@@ -89,6 +89,11 @@ A **Mathhammer** page (header link, after Top lists).
   and **Stealth** (benefit of cover against ranged attacks).
 - **Abilities:** texts for reference.
 
+Each defender model group can set Feel No Pain against mortal wounds. It applies to flat mortal
+wounds and Devastating Wounds. If more than one Feel No Pain applies to the same point of damage,
+roll once using the best applicable value. Supported datasheet abilities fill the value for the
+models they cover.
+
 ### Situation (whole calculation)
 
 New calculations and Reset situation start with Charged, Half range, and Cover enabled.

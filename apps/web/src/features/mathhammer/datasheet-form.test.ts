@@ -378,6 +378,25 @@ describe('defenderFrom', () => {
     });
   });
 
+  it('applies mortal-wound Feel No Pain to the models the datasheet or attachment covers', () => {
+    const mortalOf = (unit: UnitDatasheet, leader: UnitDatasheet) =>
+      defenderFrom(unit, 0, [leader], defaultForm().defender).groups.map((g) => g.fnpMortal);
+    const unit = { ...INTERCESSORS, fnpMortal: { value: 5, wholeUnit: true } };
+    expect(mortalOf(unit, { ...CAPTAIN, fnpMortal: { value: 3, wholeUnit: false } })).toEqual([
+      5, 3,
+    ]);
+    const leader = {
+      ...CAPTAIN,
+      abilities: [
+        {
+          name: 'Ward',
+          text: 'While this model is leading a unit, models in that unit have the Feel No Pain 4+ ability against psychic attacks and mortal wounds.',
+        },
+      ],
+    };
+    expect(mortalOf(unit, leader)).toEqual([4, 4]);
+  });
+
   it('gives Feel No Pain against psychic attacks to the models it covers', () => {
     const psychicOf = (unit: UnitDatasheet, leader: UnitDatasheet) =>
       defenderFrom(unit, 0, [leader], defaultForm().defender).groups.map((g) => [

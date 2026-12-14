@@ -17,6 +17,8 @@ export interface DefenderGroup {
   fnp: number | null;
   /** Feel No Pain against psychic attacks only (Psychic Hood); the better of the two counts. */
   fnpPsychic: number | null;
+  /** Feel No Pain against mortal wounds, including Devastating Wounds. */
+  fnpMortal?: number | null;
   character: boolean;
 }
 
