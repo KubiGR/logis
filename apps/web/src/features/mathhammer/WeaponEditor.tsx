@@ -10,6 +10,7 @@ import {
 import { Check, CheckGrid, changedProps, DiceInput, Num } from './inputs';
 import inputClasses from './inputs.module.css';
 import { useState } from 'react';
+import { withGrantedKeywords, type AttackBuff } from './attached-buffs';
 import { SwitchesEditor } from './SwitchesEditor';
 import classes from './WeaponEditor.module.css';
 
@@ -44,6 +45,7 @@ const KEYWORD_FIELDS = new Set<string>([
 export function WeaponEditor({
   index,
   weapon,
+  buffs = [],
   count,
   unit,
   bestName,
@@ -55,6 +57,7 @@ export function WeaponEditor({
 }: {
   index: number;
   weapon: WeaponRow;
+  buffs?: AttackBuff[];
   count: number;
   /** The unit's switches, the starting point for the weapon's own. */
   unit: WeaponMods;
@@ -71,9 +74,15 @@ export function WeaponEditor({
   const w = weapon;
   // With Best, the profile is chosen for the target: its values aren't typed.
   const picked = w.profile === 'best';
-  const keywordNames = picked
-    ? (w.profiles.find((profile) => profile.name === bestName)?.keywords ?? [])
-    : w.keywordNames;
+  const bestProfile = picked ? w.profiles.find((profile) => profile.name === bestName) : undefined;
+  const keywordNames =
+    picked && bestProfile === undefined
+      ? []
+      : withGrantedKeywords(
+          bestProfile?.keywords ?? w.keywordNames,
+          buffs,
+          bestProfile?.melee ?? w.melee,
+        );
   // A datasheet weapon whose keywords are as the datasheet has them folds its keyword boxes away.
   const keywordsChanged = weaponChanges(w).some((field) => KEYWORD_FIELDS.has(field));
   const [openKeywords, setOpenKeywords] = useState(false);
@@ -293,11 +302,11 @@ export function WeaponEditor({
             )}
           </Group>
         )}
-        {w.profiles.length > 0 && keywordNames.length > 0 && (
+        {keywordNames.length > 0 && (
           <Text
             size="xs"
             c="dimmed"
-          >{`${picked ? 'Profile keywords' : 'From datasheet'}: ${keywordNames
+          >{`${w.profiles.length === 0 || picked ? 'Profile keywords' : 'From datasheet'}: ${keywordNames
             .map((name) => {
               const effect = keywordEffect(name, targetKeywords);
               return effect === 'applies'

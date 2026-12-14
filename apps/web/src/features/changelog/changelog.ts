@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-14-mathhammer-attached-unit-buffs',
+    date: '2026-12-14',
+    title: 'Mathhammer applies more leader and support abilities',
+    body: 'Attach characters to apply supported attack and defence buffs automatically and review their other abilities.',
+  },
+  {
     id: '2026-12-14-benefictus-lethal-hits',
     date: '2026-12-14',
     title: 'Benefictus grants Lethal Hits in Mathhammer',

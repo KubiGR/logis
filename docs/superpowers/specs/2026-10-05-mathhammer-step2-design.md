@@ -51,8 +51,14 @@ Picking a unit fills the side:
     Support") come with it (attacker: their weapons are added; defender: CHARACTER rows).
   - Any unit: an "Attach" picker offering only characters 39k.pro says can lead or support
     it, with "show all characters" to lift the limit.
-  - Bio-horror Disruption grants Lethal Hits to the ranged profiles of the entire attached
-    attacking unit, including the Benefictus, from either an army list or the datasheet picker.
+  - Both attacker and defender read abilities from every attached leader and support. Recognized
+    attached-unit weapon keywords, hit and wound modifiers, re-rolls, critical thresholds, weapon
+    characteristic bonuses, invulnerable saves, Feel No Pain, damage reduction and Stealth apply within the
+    rule’s stated scope. For example, Bio-horror Disruption affects all ranged profiles in the
+    attached unit and War Hymns affects melee profiles.
+  - The attachment ability list shows the source text and which rules were applied. Rules with an
+    unrecognized effect, extra battle condition, or player choice are listed for review. The
+    calculator keeps its manual switches for those effects.
 - **Per-weapon overrides** (step 1 deferred them): a weapon row can be expanded to set its own
   hit/wound/damage switches, which win over the unit's for that weapon.
 - **What was filled:** a small "from datasheet: <name>" line per side; editing keeps the values

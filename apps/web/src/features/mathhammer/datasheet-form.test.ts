@@ -1,14 +1,16 @@
 import type { MathhammerList, UnitDatasheet } from '@bcp/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  attackerRows,
-  attackerRowsFromList,
+  attackerFrom,
+  attackerFromList,
   defenderFrom,
   defenderFromList,
   pickableUnits,
 } from './datasheet-form';
 import {
+  addUnit,
   defaultForm,
+  focusUnit,
   defenderChanges,
   groupChanges,
   newWeapon,
@@ -18,6 +20,10 @@ import {
   weaponChanges,
 } from './form-state';
 import { BENEFICTUS, CAPTAIN, INTERCESSORS, KNIGHT } from './unit-fixtures';
+
+const attackerRows = (...args: Parameters<typeof attackerFrom>) => attackerFrom(...args).weapons;
+const attackerRowsFromList = (...args: Parameters<typeof attackerFromList>) =>
+  attackerFromList(...args)?.weapons ?? [];
 
 describe('attackerRows', () => {
   it('counts every model carrying each weapon of the default loadout', () => {
@@ -47,8 +53,17 @@ describe('attackerRows', () => {
 });
 
 describe('Bio-horror Disruption', () => {
-  const weaponsIn = (weapons: ReturnType<typeof attackerRows>, phase: 'shooting' | 'fighting') => {
-    const read = toCalculation({ ...defaultForm(), weapons, phase });
+  const weaponsIn = (
+    attacker: ReturnType<typeof attackerFrom> | null,
+    phase: 'shooting' | 'fighting',
+    profile?: number,
+  ) => {
+    if (attacker === null) throw new Error('Expected an attacker');
+    const cascade = attacker.weapons.find(
+      (weapon) => weapon.name === 'Benefictus: Psionic Cascade',
+    );
+    const chosen = profile !== undefined && cascade ? { [cascade.key]: profile } : {};
+    const read = toCalculation({ ...defaultForm(), ...attacker, phase }, chosen);
     if ('error' in read) throw new Error(read.error);
     return read.calculation.weapons.map((weapon) => [weapon.name, weapon.mods.lethalHits]);
   };
@@ -67,11 +82,11 @@ describe('Bio-horror Disruption', () => {
   });
 
   it.each([
-    ['a datasheet', () => attackerRows(INTERCESSORS, 0, [BENEFICTUS])],
+    ['a datasheet', () => attackerFrom(INTERCESSORS, 0, [BENEFICTUS])],
     [
       'an army list',
       () =>
-        attackerRowsFromList(
+        attackerFromList(
           {
             army: null,
             datasheets: [INTERCESSORS, BENEFICTUS],
@@ -81,24 +96,243 @@ describe('Bio-horror Disruption', () => {
         ),
     ],
   ])('adds Lethal Hits to ranged profiles when filled from %s', (_source, rows) => {
-    const weapons = rows();
-    expect(weaponsIn(weapons, 'shooting')).toEqual([
+    const attacker = rows();
+    expect(weaponsIn(attacker, 'shooting')).toEqual([
       ['Bolt rifle', true],
       ['Plasma gun', true],
       ['Benefictus: Psionic Cascade', true],
     ]);
-    const cascade = weapons.find((weapon) => weapon.name === 'Benefictus: Psionic Cascade');
-    expect(cascade?.profiles.map((profile) => profile.keywords.includes('Lethal Hits'))).toEqual([
-      true,
+    expect(weaponsIn(attacker, 'shooting', 1)).toContainEqual([
+      'Benefictus: Psionic Cascade',
       true,
     ]);
-    expect(weaponsIn(weapons, 'fighting')).toEqual([['Benefictus: Close combat weapon', false]]);
+    expect(weaponsIn(attacker, 'fighting')).toEqual([['Benefictus: Close combat weapon', false]]);
   });
 
   it('does not grant Lethal Hits to a solo Benefictus', () => {
-    expect(weaponsIn(attackerRows(BENEFICTUS, 0, []), 'shooting')).toEqual([
+    expect(weaponsIn(attackerFrom(BENEFICTUS, 0, []), 'shooting')).toEqual([
       ['Psionic Cascade', false],
     ]);
+  });
+});
+
+describe('attached unit buffs', () => {
+  const leader: UnitDatasheet = {
+    ...CAPTAIN,
+    abilities: [
+      {
+        name: 'Drill',
+        text: 'While this model is leading a unit, each time a model in that unit makes an attack, you can re-roll the Hit roll.',
+      },
+      {
+        name: 'War Hymns',
+        text: 'While this model is leading a unit, melee weapons equipped by models in that unit have the [SUSTAINED HITS 1] ability.',
+      },
+      {
+        name: 'Field Treatment',
+        text: 'While this model is leading a unit, models in that unit have the Feel No Pain 5+ ability.',
+      },
+    ],
+  };
+  const support: UnitDatasheet = {
+    ...CAPTAIN,
+    id: 'ds-support',
+    name: 'Support officer',
+    abilities: [
+      { name: 'Drill', text: leader.abilities[0]?.text ?? '' },
+      {
+        name: 'Close-range Drill',
+        text: 'While this model is leading a unit, each time a model in that unit makes a ranged attack, add 1 to the Hit roll.',
+      },
+      {
+        name: 'Battle Hardened',
+        text: 'While this model is leading a unit, if that unit is Battle-shocked, models in that unit have the Feel No Pain 4+ ability.',
+      },
+      {
+        name: 'Shield',
+        text: 'While this model is leading a unit, models in that unit have a 5+ invulnerable save.',
+      },
+      {
+        name: 'Smoke',
+        text: 'While this model is leading a unit, models in that unit have the Stealth ability.',
+      },
+    ],
+  };
+  const attached = [leader, support];
+  const imported = (sheet: UnitDatasheet, attachedTo: number | null) => ({
+    label: sheet.name,
+    name: sheet.name,
+    datasheetId: sheet.id,
+    attachedTo,
+    unread: [],
+    groups: (sheet.sizes[0]?.models ?? []).map(({ modelId, count }) => ({
+      modelId,
+      models: count,
+      weapons: [],
+    })),
+  });
+  const list: MathhammerList = {
+    army: null,
+    datasheets: [INTERCESSORS, ...attached],
+    units: [imported(INTERCESSORS, null), ...attached.map((sheet) => imported(sheet, 0))],
+  };
+
+  it.each([
+    ['a datasheet', () => attackerFrom(INTERCESSORS, 0, attached)],
+    ['a list', () => attackerFromList(list, 0)],
+  ])('combines leader and support buffs within their weapon scope from %s', (_source, rows) => {
+    const form = { ...defaultForm(), ...rows() };
+    const shooting = toCalculation(form);
+    const fighting = toCalculation({ ...form, phase: 'fighting' });
+    if ('error' in shooting || 'error' in fighting) throw new Error('Expected valid attacks');
+    expect(shooting.calculation.weapons[0]?.mods).toMatchObject({
+      hitReroll: 'failures',
+      hitModifier: 1,
+      sustainedHits: null,
+    });
+    expect(fighting.calculation.weapons.map((weapon) => weapon.mods)).toEqual([
+      expect.objectContaining({ hitReroll: 'failures', hitModifier: 0, sustainedHits: '1' }),
+      expect.objectContaining({ hitReroll: 'failures', hitModifier: 0, sustainedHits: '1' }),
+    ]);
+  });
+
+  it.each([
+    ['a datasheet', () => defenderFrom(INTERCESSORS, 0, attached, defaultForm().defender)],
+    ['a list', () => defenderFromList(list, 0, defaultForm().defender)],
+  ])('gives defensive buffs to the attached unit from %s', (_source, defender) => {
+    const form = defender();
+    expect(form.stealth).toBe(true);
+    expect(form.groups.map(({ fnp, invuln }) => [fnp, invuln])).toEqual([
+      [5, 5],
+      [5, 4],
+      [5, 4],
+    ]);
+  });
+
+  it('tracks phase, charge, and unavailable conditions on typed weapons too', () => {
+    const charge = {
+      name: 'Furious Charge',
+      text: 'While this model is leading a unit, each time a model in that unit makes a melee attack, if that unit made a Charge move this turn, add 1 to the Wound roll.',
+    };
+    const choices = {
+      name: 'Guiding Hand',
+      text: 'While this model is leading a unit, select one of the following: [LETHAL HITS] or [PRECISION].',
+    };
+    const selected = attackerFrom(INTERCESSORS, 0, [{ ...leader, abilities: [charge, choices] }]);
+    expect(selected.attachmentAbilities.map(({ name, effect }) => [name, effect !== null])).toEqual(
+      [
+        ['Furious Charge', true],
+        ['Guiding Hand', false],
+      ],
+    );
+    const base = defaultForm();
+    const read = (charged: boolean, melee: boolean) => {
+      const result = toCalculation({
+        ...base,
+        ...selected,
+        weapons: [{ ...newWeapon(), melee }],
+        phase: melee ? 'fighting' : 'shooting',
+        situation: { ...base.situation, charged },
+      });
+      if ('error' in result) throw new Error(result.error);
+      return result.calculation.weapons[0]?.mods;
+    };
+    expect(read(false, true)).toMatchObject({ woundModifier: 0, lethalHits: false });
+    expect(read(true, true)).toMatchObject({ woundModifier: 1, lethalHits: false });
+    expect(read(true, false)).toMatchObject({ woundModifier: 0, lethalHits: false });
+  });
+
+  it('keeps a better phase-specific save and uses the granted save in the other phase', () => {
+    const bodyguard = {
+      ...INTERCESSORS,
+      models: INTERCESSORS.models.map((model) => ({
+        ...model,
+        invuln: 4,
+        invulnAgainst: 'ranged' as const,
+      })),
+    };
+    const base = defaultForm();
+    const defender = defenderFrom(bodyguard, 0, [support], base.defender);
+    const saves = (phase: typeof base.phase) => {
+      const result = toCalculation({ ...base, defender, phase });
+      if ('error' in result) throw new Error(result.error);
+      return result.calculation.defender.groups[0];
+    };
+    expect(saves('shooting')).toMatchObject({ invuln: 4, invulnAgainst: 'ranged' });
+    expect(saves('fighting')).toMatchObject({ invuln: 5, invulnAgainst: 'all' });
+  });
+
+  it('combines a defensive hit penalty with manual modifiers only once per named rule', () => {
+    const cloak = {
+      name: 'Cloak',
+      text: 'While this model is leading a unit, each time an attack targets that unit, subtract 1 from the Hit roll.',
+    };
+    const base = defaultForm();
+    const defender = defenderFrom(
+      INTERCESSORS,
+      0,
+      [
+        { ...leader, abilities: [cloak] },
+        { ...support, abilities: [cloak] },
+      ],
+      { ...base.defender, hitModifier: 1 },
+    );
+    const read = toCalculation({ ...base, defender });
+    if ('error' in read) throw new Error(read.error);
+    expect(read.calculation.defender.hitModifier).toBe(0);
+  });
+
+  it('applies an attached damage reduction only while the leader is attached', () => {
+    const shield = {
+      ...leader,
+      abilities: [
+        {
+          name: 'Shieldbearer',
+          text: 'While this model is leading a unit, each time an attack is allocated to a model in that unit, subtract 1 from the Damage characteristic of that attack.',
+        },
+      ],
+      damageReduction: { ability: 'Shieldbearer', minus: 1, halve: false },
+    };
+    const previous = defaultForm().defender;
+    expect(defenderFrom(INTERCESSORS, 0, [shield], previous).damageReduction).toBe(1);
+    expect(defenderFrom(shield, 0, [], previous).damageReduction).toBe(0);
+  });
+
+  it('keeps the stronger Sustained Hits already configured for the weapon', () => {
+    const base = defaultForm();
+    const read = toCalculation({
+      ...base,
+      ...attackerFrom(INTERCESSORS, 0, [leader]),
+      phase: 'fighting',
+      unit: { ...base.unit, sustainedHits: 'D3+1' },
+    });
+    if ('error' in read) throw new Error(read.error);
+    expect(read.calculation.weapons[0]?.mods.sustainedHits).toBe('D3+1');
+  });
+
+  it('keeps the automatic buffs with the correct attacker when switching units', () => {
+    const form = addUnit({ ...defaultForm(), ...attackerFrom(INTERCESSORS, 0, [leader]) });
+    const read = toCalculation(focusUnit(form, 0));
+    if ('error' in read) throw new Error(read.error);
+    expect(read.calculation.weapons.map(({ mods }) => mods.hitReroll)).toEqual([
+      'failures',
+      'failures',
+      'none',
+    ]);
+  });
+
+  it('only treats the leader rule as active when the character is attached', () => {
+    const read = toCalculation({
+      ...defaultForm(),
+      phase: 'fighting',
+      ...attackerFrom(leader, 0, []),
+    });
+    if ('error' in read) throw new Error(read.error);
+    expect(read.calculation.weapons[0]?.mods).toMatchObject({
+      hitReroll: 'none',
+      sustainedHits: null,
+    });
+    expect(defenderFrom(leader, 0, [], defaultForm().defender).groups[0]?.fnp).toBe(6);
   });
 });
 

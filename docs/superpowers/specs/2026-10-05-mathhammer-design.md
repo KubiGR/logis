@@ -18,7 +18,7 @@ A **Mathhammer** page, like UnitCrunch, for Warhammer 40,000 **11th edition**:
 
 ### Non-goals
 
-- AI anything. No Claude, no reading ability text into modifiers.
+- Attached-unit abilities use deterministic rules for supported wording and effects.
 - Saving or sharing setups by link; loading units from stored BCP lists.
 - Fight-back or multi-phase sequences (one target, one phase). Several attacking units can
   combine into one result against the same target: they attack in the order listed, each with its

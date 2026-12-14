@@ -5,6 +5,7 @@ import type {
   UnitProfile,
   UnitWeapon,
 } from '@bcp/shared';
+import { attachmentAbilities, defenceBuffs, type AttachmentAbility } from './attached-buffs';
 import {
   keywordBoxes,
   newGroup,
@@ -165,47 +166,23 @@ function optionRows(unit: UnitDatasheet, prefix: string): WeaponRow[] {
     }));
 }
 
-/** An attached Benefictus gives every ranged weapon in the unit Lethal Hits. */
-function withBioHorrorDisruption(rows: WeaponRow[], attached: UnitDatasheet[]): WeaponRow[] {
-  const applies = attached.some((unit) =>
-    unit.abilities.some(({ name }) => /^bio[-‐‑–]horror disruption\b/i.test(name.trim())),
-  );
-  if (!applies) return rows;
-  return rows.map((row) => {
-    const profiles = row.profiles.map((profile) =>
-      profile.melee ||
-      profile.keywords.some((keyword) => keyword.trim().toLowerCase() === 'lethal hits')
-        ? profile
-        : { ...profile, keywords: [...profile.keywords, 'Lethal Hits'] },
-    );
-    const keywordNames = profiles[0]?.keywords ?? [];
-    return withOriginal({
-      ...row,
-      profiles,
-      keywordNames,
-      ...(profiles.length === 1 ? keywordBoxes(keywordNames) : {}),
-    });
-  });
+function attackerSetup(source: string, weapons: WeaponRow[], characters: UnitDatasheet[]) {
+  return { source, weapons, attachmentAbilities: attachmentAbilities(characters) };
 }
 
-/**
- * The attacker's weapons for a unit of this size, with its attached characters' (named after
- * them), each row marked with the unit it belongs to.
- */
-export function attackerRows(
-  sheet: UnitDatasheet,
-  sizeIndex: number,
-  attached: UnitDatasheet[],
-): WeaponRow[] {
-  return withBioHorrorDisruption(
-    [
-      ...rowsOf(sheet, defaultCarry(sheet, sizeIndex), ''),
-      ...optionRows(sheet, ''),
-      ...attached.flatMap((character) => [
-        ...rowsOf(character, defaultCarry(character, 0), `${character.name}: `),
-        ...optionRows(character, `${character.name}: `),
-      ]),
-    ],
+/** Fill the attacker from the datasheet, including every attached character. */
+export function attackerFrom(sheet: UnitDatasheet, sizeIndex: number, attached: UnitDatasheet[]) {
+  const rows = [
+    ...rowsOf(sheet, defaultCarry(sheet, sizeIndex), ''),
+    ...optionRows(sheet, ''),
+    ...attached.flatMap((character) => [
+      ...rowsOf(character, defaultCarry(character, 0), `${character.name}: `),
+      ...optionRows(character, `${character.name}: `),
+    ]),
+  ];
+  return attackerSetup(
+    [sheet.name, ...attached.map((unit) => unit.name)].join(' + '),
+    rows,
     attached,
   );
 }
@@ -273,12 +250,26 @@ const reductionText = (r: NonNullable<UnitDatasheet['damageReduction']>) =>
 function damageFrom(
   sheet: UnitDatasheet,
   characters: UnitDatasheet[],
+  abilities: AttachmentAbility[],
 ): Pick<DefenderForm, 'damageReduction' | 'halveDamage' | 'damageNote'> {
-  const own = sheet.damageReduction;
+  const isAttachedGrant = (ability: AttachmentAbility) =>
+    ability.effect !== null &&
+    'defence' in ability.effect &&
+    ability.effect.defence.kind === 'damage';
+  const reduction = sheet.damageReduction;
+  const own =
+    reduction &&
+    attachmentAbilities([sheet]).some(
+      (ability) => ability.name === reduction.ability && isAttachedGrant(ability),
+    )
+      ? null
+      : reduction;
+  const grants = abilities.filter(isAttachedGrant);
   const notes = [
     ...(own === null ? [] : [`${capitalised(reductionText(own))}: ${own.ability}`]),
     ...characters.flatMap((c) =>
-      c.damageReduction === null
+      c.damageReduction === null ||
+      grants.some((grant) => grant.name === c.damageReduction?.ability)
         ? []
         : [
             `${c.name} only: ${c.damageReduction.ability} (${reductionText(c.damageReduction)}), not ticked`,
@@ -294,6 +285,59 @@ function damageFrom(
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** Both pickers supply the same roster to the defence rules. */
+function defenderSetup(
+  source: string,
+  sheet: UnitDatasheet,
+  howMany: Map<string, number>,
+  characters: { sheet: UnitDatasheet; counts: Map<string, number> }[],
+  previous: DefenderForm,
+): DefenderForm {
+  const attached = characters.map((character) => character.sheet);
+  const all = [sheet, ...attached];
+  const abilities = attachmentAbilities(attached);
+  const buffs = defenceBuffs(abilities);
+  const damage = damageFrom(sheet, attached, abilities);
+  const sharedPsychic = bestFnp([
+    buffs.fnpPsychic,
+    ...all.map((unit) => (unit.fnpPsychic?.wholeUnit ? unit.fnpPsychic.value : null)),
+  ]);
+  const groups = [
+    ...groupsOf(sheet, howMany, false, sharedPsychic),
+    ...characters.flatMap((character) =>
+      groupsOf(character.sheet, character.counts, true, sharedPsychic),
+    ),
+  ];
+  return withDefenderOriginal({
+    ...previous,
+    source,
+    attachmentAbilities: abilities,
+    groups: groups.map((group) => {
+      // Keep a better phase-specific save and use the granted one in the other phase.
+      const keepRestricted =
+        buffs.invuln !== null &&
+        group.invuln !== null &&
+        group.invulnAgainst !== 'all' &&
+        group.invuln < buffs.invuln;
+      return withGroupOriginal({
+        ...group,
+        fnp: bestFnp([group.fnp, buffs.fnp]),
+        invuln: keepRestricted ? group.invuln : bestFnp([group.invuln, buffs.invuln]),
+        invulnAgainst: buffs.invuln === null || keepRestricted ? group.invulnAgainst : 'all',
+        ...(keepRestricted ? { attachmentInvuln: buffs.invuln } : {}),
+      });
+    }),
+    keywords: [...new Set(all.flatMap((unit) => unit.keywords))].join(', '),
+    attached: attached.length > 0,
+    stealth: buffs.stealth || all.every((unit) => unit.stealth),
+    ...damage,
+    damageReduction: damage.damageReduction + buffs.damageReduction,
+    halveDamage: damage.halveDamage || buffs.halveDamage,
+    attachmentHitModifier: buffs.hitModifier,
+    attachmentWoundModifier: buffs.woundModifier,
+  });
+}
+
 /** The defender filled from a unit of this size and its attached characters; switches kept. */
 export function defenderFrom(
   sheet: UnitDatasheet,
@@ -301,28 +345,13 @@ export function defenderFrom(
   attached: UnitDatasheet[],
   previous: DefenderForm,
 ): DefenderForm {
-  const all = [sheet, ...attached];
-  // A leader's "models in that unit have Feel No Pain 4+ against psychic attacks" covers them all.
-  const sharedBy = (except: UnitDatasheet) =>
-    bestFnp(
-      all.map((unit) =>
-        unit !== except && unit.fnpPsychic?.wholeUnit ? unit.fnpPsychic.value : null,
-      ),
-    );
-  return withDefenderOriginal({
-    ...previous,
-    source: [sheet.name, ...attached.map((a) => a.name)].join(' + '),
-    groups: [
-      ...groupsOf(sheet, counts(sheet, sizeIndex), false, sharedBy(sheet)),
-      ...attached.flatMap((character) =>
-        groupsOf(character, counts(character, 0), true, sharedBy(character)),
-      ),
-    ],
-    keywords: [...new Set(all.flatMap((unit) => unit.keywords))].join(', '),
-    attached: attached.length > 0,
-    stealth: all.every((unit) => unit.stealth),
-    ...damageFrom(sheet, attached),
-  });
+  return defenderSetup(
+    [sheet.name, ...attached.map((unit) => unit.name)].join(' + '),
+    sheet,
+    counts(sheet, sizeIndex),
+    attached.map((character) => ({ sheet: character, counts: counts(character, 0) })),
+    previous,
+  );
 }
 
 const sheetOf = (list: MathhammerList, id: string | null) =>
@@ -348,19 +377,21 @@ function charactersOf(list: MathhammerList, index: number) {
   });
 }
 
-/** The attacker's weapons for a list unit and the characters attached to it. */
-export function attackerRowsFromList(list: MathhammerList, index: number): WeaponRow[] {
+/** Fill the attacker from the list's loadouts and its matched attached characters. */
+export function attackerFromList(list: MathhammerList, index: number) {
   const unit = list.units[index];
   const sheet = sheetOf(list, unit?.datasheetId ?? null);
-  if (unit === undefined || sheet === undefined) return [];
+  if (unit === undefined || sheet === undefined) return null;
   const characters = charactersOf(list, index);
-  return withBioHorrorDisruption(
-    [
-      ...rowsOf(sheet, listCarry(sheet, unit.groups), ''),
-      ...characters.flatMap((c) =>
-        rowsOf(c.sheet, listCarry(c.sheet, c.unit.groups), `${c.unit.name}: `),
-      ),
-    ],
+  const rows = [
+    ...rowsOf(sheet, listCarry(sheet, unit.groups), ''),
+    ...characters.flatMap((c) =>
+      rowsOf(c.sheet, listCarry(c.sheet, c.unit.groups), `${c.unit.name}: `),
+    ),
+  ];
+  return attackerSetup(
+    [unit.name, ...attachedTo(list, index).map((i) => list.units[i]?.name ?? '')].join(' + '),
+    rows,
     characters.map((c) => c.sheet),
   );
 }
@@ -384,20 +415,11 @@ export function defenderFromList(
   const sheet = sheetOf(list, unit?.datasheetId ?? null);
   if (unit === undefined || sheet === undefined) return previous;
   const characters = charactersOf(list, index);
-  const all = [sheet, ...characters.map((c) => c.sheet)];
-  return withDefenderOriginal({
-    ...previous,
-    source: [unit.name, ...characters.map((c) => c.unit.name)].join(' + '),
-    groups: [
-      ...groupsOf(sheet, countsOf(unit.groups), false),
-      ...characters.flatMap((c) => groupsOf(c.sheet, countsOf(c.unit.groups), true)),
-    ],
-    keywords: [...new Set(all.flatMap((s) => s.keywords))].join(', '),
-    attached: characters.length > 0,
-    stealth: all.every((s) => s.stealth),
-    ...damageFrom(
-      sheet,
-      characters.map((c) => c.sheet),
-    ),
-  });
+  return defenderSetup(
+    [unit.name, ...characters.map((c) => c.unit.name)].join(' + '),
+    sheet,
+    countsOf(unit.groups),
+    characters.map((c) => ({ sheet: c.sheet, counts: countsOf(c.unit.groups) })),
+    previous,
+  );
 }
