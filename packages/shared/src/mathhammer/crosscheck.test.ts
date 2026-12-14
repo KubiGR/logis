@@ -77,7 +77,7 @@ const SCENARIOS: [string, Calculation][] = [
     }),
   ],
   [
-    'Devastating D3 into W3',
+    'Devastating D3 into W3 with Feel No Pain against mortal wounds',
     calc({
       weapons: [
         weapon({
@@ -87,7 +87,9 @@ const SCENARIOS: [string, Calculation][] = [
           mods: { devastatingWounds: true, critWoundOn: 5 },
         }),
       ],
-      defender: defender({ groups: [group({ models: 5, wounds: 3, save: 2, invuln: 4 })] }),
+      defender: defender({
+        groups: [group({ models: 5, wounds: 3, save: 2, invuln: 4, fnpMortal: 5 })],
+      }),
     }),
   ],
   [
@@ -272,11 +274,11 @@ const SCENARIOS: [string, Calculation][] = [
     }),
   ],
   [
-    'flat D3 mortal wounds, FNP',
+    'flat D3 mortal wounds with stronger Feel No Pain than against regular damage',
     calc({
       flatMortals: 'D3',
       weapons: [weapon({ models: 5, attacks: '2' })],
-      defender: defender({ groups: [group({ models: 5, wounds: 2, fnp: 5 })] }),
+      defender: defender({ groups: [group({ models: 5, wounds: 2, fnp: 5, fnpMortal: 4 })] }),
     }),
   ],
   [

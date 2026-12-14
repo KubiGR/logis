@@ -26,6 +26,7 @@ const sheet = (
   wargear: [],
   fnp: null,
   fnpPsychic: null,
+  fnpMortal: null,
   stealth: false,
   damaged: null,
   damageReduction: null,

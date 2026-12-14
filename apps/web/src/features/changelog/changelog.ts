@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-14-mathhammer-mortal-wound-fnp',
+    date: '2026-12-14',
+    title: 'Mathhammer supports Feel No Pain against mortal wounds',
+    body: 'Set it per defender model group to account for both mortal wounds and Devastating Wounds.',
+  },
+  {
     id: '2026-12-14-mathhammer-attached-unit-buffs',
     date: '2026-12-14',
     title: 'Mathhammer applies more leader and support abilities',

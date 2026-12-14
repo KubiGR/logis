@@ -1,8 +1,10 @@
 import {
   currentGroup,
+  fnpAgainst,
   lose,
   losses,
   type Allocation,
+  type DamageKind,
   type DamageModel,
   type State,
 } from './allocate';
@@ -63,6 +65,7 @@ export function hitStep(
   allocation: Allocation,
   damage: DamageModel,
   hurts: Set<number> | null,
+  kind?: DamageKind,
 ): Step {
   const cache = new Map<number, Outcome[]>();
   const last = space.groups.length * 2;
@@ -82,8 +85,7 @@ export function hitStep(
     } else if (hurts !== null && !hurts.has(g)) {
       outcomes = [{ to: id, p: 1, wasted: 0 }];
     } else {
-      // Feel No Pain as this weapon meets it (the allocation's groups; psychic-only counted).
-      const fnp = (allocation.groups[g] ?? group).fnp;
+      const fnp = fnpAgainst(group, kind);
       outcomes = losses(damage, fnp, state[last] === 1).map((loss) => {
         const { next, wasted } = lose(state, space.groups, g, loss.lost);
         if (loss.usedReroll) next[last] = 0;

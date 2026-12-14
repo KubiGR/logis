@@ -36,6 +36,7 @@ describe('toCalculation', () => {
       wounds: 1,
       fnp: null,
       fnpPsychic: null,
+      fnpMortal: null,
       character: false,
     });
   });

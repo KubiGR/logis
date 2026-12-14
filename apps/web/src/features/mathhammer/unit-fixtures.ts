@@ -23,6 +23,7 @@ const sheet = (s: Partial<UnitDatasheet> & Pick<UnitDatasheet, 'id' | 'name'>): 
   wargear: [],
   fnp: null,
   fnpPsychic: null,
+  fnpMortal: null,
   stealth: false,
   damaged: null,
   damageReduction: null,

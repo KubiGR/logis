@@ -91,6 +91,8 @@ export interface GroupRow {
   fnp: number | null;
   /** Feel No Pain against psychic attacks only. */
   fnpPsychic: number | null;
+  /** Feel No Pain against mortal wounds. */
+  fnpMortal: number | null;
   character: boolean;
   /** What the datasheet (or the starting setup) filled in; null for a row added by hand. */
   original: GroupOriginal | null;
@@ -217,6 +219,7 @@ export const newGroup = (): GroupRow => ({
   wounds: 1,
   fnp: null,
   fnpPsychic: null,
+  fnpMortal: null,
   character: false,
   original: null,
 });
@@ -262,6 +265,7 @@ const GROUP_FIELDS = [
   'wounds',
   'fnp',
   'fnpPsychic',
+  'fnpMortal',
   'character',
 ] as const;
 export type GroupField = (typeof GROUP_FIELDS)[number];
