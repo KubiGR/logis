@@ -18,7 +18,7 @@ export type AttackBuff = { scope: Scope; charged?: boolean } & (
 );
 
 type DefenceBuff =
-  | { kind: 'value'; field: 'fnp' | 'fnpPsychic' | 'invuln'; value: number }
+  | { kind: 'value'; fields: ('fnp' | 'fnpPsychic' | 'fnpMortal' | 'invuln')[]; value: number }
   | { kind: 'penalty'; field: 'hitModifier' | 'woundModifier'; value: number }
   | { kind: 'stealth' }
   | { kind: 'damage'; minus: number; halve: boolean };
@@ -110,10 +110,19 @@ function modelBuff(rule: string): DefenceBuff | null {
   const text = rule.replaceAll('[', '').replaceAll(']', '');
   if (text === 'stealth ability') return { kind: 'stealth' };
   const fnp =
-    /^feel no pain ([2-6])\+ ability( against psychic attacks(?: and mortal wounds)?)?$/.exec(text);
-  if (fnp) return { kind: 'value', field: fnp[2] ? 'fnpPsychic' : 'fnp', value: Number(fnp[1]) };
+    /^feel no pain ([2-6])\+(?: ability)?(?: against (psychic attacks(?: and mortal wounds)?|mortal wounds(?: and psychic attacks)?))?$/.exec(
+      text,
+    );
+  if (fnp) {
+    const applies = fnp[2];
+    const fields: ('fnp' | 'fnpPsychic' | 'fnpMortal')[] = [];
+    if (!applies) fields.push('fnp');
+    if (applies?.includes('psychic attacks')) fields.push('fnpPsychic');
+    if (applies?.includes('mortal wounds')) fields.push('fnpMortal');
+    return { kind: 'value', fields, value: Number(fnp[1]) };
+  }
   const invuln = /^([2-6])\+ invulnerable save$/.exec(text);
-  return invuln ? { kind: 'value', field: 'invuln', value: Number(invuln[1]) } : null;
+  return invuln ? { kind: 'value', fields: ['invuln'], value: Number(invuln[1]) } : null;
 }
 
 function effectOf(source: string): Effect | null {
@@ -258,6 +267,7 @@ export function defenceBuffs(abilities: AttachmentAbility[]) {
   const result = {
     fnp: null as number | null,
     fnpPsychic: null as number | null,
+    fnpMortal: null as number | null,
     invuln: null as number | null,
     stealth: false,
     hitModifier: 0,
@@ -273,7 +283,10 @@ export function defenceBuffs(abilities: AttachmentAbility[]) {
     else if (buff.kind === 'damage') {
       result.damageReduction += buff.minus;
       result.halveDamage ||= buff.halve;
-    } else result[buff.field] = Math.min(result[buff.field] ?? buff.value, buff.value);
+    } else {
+      for (const field of buff.fields)
+        result[field] = Math.min(result[field] ?? buff.value, buff.value);
+    }
   }
   return result;
 }

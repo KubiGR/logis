@@ -67,6 +67,7 @@ describe('share summary', () => {
           wounds: 16,
           fnp: 5,
           fnpPsychic: 4,
+          fnpMortal: 5,
           character: true,
         },
         {
@@ -92,7 +93,7 @@ describe('share summary', () => {
       savePenaltiesIgnored: false,
     });
     expect(summary.models).toEqual([
-      '1× C’tan (Character) · T 11 · Sv 3+ · 4++ · W 16 · FNP 5+ · FNP 4+ vs psychic',
+      '1× C’tan (Character) · T 11 · Sv 3+ · 4++ · W 16 · FNP 5+ · FNP 4+ vs psychic · FNP 5+ vs mortal wounds',
       '1× Knight Despoiler · T 11 · Sv 3+ · 5++ vs ranged · W 26',
     ]);
     expect(summary.tags).toEqual(['Stealth', '-1 to be hit', 'Damage −1', 'MONSTER']);

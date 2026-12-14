@@ -139,6 +139,18 @@ function GroupEditor({
             onChange({ fnpPsychic: v });
           }}
         />
+        <Num
+          original={groupOriginalText(g, 'fnpMortal')}
+          label="FNP vs mortal wounds"
+          value={g.fnpMortal}
+          min={2}
+          max={6}
+          w={136}
+          nullable
+          onChange={(v) => {
+            onChange({ fnpMortal: v });
+          }}
+        />
         <Check
           original={groupOriginalText(g, 'character')}
           label="Character"

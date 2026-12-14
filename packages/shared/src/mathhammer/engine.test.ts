@@ -192,6 +192,24 @@ describe('calculate', () => {
     expect(dealt(true)).toBeCloseTo(6 * (5 / 6) * (3 / 6));
   });
 
+  it('uses the best applicable Feel No Pain for each damage type without stacking rolls', () => {
+    const target = defender({
+      groups: [group({ wounds: 12, save: 7, fnp: 6, fnpPsychic: 3, fnpMortal: 4 })],
+    });
+    const attack = weapon({
+      strength: 8,
+      mods: { torrent: true, devastatingWounds: true, critWoundOn: 5 },
+    });
+    // 2–4 wound normally, 5–6 become mortal wounds, and 1 fails.
+    const options = { defender: target, flatMortals: '2' };
+    const physical = calculate(calc({ ...options, weapons: [attack] })).breakdown;
+    expect(physical[0]?.damage).toBeCloseTo((3 / 6) * (5 / 6) + (2 / 6) * (3 / 6));
+    expect(physical[1]?.damage).toBeCloseTo(1);
+    const psychic = calculate(calc({ ...options, weapons: [{ ...attack, psychic: true }] }));
+    expect(psychic.breakdown[0]?.damage).toBeCloseTo((5 / 6) * (2 / 6));
+    expect(psychic.breakdown[1]?.damage).toBeCloseTo(1);
+  });
+
   it('Devastating Wounds: mortal wounds after normal damage, one model per critical wound', () => {
     const dev = weapon({
       skill: null,

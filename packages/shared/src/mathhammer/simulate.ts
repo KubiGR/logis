@@ -78,10 +78,10 @@ export function simulate(
       if (others.length > 0) return choose(others) ?? -1;
       return choose(chars) ?? -1;
     };
-    const lose = (g: number, points: number, psychic: boolean) => {
+    const lose = (g: number, points: number, psychic: boolean, mortal = false) => {
       const group = groups[g];
       if (group === undefined) return;
-      const fnp = fnpAgainst(group, { psychic });
+      const fnp = fnpAgainst(group, { psychic, mortal });
       let lost = 0;
       for (let i = 0; i < points; i += 1) {
         if (fnp === null || d6() < fnp) lost += 1;
@@ -287,7 +287,7 @@ export function simulate(
           for (let i = 0; i < crits; i += 1) {
             const g = pick(priority, false);
             if (g < 0) wasted += damageRoll(weapon, m.critDamage, true);
-            else lose(g, damageRoll(weapon, m.critDamage, true), weapon.psychic);
+            else lose(g, damageRoll(weapon, m.critDamage, true), weapon.psychic, true);
           }
         }
       });
@@ -298,7 +298,7 @@ export function simulate(
       for (let i = 0; i < count; i += 1) {
         const g = pick(priority, false);
         if (g < 0) wasted += 1;
-        else lose(g, 1, false);
+        else lose(g, 1, false, true);
       }
     }
 

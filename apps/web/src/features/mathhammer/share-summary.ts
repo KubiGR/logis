@@ -98,6 +98,9 @@ export function defenderSummary(d: Defender): { models: string[]; tags: string[]
         `W ${String(g.wounds)}`,
         ...(g.fnp === null ? [] : [`FNP ${String(g.fnp)}+`]),
         ...(g.fnpPsychic === null ? [] : [`FNP ${String(g.fnpPsychic)}+ vs psychic`]),
+        ...(g.fnpMortal === null || g.fnpMortal === undefined
+          ? []
+          : [`FNP ${String(g.fnpMortal)}+ vs mortal wounds`]),
       ].join(' · '),
     ),
     tags: [
@@ -165,6 +168,7 @@ const FIELD_LABELS: Record<string, string> = {
   wounds: 'W',
   fnp: 'FNP',
   fnpPsychic: 'FNP vs psychic',
+  fnpMortal: 'FNP vs mortal wounds',
   character: 'Character',
   keywords: 'Keywords',
   attached: 'Attached unit',

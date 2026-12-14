@@ -173,6 +173,35 @@ describe('extractUnits', () => {
     expect(sheet('Intercessor Squad')?.damageReduction).toBeNull();
   });
 
+  it('reads mortal-only and combined mortal/psychic Feel No Pain from the rules', () => {
+    const rulesOf = (rules: string) => {
+      const tables = sampleTables();
+      (tables.datasheet_ability as Record<string, unknown>[]).push({
+        id: 'ab-ward',
+        abilityType: 'datasheet',
+        localisations: { en: { name: 'Ward', rules } },
+      });
+      (tables.datasheet_datasheet_ability as Record<string, unknown>[]).push({
+        datasheetId: 'ds-cap',
+        datasheetAbilityId: 'ab-ward',
+        displayOrder: 2,
+      });
+      return extractUnits(tables).datasheets.find((d) => d.name === 'Captain');
+    };
+    expect(rulesOf('This model has Feel No Pain 5+ against mortal wounds.')).toMatchObject({
+      fnpMortal: { value: 5, wholeUnit: false },
+      fnpPsychic: null,
+    });
+    expect(
+      rulesOf(
+        'This unit has <b>Feel No Pain 4+</b> against <b>mortal wounds</b> and Psychic attacks.',
+      ),
+    ).toMatchObject({
+      fnpMortal: { value: 4, wholeUnit: true },
+      fnpPsychic: { value: 4, wholeUnit: true },
+    });
+  });
+
   it('reads Feel No Pain against psychic attacks, for the whole unit or this model only', () => {
     const psychicOf = (rules: string) => {
       const tables = sampleTables();

@@ -194,16 +194,17 @@ const bestFnp = (values: (number | null | undefined)[]) => {
 };
 
 /**
- * Model rows of a unit: kinds with the same profile are one row (one allocation group). `shared`
- * is a Feel No Pain against psychic attacks another part of the attached unit gives all of it.
+ * Model rows of a unit: kinds with the same profile are one row (one allocation group).
+ * `shared` contains the restricted Feel No Pain values that cover the whole attached unit.
  */
 function groupsOf(
   unit: UnitDatasheet,
   howMany: Map<string, number>,
   character: boolean,
-  shared: number | null = null,
+  shared?: Pick<GroupRow, 'fnpPsychic' | 'fnpMortal'>,
 ): GroupRow[] {
-  const fnpPsychic = bestFnp([unit.fnpPsychic?.value, shared]);
+  const fnpPsychic = bestFnp([unit.fnpPsychic?.value, shared?.fnpPsychic]);
+  const fnpMortal = bestFnp([unit.fnpMortal?.value, shared?.fnpMortal]);
   const rows: GroupRow[] = [];
   for (const model of unit.models) {
     const models = howMany.get(model.id) ?? 0;
@@ -232,6 +233,7 @@ function groupsOf(
       wounds: model.wounds,
       fnp: unit.fnp,
       fnpPsychic,
+      fnpMortal,
       character,
     });
   }
@@ -298,15 +300,18 @@ function defenderSetup(
   const abilities = attachmentAbilities(attached);
   const buffs = defenceBuffs(abilities);
   const damage = damageFrom(sheet, attached, abilities);
-  const sharedPsychic = bestFnp([
-    buffs.fnpPsychic,
-    ...all.map((unit) => (unit.fnpPsychic?.wholeUnit ? unit.fnpPsychic.value : null)),
-  ]);
+  const sharedFnp = (field: 'fnpPsychic' | 'fnpMortal') =>
+    bestFnp([
+      buffs[field],
+      ...all.map((unit) => {
+        const rule = unit[field];
+        return rule?.wholeUnit ? rule.value : null;
+      }),
+    ]);
+  const shared = { fnpPsychic: sharedFnp('fnpPsychic'), fnpMortal: sharedFnp('fnpMortal') };
   const groups = [
-    ...groupsOf(sheet, howMany, false, sharedPsychic),
-    ...characters.flatMap((character) =>
-      groupsOf(character.sheet, character.counts, true, sharedPsychic),
-    ),
+    ...groupsOf(sheet, howMany, false, shared),
+    ...characters.flatMap((character) => groupsOf(character.sheet, character.counts, true, shared)),
   ];
   return withDefenderOriginal({
     ...previous,
