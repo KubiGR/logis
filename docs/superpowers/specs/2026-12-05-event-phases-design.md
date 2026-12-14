@@ -79,7 +79,8 @@ listed until BCP creates it (expect 6.5).
   regular-round record. Selecting Record groups matching regular-round records across the field
   and retains BCP placing order within each group.
 - On Players & lists, each compact, card-style record heading sticks below the app bar while its
-  group scrolls. The heading supplies the regular-round record for its player cards. Cards
+  group scrolls. The gap between record groups is larger than the gap between a heading and its
+  first player card. The heading supplies the regular-round record for its player cards. Cards
   display Shadow Round games under one Shadow rounds label.
 
 ## Shape (packages/shared)

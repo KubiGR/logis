@@ -304,7 +304,7 @@ export function PlayersPanel({
     }
     if (sortKey === 'placing' && hasPodPhase) {
       return (
-        <div className={scoreboardClasses.group} data-dense>
+        <Stack gap="sm">
           {adjacentRecords(sorted).map(({ record, players: members }) => (
             <CardGroup
               dense
@@ -319,34 +319,39 @@ export function PlayersPanel({
               ))}
             </CardGroup>
           ))}
-        </div>
+        </Stack>
       );
     }
     if (sortKey === 'placing' || sortKey === 'wins' || (sortKey === 'elo' && !hasResults)) {
-      return byRecord(sorted).map(({ record, players: members }) => {
-        const orderedMembers =
-          sortKey === 'wins' ? sortRows(members, PLAYER_SORT.placing, 'asc') : members;
-        const [first] = orderedMembers;
-        const description = first === undefined ? undefined : recordMeaning(first, members.length);
-        return (
-          <CardGroup
-            dense
-            subtleHeading
-            stickyHeading
-            key={record}
-            label={record}
-            description={
-              hasShadowGames && record !== 'No games' && description
-                ? `Regular rounds · ${description}`
-                : description
-            }
-          >
-            {orderedMembers.map((player) => (
-              <PlayerCard key={player.bcpId} player={player} {...cardProps} />
-            ))}
-          </CardGroup>
-        );
-      });
+      return (
+        <Stack gap="sm">
+          {byRecord(sorted).map(({ record, players: members }) => {
+            const orderedMembers =
+              sortKey === 'wins' ? sortRows(members, PLAYER_SORT.placing, 'asc') : members;
+            const [first] = orderedMembers;
+            const description =
+              first === undefined ? undefined : recordMeaning(first, members.length);
+            return (
+              <CardGroup
+                dense
+                subtleHeading
+                stickyHeading
+                key={record}
+                label={record}
+                description={
+                  hasShadowGames && record !== 'No games' && description
+                    ? `Regular rounds · ${description}`
+                    : description
+                }
+              >
+                {orderedMembers.map((player) => (
+                  <PlayerCard key={player.bcpId} player={player} {...cardProps} />
+                ))}
+              </CardGroup>
+            );
+          })}
+        </Stack>
+      );
     }
     return (
       <div className={scoreboardClasses.group} data-dense>

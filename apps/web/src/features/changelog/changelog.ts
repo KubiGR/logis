@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-14-player-record-group-spacing',
+    date: '2026-12-14',
+    title: 'Clearer spacing between player record groups',
+    body: 'A gap above each new record group makes it clear which players belong to that heading.',
+  },
+  {
     id: '2026-12-06-card-style-record-headings',
     date: '2026-12-06',
     title: 'Card-style record headings',
