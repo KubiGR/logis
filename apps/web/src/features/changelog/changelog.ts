@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-14-mathhammer-charged-default',
+    date: '2026-12-14',
+    title: 'Mathhammer starts with Charged on',
+    body: 'Lance applies from the start. Turn off Charged in Situation to calculate attacks without a charge.',
+  },
+  {
     id: '2026-12-14-mathhammer-attached-unit-buffs',
     date: '2026-12-14',
     title: 'Mathhammer applies more leader and support abilities',

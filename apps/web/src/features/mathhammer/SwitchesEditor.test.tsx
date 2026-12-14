@@ -72,7 +72,8 @@ describe('SwitchesEditor', () => {
 });
 
 describe('SituationPanel', () => {
-  it('starts at half range with the target in cover, the usual case', () => {
+  it('starts charged, at half range, and with the target in cover', () => {
+    expect(DEFAULT_SITUATION.charged).toBe(true);
     expect(DEFAULT_SITUATION.halfRange).toBe(true);
     expect(DEFAULT_SITUATION.cover).toBe(true);
     expect(defaultForm().situation).toEqual(DEFAULT_SITUATION);
@@ -82,12 +83,12 @@ describe('SituationPanel', () => {
     const onChange = vi.fn();
     renderWithProviders(
       <SituationPanel
-        situation={{ ...DEFAULT_SITUATION, charged: true, halfRange: false }}
+        situation={{ ...DEFAULT_SITUATION, charged: false, halfRange: false }}
         onChange={onChange}
       />,
     );
     const charged = screen.getByLabelText('Charged (Lance)');
-    expect(charged).toHaveAttribute('title', 'Default: off');
+    expect(charged).toHaveAttribute('title', 'Default: on');
     expect(charged.closest('[class*="checkCell"]')).not.toBeNull();
     expect(screen.getByLabelText('Half range (Rapid Fire, Melta)')).toHaveAttribute(
       'title',
@@ -100,6 +101,7 @@ describe('SituationPanel', () => {
   it('keeps Reset situation in place, greyed out, at the defaults', () => {
     renderWithProviders(<SituationPanel situation={DEFAULT_SITUATION} onChange={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Reset situation' })).toBeDisabled();
+    expect(screen.getByLabelText('Charged (Lance)')).toBeChecked();
     expect(screen.getByLabelText('Half range (Rapid Fire, Melta)')).not.toHaveAttribute('title');
   });
 });
