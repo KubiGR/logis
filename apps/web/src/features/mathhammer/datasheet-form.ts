@@ -165,6 +165,29 @@ function optionRows(unit: UnitDatasheet, prefix: string): WeaponRow[] {
     }));
 }
 
+/** An attached Benefictus gives every ranged weapon in the unit Lethal Hits. */
+function withBioHorrorDisruption(rows: WeaponRow[], attached: UnitDatasheet[]): WeaponRow[] {
+  const applies = attached.some((unit) =>
+    unit.abilities.some(({ name }) => /^bio[-‐‑–]horror disruption\b/i.test(name.trim())),
+  );
+  if (!applies) return rows;
+  return rows.map((row) => {
+    const profiles = row.profiles.map((profile) =>
+      profile.melee ||
+      profile.keywords.some((keyword) => keyword.trim().toLowerCase() === 'lethal hits')
+        ? profile
+        : { ...profile, keywords: [...profile.keywords, 'Lethal Hits'] },
+    );
+    const keywordNames = profiles[0]?.keywords ?? [];
+    return withOriginal({
+      ...row,
+      profiles,
+      keywordNames,
+      ...(profiles.length === 1 ? keywordBoxes(keywordNames) : {}),
+    });
+  });
+}
+
 /**
  * The attacker's weapons for a unit of this size, with its attached characters' (named after
  * them), each row marked with the unit it belongs to.
@@ -174,14 +197,17 @@ export function attackerRows(
   sizeIndex: number,
   attached: UnitDatasheet[],
 ): WeaponRow[] {
-  return [
-    ...rowsOf(sheet, defaultCarry(sheet, sizeIndex), ''),
-    ...optionRows(sheet, ''),
-    ...attached.flatMap((character) => [
-      ...rowsOf(character, defaultCarry(character, 0), `${character.name}: `),
-      ...optionRows(character, `${character.name}: `),
-    ]),
-  ];
+  return withBioHorrorDisruption(
+    [
+      ...rowsOf(sheet, defaultCarry(sheet, sizeIndex), ''),
+      ...optionRows(sheet, ''),
+      ...attached.flatMap((character) => [
+        ...rowsOf(character, defaultCarry(character, 0), `${character.name}: `),
+        ...optionRows(character, `${character.name}: `),
+      ]),
+    ],
+    attached,
+  );
 }
 
 /** The best of these Feel No Pain values; null when none. */
@@ -327,12 +353,16 @@ export function attackerRowsFromList(list: MathhammerList, index: number): Weapo
   const unit = list.units[index];
   const sheet = sheetOf(list, unit?.datasheetId ?? null);
   if (unit === undefined || sheet === undefined) return [];
-  return [
-    ...rowsOf(sheet, listCarry(sheet, unit.groups), ''),
-    ...charactersOf(list, index).flatMap((c) =>
-      rowsOf(c.sheet, listCarry(c.sheet, c.unit.groups), `${c.unit.name}: `),
-    ),
-  ];
+  const characters = charactersOf(list, index);
+  return withBioHorrorDisruption(
+    [
+      ...rowsOf(sheet, listCarry(sheet, unit.groups), ''),
+      ...characters.flatMap((c) =>
+        rowsOf(c.sheet, listCarry(c.sheet, c.unit.groups), `${c.unit.name}: `),
+      ),
+    ],
+    characters.map((c) => c.sheet),
+  );
 }
 
 /** How many models of each kind a list unit's groups have. */

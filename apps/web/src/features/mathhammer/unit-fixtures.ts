@@ -94,6 +94,64 @@ export const INTERCESSORS = sheet({
   ],
 });
 
+/** Benefictus with two Psionic Cascade profiles and a melee weapon. */
+export const BENEFICTUS = sheet({
+  id: 'ds-benefictus',
+  name: 'Benefictus',
+  factions: ['Genestealer Cults'],
+  keywords: ['CHARACTER', 'INFANTRY', 'PSYKER'],
+  models: [
+    {
+      id: 'm-ben',
+      name: 'Benefictus',
+      toughness: 3,
+      save: 5,
+      invuln: 5,
+      invulnAgainst: 'all',
+      wounds: 3,
+    },
+  ],
+  sizes: [{ points: null, models: [{ modelId: 'm-ben', count: 1 }] }],
+  loadout: [
+    { modelId: 'm-ben', weaponId: 'wi-cascade', count: 1 },
+    { modelId: 'm-ben', weaponId: 'wi-ccw', count: 1 },
+  ],
+  weapons: [
+    {
+      id: 'wi-cascade',
+      name: 'Psionic Cascade',
+      profiles: [
+        profile({
+          name: 'witchfire',
+          attacks: '1',
+          strength: 12,
+          ap: -3,
+          damage: 'D6+1',
+          keywords: ['Ignores Cover', 'Psychic'],
+        }),
+        profile({
+          name: 'focused witchfire',
+          strength: 12,
+          ap: -3,
+          damage: 'D6+1',
+          keywords: ['Hazardous', 'Ignores Cover', 'Psychic'],
+        }),
+      ],
+    },
+    {
+      id: 'wi-ccw',
+      name: 'Close combat weapon',
+      profiles: [profile({ name: 'Close combat weapon', melee: true, range: 'Melee' })],
+    },
+  ],
+  abilities: [
+    {
+      name: 'Bio-horror Disruption (Psychic)',
+      text: 'While this model is leading a unit, ranged weapons equipped by models in that unit have the [LETHAL HITS] ability.',
+    },
+  ],
+});
+
 /** A Captain (a Character with a 4+ invulnerable save) who can lead Intercessors. */
 export const CAPTAIN = sheet({
   id: 'ds-cap',

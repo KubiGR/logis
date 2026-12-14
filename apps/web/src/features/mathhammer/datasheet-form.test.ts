@@ -17,7 +17,7 @@ import {
   toCalculation,
   weaponChanges,
 } from './form-state';
-import { CAPTAIN, INTERCESSORS, KNIGHT } from './unit-fixtures';
+import { BENEFICTUS, CAPTAIN, INTERCESSORS, KNIGHT } from './unit-fixtures';
 
 describe('attackerRows', () => {
   it('counts every model carrying each weapon of the default loadout', () => {
@@ -43,6 +43,62 @@ describe('attackerRows', () => {
       models: 1,
       melee: true,
     });
+  });
+});
+
+describe('Bio-horror Disruption', () => {
+  const weaponsIn = (weapons: ReturnType<typeof attackerRows>, phase: 'shooting' | 'fighting') => {
+    const read = toCalculation({ ...defaultForm(), weapons, phase });
+    if ('error' in read) throw new Error(read.error);
+    return read.calculation.weapons.map((weapon) => [weapon.name, weapon.mods.lethalHits]);
+  };
+
+  const importedUnit = (sheet: UnitDatasheet, attachedTo: number | null) => ({
+    label: sheet.name,
+    name: sheet.name,
+    datasheetId: sheet.id,
+    attachedTo,
+    unread: [],
+    groups: (sheet.sizes[0]?.models ?? []).map(({ modelId, count }) => ({
+      modelId,
+      models: count,
+      weapons: [],
+    })),
+  });
+
+  it.each([
+    ['a datasheet', () => attackerRows(INTERCESSORS, 0, [BENEFICTUS])],
+    [
+      'an army list',
+      () =>
+        attackerRowsFromList(
+          {
+            army: null,
+            datasheets: [INTERCESSORS, BENEFICTUS],
+            units: [importedUnit(INTERCESSORS, null), importedUnit(BENEFICTUS, 0)],
+          },
+          0,
+        ),
+    ],
+  ])('adds Lethal Hits to ranged profiles when filled from %s', (_source, rows) => {
+    const weapons = rows();
+    expect(weaponsIn(weapons, 'shooting')).toEqual([
+      ['Bolt rifle', true],
+      ['Plasma gun', true],
+      ['Benefictus: Psionic Cascade', true],
+    ]);
+    const cascade = weapons.find((weapon) => weapon.name === 'Benefictus: Psionic Cascade');
+    expect(cascade?.profiles.map((profile) => profile.keywords.includes('Lethal Hits'))).toEqual([
+      true,
+      true,
+    ]);
+    expect(weaponsIn(weapons, 'fighting')).toEqual([['Benefictus: Close combat weapon', false]]);
+  });
+
+  it('does not grant Lethal Hits to a solo Benefictus', () => {
+    expect(weaponsIn(attackerRows(BENEFICTUS, 0, []), 'shooting')).toEqual([
+      ['Psionic Cascade', false],
+    ]);
   });
 });
 
