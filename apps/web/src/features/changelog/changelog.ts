@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-round-pairings-partial-results',
+    date: '2026-12-15',
+    title: 'Rounds load with partial BCP scores',
+    body: 'A pairing can now load even when Best Coast Pairings is missing a player’s result or points.',
+  },
+  {
     id: '2026-12-15-mathhammer-models-slain-tooltip',
     date: '2026-12-15',
     title: 'Mathhammer explains the Models slain numbers',

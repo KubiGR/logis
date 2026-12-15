@@ -90,6 +90,55 @@ describe('syncRoundPairings', () => {
     });
   });
 
+  it('stores the round when BCP leaves one side’s result and points empty', async () => {
+    const eventId = 'EVTSINGLE01';
+    await upsertEventDetail(db, {
+      ...(await source.getEvent('EVTTEAM0001')),
+      bcpId: eventId,
+      isTeamEvent: false,
+      teamCount: null,
+    });
+    const bcp = new BcpSource({
+      get({ path }) {
+        if (path === '/v1/pairings') return Promise.resolve({ data: [] });
+        return Promise.resolve({
+          active: [
+            {
+              id: 'ROUND4-INCOMPLETE',
+              round: 4,
+              player1Id: 'P1',
+              player2Id: 'P2',
+              player1Game: { result: 2, points: 15 },
+              player2Game: {},
+            },
+            {
+              id: 'ROUND4-COMPLETE',
+              round: 4,
+              player1Id: 'P3',
+              player2Id: 'P4',
+              player1Game: { result: 0, points: 5 },
+              player2Game: { result: 2, points: 15 },
+            },
+          ],
+        });
+      },
+    });
+
+    await syncRoundPairings({ ...deps(), source: bcp }, { id: eventId, isTeamEvent: false }, 4);
+    const stored = await db.select().from(games).where(eq(games.eventId, eventId));
+    expect(stored).toHaveLength(2);
+    expect(stored.find((game) => game.id === 'ROUND4-INCOMPLETE')).toMatchObject({
+      result: 'a_win',
+      gamePointsA: 15,
+      gamePointsB: null,
+    });
+    expect(stored.find((game) => game.id === 'ROUND4-COMPLETE')).toMatchObject({
+      result: 'b_win',
+      gamePointsA: 5,
+      gamePointsB: 15,
+    });
+  });
+
   it('links each stored game to its team matchup', async () => {
     await upsertEventDetail(db, await source.getEvent('EVTTEAM0001'));
     await syncRoundPairings(deps(), { id: 'EVTTEAM0001', isTeamEvent: true }, 1);
