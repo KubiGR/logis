@@ -134,7 +134,9 @@ roll ignores modifiers that make it worse, other than the attack's own AP).
 
 ### Result
 
-- Averages: wounds dealt, models slain, wasted (overkill) damage.
+- Averages: wounds dealt, models slain, wasted (overkill) damage. The Wasted column tooltip
+  explains that the figure is averaged across all rolls and includes damage beyond a model’s
+  remaining wounds and damage after the target unit is wiped.
 - Chances: models slain "at least N" (bar chart and table), wounds dealt, wiping the unit, the
   leader slain (attached units).
 - The allocation order used ("Nob group last").
