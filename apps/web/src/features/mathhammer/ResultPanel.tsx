@@ -1,5 +1,6 @@
 import { atLeast, type Calculation, type CalculationResult } from '@bcp/shared';
 import { Alert, Group, Stack, Table, Text } from '@mantine/core';
+import type { ReactNode } from 'react';
 import { Panel } from '../../components/Panel';
 import { Breakdown } from './Breakdown';
 import { DamageChart } from './DamageChart';
@@ -7,6 +8,7 @@ import { expected } from './expected';
 import type { MathhammerForm } from './form-state';
 import { MonteCarloCheck } from './MonteCarloCheck';
 import { ShareResult } from './ShareResult';
+import { WastedDamageHint } from './WastedDamageHint';
 import classes from './ResultPanel.module.css';
 
 /** 0.623 → "62%"; tiny chances never round to a flat 0% or 100%. */
@@ -16,11 +18,21 @@ export function percent(p: number): string {
   return `${String(Math.round(p * 100))}%`;
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Stat({
+  label,
+  value,
+  note,
+  labelContent,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  labelContent?: ReactNode;
+}) {
   return (
     <Stack gap={0} aria-label={label}>
       <Text size="xs" c="dimmed">
-        {label}
+        {labelContent ?? label}
       </Text>
       <Text size="lg" fw={600} className="numeric">
         {value}
@@ -93,7 +105,11 @@ export function ResultPanel({
             label="Wounds dealt"
             {...expectedStat(result.woundsDealt, result.averages.woundsDealt)}
           />
-          <Stat label="Wasted damage" value={result.averages.wasted.toFixed(2)} />
+          <Stat
+            label="Wasted damage"
+            labelContent={<WastedDamageHint>Wasted damage</WastedDamageHint>}
+            value={result.averages.wasted.toFixed(2)}
+          />
           <Stat label="Wipe" value={percent(result.wipe)} />
           {result.leaderSlain !== null && (
             <Stat label="Leader slain" value={percent(result.leaderSlain)} />

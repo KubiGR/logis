@@ -1,5 +1,6 @@
 import type { WeaponStep } from '@bcp/shared';
 import { Button, Text } from '@mantine/core';
+import { WastedDamageHint } from './WastedDamageHint';
 import classes from './ResultSummary.module.css';
 import { percent, type Outcome } from './ResultPanel';
 
@@ -37,7 +38,10 @@ export function ResultSummary({ outcome, onShow }: { outcome: Outcome; onShow: (
           <div className={`numeric ${classes.stats}`}>
             {stats(outcome).map(([label, value]) => (
               <Text size="sm" key={label}>
-                <span className={classes.label}>{label}</span> {value}
+                <span className={classes.label}>
+                  {label === 'Wasted' ? <WastedDamageHint>{label}</WastedDamageHint> : label}
+                </span>{' '}
+                {value}
               </Text>
             ))}
           </div>

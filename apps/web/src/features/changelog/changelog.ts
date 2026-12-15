@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-mathhammer-wasted-summary-tooltips',
+    date: '2026-12-15',
+    title: 'Wasted damage help in more Mathhammer results',
+    body: 'The result summaries and Monte Carlo table now explain what counts as wasted damage.',
+  },
+  {
     id: '2026-12-15-mathhammer-wasted-tooltip',
     date: '2026-12-15',
     title: 'Mathhammer explains wasted damage',
