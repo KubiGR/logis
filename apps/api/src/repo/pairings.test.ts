@@ -71,6 +71,30 @@ describe('replaceRoundPairings', () => {
     expect(await matchupIds(2)).toHaveLength(2);
   });
 
+  it('stores a reported double loss and preserves a missing result with the same points', async () => {
+    const round = await source.getGames(EVENT, 1);
+    const [doubleLoss, unknown] = round;
+    if (!doubleLoss || !unknown) throw new Error('fixture missing');
+
+    await replaceRoundPairings(db, EVENT, 1, {
+      teamMatchups: [],
+      games: [
+        { ...doubleLoss, gamePointsA: 0, gamePointsB: 0, result: 'double_loss' },
+        { ...unknown, gamePointsA: 0, gamePointsB: 0, result: null },
+      ],
+    });
+
+    const rows = await db.select().from(games).where(eq(games.round, 1));
+    expect(rows.find(({ id }) => id === doubleLoss.bcpId)).toMatchObject({
+      result: 'double_loss',
+      reportedAt: expect.any(Date),
+    });
+    expect(rows.find(({ id }) => id === unknown.bcpId)).toMatchObject({
+      result: null,
+      reportedAt: null,
+    });
+  });
+
   it('keeps a round as stored when BCP returns nothing for it', async () => {
     await replaceRoundPairings(db, EVENT, 1, { teamMatchups: [], games: [] });
 

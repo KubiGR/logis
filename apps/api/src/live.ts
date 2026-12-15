@@ -1,4 +1,11 @@
-import { byId, gameViewOf, playerRefOf, type GameRow, type LiveResponse } from '@bcp/shared';
+import {
+  byId,
+  gameOutcome,
+  gameViewOf,
+  playerRefOf,
+  type GameRow,
+  type LiveResponse,
+} from '@bcp/shared';
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from './db/client';
 import { games, players } from './db/schema';
@@ -66,8 +73,11 @@ export async function getEventLive(
   // BCP's overall record can omit Shadow Round results.
   const shadowLosers = new Set<string>();
   for (const game of shadowGames) {
-    if (game.result === 'b_win') shadowLosers.add(game.playerAId);
-    if (game.result === 'a_win' && game.playerBId !== null) shadowLosers.add(game.playerBId);
+    if (game.result === null) continue;
+    if (gameOutcome(game.result, 'a') === 'loss') shadowLosers.add(game.playerAId);
+    if (game.playerBId !== null && gameOutcome(game.result, 'b') === 'loss') {
+      shadowLosers.add(game.playerBId);
+    }
   }
 
   const titleRace = records

@@ -28,6 +28,7 @@
   - `table`;
   - `teamPairingId`, linking it to its team matchup (all 36 of the round's matchups linked);
   - `player1Game`/`player2Game`, each with `{ id, result, points }`, where result 0 = loss, 1 = draw, 2 = win, and points are game points.
+    A game between two players with explicit loss codes on both sides is a Double loss and counts as a loss for each player. Scores alone leave the individual game outcome unknown.
 - Those games have **no `metaData`**: no VP, primary, secondary or first turn. `GET /v1/games/{gameId}` has VP details, but only one game per request.
 - Byes appear as a game with no `player2`.
 - Bracket (pod) rounds are only partly exposed. Round 6 had one team matchup (5 games). Other pod games appear only in each player's `total_games`, with no opponent, and are ignored.

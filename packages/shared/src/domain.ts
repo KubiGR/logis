@@ -4,8 +4,14 @@ import { z } from 'zod';
 export const SideSchema = z.enum(['a', 'b']);
 export type Side = z.infer<typeof SideSchema>;
 
-export const GameResultSchema = z.enum(['a_win', 'b_win', 'draw']);
+export const GameResultSchema = z.enum(['a_win', 'b_win', 'draw', 'double_loss']);
 export type GameResult = z.infer<typeof GameResultSchema>;
+
+/** A recorded result from one player's side. */
+export function gameOutcome(result: GameResult, side: Side): 'win' | 'draw' | 'loss' {
+  if (result === 'draw') return 'draw';
+  return result === (side === 'a' ? 'a_win' : 'b_win') ? 'win' : 'loss';
+}
 
 /** Where a round of a phased event stands: finalized or ended is done, otherwise `active` is live. */
 export const PhaseRoundStatusSchema = z.enum(['done', 'live', 'upcoming']);

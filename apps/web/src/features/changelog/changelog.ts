@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-bcp-double-loss',
+    date: '2026-12-15',
+    title: 'Double losses in round results',
+    body: 'Logis shows Double loss when Best Coast Pairings records a loss for both players.',
+  },
+  {
     id: '2026-12-15-auto-refresh-missing-round-scores',
     date: '2026-12-15',
     title: 'Logis rechecks rounds with missing scores',

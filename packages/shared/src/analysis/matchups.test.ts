@@ -87,6 +87,23 @@ describe('computeFactionMatrix', () => {
     });
   });
 
+  it('counts an explicit double loss as a loss in both directions', () => {
+    const doubleLoss = game(side('1', 'Orks'), side('2', 'Necrons'), 0, 0, 'double_loss');
+    const result = computeFactionMatrix([doubleLoss], noFilter);
+    for (const [row, col] of [
+      ['Orks', 'Necrons'],
+      ['Necrons', 'Orks'],
+    ] as const) {
+      expect(cell(result, row, col)).toMatchObject({
+        games: 1,
+        wins: 0,
+        draws: 0,
+        losses: 1,
+        winRate: 0,
+      });
+    }
+  });
+
   it('puts mirrors on the diagonal as games played, with no win rate', () => {
     expect(cell(matrix, 'Orks', 'Orks')).toMatchObject({
       games: 1,

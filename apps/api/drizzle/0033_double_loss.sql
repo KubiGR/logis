@@ -1,0 +1,1 @@
+ALTER TYPE "public"."game_result" ADD VALUE 'double_loss';

@@ -1,4 +1,4 @@
-import type { Outcome, PlayerRef, RoundView } from '@bcp/shared';
+import { gameOutcome, type Outcome, type PlayerRef, type RoundView } from '@bcp/shared';
 
 /** One of a player's games, from their side: [theirs, the opponent's] for points and VP. */
 export interface PlayerGame {
@@ -6,7 +6,7 @@ export interface PlayerGame {
   tableNo: number | null;
   /** Null for a bye. */
   opponent: PlayerRef | null;
-  /** Null while the game is still being played. */
+  /** Null when BCP has no recorded outcome. */
   outcome: Outcome | null;
   points: [number | null, number | null];
   vp: [number | null, number | null];
@@ -26,11 +26,7 @@ export function playerGames(rounds: RoundView[], playerId: string): PlayerGame[]
           ? 'bye'
           : game.result === null
             ? null
-            : game.result === 'draw'
-              ? 'draw'
-              : (game.result === 'a_win') === mine
-                ? 'win'
-                : 'loss';
+            : gameOutcome(game.result, side);
       return [
         {
           round: round.round,

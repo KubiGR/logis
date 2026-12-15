@@ -192,10 +192,11 @@ export function mapTeamPairing(raw: RawTeamPairing, eventId: string): TeamMatchu
   };
 }
 
-export function toGameResult(a: number | null, b: number | null): GameResult | null {
+function toGameResult(a: number | null, b: number | null, hasOpponent: boolean): GameResult | null {
   if (a === BCP_WIN) return 'a_win';
   if (b === BCP_WIN) return 'b_win';
   if (a === BCP_DRAW && b === BCP_DRAW) return 'draw';
+  if (hasOpponent && a === BCP_LOSS && b === BCP_LOSS) return 'double_loss';
   return null;
 }
 
@@ -228,7 +229,7 @@ export function mapPairing(raw: RawPairing, eventId: string): Game | null {
     gamePointsA: stat(1, 'gamePoints'),
     gamePointsB: stat(2, 'gamePoints'),
     firstTurn: firstTurn(meta),
-    result: toGameResult(stat(1, 'gameResult'), stat(2, 'gameResult')),
+    result: toGameResult(stat(1, 'gameResult'), stat(2, 'gameResult'), playerB !== null),
   };
 }
 
@@ -242,7 +243,11 @@ export function mapEventGame(raw: RawEventGame, eventId: string, round: number):
   const playerB = raw.player2Id ?? raw.player2?.id ?? null;
   const pointsA = raw.player1Game?.points ?? null;
   const pointsB = raw.player2Game?.points ?? null;
-  const result = toGameResult(raw.player1Game?.result ?? null, raw.player2Game?.result ?? null);
+  const result = toGameResult(
+    raw.player1Game?.result ?? null,
+    raw.player2Game?.result ?? null,
+    playerB !== null,
+  );
   return {
     bcpId: raw.id,
     eventBcpId: eventId,

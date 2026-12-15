@@ -15,6 +15,7 @@ import {
   parseItems,
   RawArmyList,
   RawEventDetail,
+  RawEventGame,
   RawEventSearchItem,
   RawPairing,
   RawPlayer,
@@ -698,6 +699,16 @@ describe('mapPairing', () => {
     });
   });
 
+  it('maps two explicit losses and leaves a zero score without both codes unresolved', () => {
+    const points = { 'p1-gamePoints': 0, 'p2-gamePoints': 0 };
+    const losses = { ...points, 'p1-gameResult': 0, 'p2-gameResult': '0' };
+    expect(mapPairing(pairing(losses), 'E1')?.result).toBe('double_loss');
+    expect(mapPairing(pairing(points), 'E1')?.result).toBeNull();
+    expect(mapPairing(pairing({ ...points, 'p1-gameResult': 0 }), 'E1')?.result).toBeNull();
+    expect(mapPairing(pairing({ ...losses, 'p2-gameResult': '' }), 'E1')?.result).toBeNull();
+    expect(mapPairing(pairing(losses, null), 'E1')?.result).toBeNull();
+  });
+
   it('maps a bye (no player 2)', () => {
     expect(mapPairing(pairing({ 'p1-gameResult': 2 }, null), 'E1')).toMatchObject({
       playerBBcpId: null,
@@ -738,6 +749,16 @@ describe('mapEventGame', () => {
       firstTurn: null,
       result: 'a_win',
     });
+  });
+
+  it('distinguishes explicit losses from missing outcomes on the event feed', () => {
+    const parsed = (a: unknown, b: unknown) =>
+      parseBcp(RawEventGame, { ...base, player1Game: a, player2Game: b }, 'test');
+    const loss = { result: '0', points: 0 };
+    const pointsOnly = { points: 0 };
+    expect(mapEventGame(parsed(loss, loss), 'E1', 1)?.result).toBe('double_loss');
+    expect(mapEventGame(parsed(pointsOnly, pointsOnly), 'E1', 1)?.result).toBeNull();
+    expect(mapEventGame(parsed(loss, pointsOnly), 'E1', 1)?.result).toBeNull();
   });
 
   it('maps a draw, and a bye (no player 2) as a win for player 1', () => {

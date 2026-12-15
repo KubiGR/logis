@@ -75,6 +75,11 @@ export function GamesTable({ games, onShowList, eventId, knownPlayerIds }: Games
           </span>
           {side(game.playerA, game.firstTurn === 'a')}
           <div className={classes.score}>
+            {game.result === 'double_loss' && (
+              <Text span size="xs" fw={600}>
+                Double loss
+              </Text>
+            )}
             <div className={`${classes.scoreLine} ${classes.gameScore}`}>
               <span className={classes.scoreLabel}>Game points</span>{' '}
               <span className={classes.points}>

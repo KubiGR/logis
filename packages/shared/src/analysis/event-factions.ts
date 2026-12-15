@@ -1,3 +1,4 @@
+import { gameOutcome } from '../domain';
 import { isAllegiance } from '../factions';
 import type { EventFactionRow } from './matchup-schemas';
 import type { MatchupGame } from './matchups';
@@ -62,14 +63,14 @@ export function computeEventFactions(
     const a = game.a.faction;
     const b = game.b?.faction;
     if (!known(a) || !known(b) || a === b || game.result === null) continue;
-    const aScore = game.result === 'draw' ? 0.5 : game.result === 'a_win' ? 1 : 0;
-    for (const [faction, score] of [
-      [a, aScore],
-      [b, 1 - aScore],
+    for (const [faction, side] of [
+      [a, 'a'],
+      [b, 'b'],
     ] as const) {
+      const outcome = gameOutcome(game.result, side);
       const row = rowOf(faction);
       row.games += 1;
-      row.score += score;
+      row.score += outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0;
     }
   }
 

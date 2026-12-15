@@ -1,12 +1,11 @@
+import { gameOutcome } from '../domain';
 import type { EventAnalysisInput, GameRow } from './inputs';
 import { byId, computeBracketRounds, playerRefOf, roundsOf, tally } from './rounds';
 import type { Outcome, PlayerRound, TeamDetailResponse, TeamPlayerRow, Totals } from './schemas';
 
 function outcomeFor(game: GameRow, isA: boolean): Outcome | null {
   if (game.playerBId === null) return 'bye';
-  if (game.result === null) return null;
-  if (game.result === 'draw') return 'draw';
-  return (game.result === 'a_win') === isA ? 'win' : 'loss';
+  return game.result === null ? null : gameOutcome(game.result, isA ? 'a' : 'b');
 }
 
 /**
