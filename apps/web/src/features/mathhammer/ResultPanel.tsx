@@ -6,6 +6,7 @@ import { Breakdown } from './Breakdown';
 import { DamageChart } from './DamageChart';
 import { expected } from './expected';
 import type { MathhammerForm } from './form-state';
+import { ModelsSlainHint } from './ModelsSlainHint';
 import { MonteCarloCheck } from './MonteCarloCheck';
 import { ShareResult } from './ShareResult';
 import { WastedDamageHint } from './WastedDamageHint';
@@ -99,6 +100,7 @@ export function ResultPanel({
         <Group gap="xl" align="flex-start">
           <Stat
             label="Models slain"
+            labelContent={<ModelsSlainHint />}
             {...expectedStat(result.modelsSlain, result.averages.modelsSlain)}
           />
           <Stat

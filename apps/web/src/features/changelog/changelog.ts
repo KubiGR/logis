@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-mathhammer-models-slain-tooltip',
+    date: '2026-12-15',
+    title: 'Mathhammer explains the Models slain numbers',
+    body: 'A tooltip explains the whole-number median and why the average below it can be fractional.',
+  },
+  {
     id: '2026-12-15-mathhammer-wasted-summary-tooltips',
     date: '2026-12-15',
     title: 'Wasted damage help in more Mathhammer results',
