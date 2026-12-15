@@ -6,8 +6,10 @@ import {
   countDistinct,
   desc,
   eq,
+  exists,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lte,
   min,
@@ -19,7 +21,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client';
-import { events, fetchQueue, players } from '../db/schema';
+import { events, fetchQueue, games, players, teamMatchups } from '../db/schema';
 import { isEventBlocked } from './events';
 import { storedPairingRounds } from './pairings';
 import { eventRounds } from '../lib/rounds';
@@ -491,6 +493,81 @@ function newestJobPerTarget(db: Db, where?: SQL) {
       fetchQueue.round,
       desc(fetchQueue.id),
     );
+}
+
+const SCORE_REFRESH_INTERVAL_MS = 60 * 60_000;
+const SCORE_REFRESH_WINDOW_MS = 7 * 24 * SCORE_REFRESH_INTERVAL_MS;
+
+/** Completed round jobs due for a score refresh. Complete, empty and bye-only rounds stay idle. */
+export async function dueRoundScoreRefreshes(
+  db: Db,
+  candidates: Pick<
+    typeof events.$inferSelect,
+    'id' | 'startDate' | 'endDate' | 'blockedAt' | 'removedFromBcpAt'
+  >[],
+  now: Date,
+): Promise<Map<string, number[]>> {
+  const cutoff = now.getTime() - SCORE_REFRESH_WINDOW_MS;
+  const eventIds = candidates
+    .filter(
+      (event) =>
+        event.startDate <= now &&
+        event.blockedAt === null &&
+        event.removedFromBcpAt === null &&
+        (event.endDate ?? event.startDate).getTime() >= cutoff,
+    )
+    .map((event) => event.id);
+  const rounds = new Map<string, number[]>();
+  if (eventIds.length === 0) return rounds;
+
+  const latest = newestJobPerTarget(
+    db,
+    and(eq(fetchQueue.kind, 'pairings-round'), inArray(fetchQueue.eventId, eventIds)),
+  ).as('latest_round_job');
+  const due = await db
+    .select({ eventId: latest.eventId, round: latest.round })
+    .from(latest)
+    .where(
+      and(
+        eq(latest.status, 'done'),
+        lte(latest.finishedAt, new Date(now.getTime() - SCORE_REFRESH_INTERVAL_MS)),
+        or(
+          exists(
+            db
+              .select({ id: games.id })
+              .from(games)
+              .where(
+                and(
+                  eq(games.eventId, latest.eventId),
+                  eq(games.round, latest.round),
+                  isNotNull(games.playerBId),
+                  or(isNull(games.result), isNull(games.gamePointsA), isNull(games.gamePointsB)),
+                ),
+              ),
+          ),
+          exists(
+            db
+              .select({ id: teamMatchups.id })
+              .from(teamMatchups)
+              .where(
+                and(
+                  eq(teamMatchups.eventId, latest.eventId),
+                  eq(teamMatchups.round, latest.round),
+                  isNotNull(teamMatchups.teamBId),
+                  or(isNull(teamMatchups.pointsA), isNull(teamMatchups.pointsB)),
+                ),
+              ),
+          ),
+        ),
+      ),
+    );
+  for (const { eventId, round } of due) {
+    if (round === null) continue;
+    const pendingRounds = rounds.get(eventId);
+    if (pendingRounds) pendingRounds.push(round);
+    else rounds.set(eventId, [round]);
+  }
+  return rounds;
 }
 
 interface JobTotals {

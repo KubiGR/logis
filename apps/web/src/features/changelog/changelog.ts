@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-auto-refresh-missing-round-scores',
+    date: '2026-12-15',
+    title: 'Logis rechecks rounds with missing scores',
+    body: 'Automatic fetching rechecks recent rounds with missing scores, even when the previous fetch finished successfully.',
+  },
+  {
     id: '2026-12-15-copy-queue-errors',
     date: '2026-12-15',
     title: 'See and copy fetch queue errors',

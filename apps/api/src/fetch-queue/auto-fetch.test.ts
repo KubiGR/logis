@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, assert, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/client';
-import { events, fetchQueue } from '../db/schema';
+import { events, fetchQueue, games, teamMatchups } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { setAutoFetchEnabled } from '../repo/app-settings';
 import { setEventBlocked, upsertEventSummaries } from '../repo/events';
@@ -159,6 +159,83 @@ describe('AutoFetchPlanner', () => {
       );
       expect(await synced()).toBeInstanceOf(Date);
     });
+  });
+
+  it('refreshes old successful rounds with missing scores on small events', async () => {
+    const eventId = 'EVTTEAM0001';
+    const end = new Date(now.getTime() - 3 * 3_600_000);
+    const old = new Date(now.getTime() - 2 * 3_600_000);
+    await db
+      .update(events)
+      .set({
+        startDate: new Date(end.getTime() - 2 * 3_600_000),
+        endDate: end,
+        ended: true,
+        roundCount: 6,
+        lastSyncedAt: old,
+        pairingsSyncedAt: old,
+      })
+      .where(eq(events.id, eventId));
+    await db.insert(fetchQueue).values(
+      [1, 2, 3, 4, 5, 6].map((round) => ({
+        kind: 'pairings-round' as const,
+        eventId,
+        round,
+        status: round === 6 ? ('failed' as const) : ('done' as const),
+        finishedAt: round === 3 ? now : old,
+      })),
+    );
+    await db.insert(games).values(
+      [1, 2, 3, 5, 6].map((round) => ({
+        id: `G${round}`,
+        eventId,
+        round,
+        playerAId: 'P1',
+        playerBId: round === 5 ? null : 'P2',
+        result: 'a_win' as const,
+        gamePointsA: 90,
+        gamePointsB: round === 2 ? 60 : null,
+        raw: {},
+      })),
+    );
+    await db.insert(teamMatchups).values({
+      id: 'T4',
+      eventId,
+      round: 4,
+      teamAId: 'A',
+      teamBId: 'B',
+      pointsA: 10,
+      raw: {},
+    });
+    const auto = planner(BIG);
+    await auto.planOnce();
+    const queuedRounds = async () =>
+      (await jobs())
+        .filter((job) => job.eventId === eventId && job.status === 'queued')
+        .map((job) => job.round);
+    expect((await queuedRounds()).sort()).toEqual([1, 4]);
+    await auto.planOnce();
+    expect((await queuedRounds()).sort()).toEqual([1, 4]);
+
+    // An updated score ends refreshes for that round even after the job ages again.
+    await db.update(games).set({ gamePointsB: 55 }).where(eq(games.id, 'G1'));
+    for (const queued of (await jobs()).filter(
+      (job) => job.eventId === eventId && job.status === 'queued',
+    )) {
+      await db
+        .update(fetchQueue)
+        .set({ status: 'done', finishedAt: now })
+        .where(eq(fetchQueue.id, queued.id));
+    }
+    await auto.planOnce();
+    expect(await queuedRounds()).toEqual([]);
+    now = new Date(now.getTime() + 61 * 60_000);
+    await auto.planOnce();
+    expect((await queuedRounds()).sort()).toEqual([3, 4]);
+    await db.delete(fetchQueue).where(eq(fetchQueue.status, 'queued'));
+    now = new Date(end.getTime() + 8 * 86_400_000);
+    await auto.planOnce();
+    expect(await queuedRounds()).toEqual([]);
   });
 
   it('skips the catalogue refresh while BCP rejects the login (the queue is paused for it)', async () => {

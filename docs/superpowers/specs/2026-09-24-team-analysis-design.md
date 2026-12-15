@@ -46,6 +46,12 @@
 
 ## 4. The fetch queue
 
+- Automatic fetching also rechecks previously fetched rounds with missing game results or points
+  on a non-bye, or missing team-match points. This includes smaller events with stored pairings
+  and finished tracked events. A round is eligible one hour after its last successful fetch and
+  for up to seven days after the event ends. Open jobs and the latest failed jobs keep their
+  existing queue handling.
+
 Plan 3's `list_queue` becomes **`fetch_queue`**. It is renamed by a migration, and existing rows are kept as kind `list`.
 
 | Column                                                                                                            | Change                                                                                   |
