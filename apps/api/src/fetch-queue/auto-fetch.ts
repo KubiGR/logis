@@ -14,6 +14,7 @@ import type { Logger } from '../logger';
 import { getAutoFetchEnabled } from '../repo/app-settings';
 import {
   AUTO_PRIORITY,
+  dueRoundScoreRefreshes,
   enqueueEventLoad,
   enqueueEventPairings,
   enqueueLists,
@@ -136,21 +137,36 @@ export class AutoFetchPlanner {
       )
       .orderBy(desc(events.startDate), events.id);
 
+    const scoreRefreshes = await dueRoundScoreRefreshes(db, candidates, now);
     let planned = 0;
     let jobs = 0;
     for (const event of candidates) {
-      if (!isBigEvent(event, eventRule)) continue;
+      const rounds = scoreRefreshes.get(event.id);
+      const big = isBigEvent(event, eventRule);
+      if (!big && !rounds) continue;
       // BCP answered 404 for it: every job would fail. Refresh still tries, by hand.
       if (event.removedFromBcpAt !== null) continue;
       // An admin blocked it: Logis doesn't ask BCP for it at all.
       if (event.blockedAt !== null) continue;
       // Switched off mid-pass: stop adding work.
       if (!(await getAutoFetchEnabled(db))) break;
-      const upcoming = event.startDate > now;
-      const queued =
-        !upcoming && eventPhase(event, now) === 'finished'
-          ? await this.#planEvent(event)
-          : await this.#planLists(event, now, upcoming);
+      let queued = 0;
+      if (big) {
+        const upcoming = event.startDate > now;
+        queued =
+          !upcoming && eventPhase(event, now) === 'finished'
+            ? await this.#planEvent(event)
+            : await this.#planLists(event, now, upcoming);
+      }
+      if (rounds) {
+        queued += (
+          await enqueueEventPairings(db, event.id, {
+            rounds,
+            priority: AUTO_PRIORITY,
+            origin: 'auto',
+          })
+        ).queuedRounds;
+      }
       if (queued > 0) planned += 1;
       jobs += queued;
     }

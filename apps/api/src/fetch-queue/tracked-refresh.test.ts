@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/client';
-import { events, fetchQueue, syncRuns } from '../db/schema';
+import { events, fetchQueue, games, syncRuns } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { findEvent } from '../repo/events';
 import { trackEvent } from '../repo/service-trackers';
@@ -214,6 +214,35 @@ describe('planTrackedRefresh', () => {
     await trackEvent(db, 'yafka', 'BLOCKED', 'live', now);
     await planTrackedRefresh({ db, runner }, now);
     expect(await queued()).toEqual([]);
+  });
+
+  it('refreshes a finished tracked round with an unreported game after it was marked synced', async () => {
+    const eventId = 'INCOMPLETE';
+    await runningRtt(eventId, minutesAgo(90));
+    await db
+      .update(events)
+      .set({
+        startDate: minutesAgo(600),
+        endDate: minutesAgo(480),
+        ended: true,
+        pairingsSyncedAt: minutesAgo(90),
+      })
+      .where(eq(events.id, eventId));
+    await roundsFetched(eventId, minutesAgo(90));
+    await db.insert(games).values({
+      id: 'PENDING',
+      eventId,
+      round: 2,
+      playerAId: 'P1',
+      playerBId: 'P2',
+      raw: {},
+    });
+    await trackEvent(db, 'yafka', eventId, 'live', now);
+
+    await planTrackedRefresh({ db, runner }, now);
+    expect(await queued()).toEqual([
+      { eventId, kind: 'pairings-round', round: 2, origin: 'auto', priority: -10 },
+    ]);
   });
 
   it('stops once a finished event was loaded after its end with final pairings', async () => {

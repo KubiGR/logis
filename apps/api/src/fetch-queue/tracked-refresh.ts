@@ -4,6 +4,7 @@ import type { Logger } from '../logger';
 import { findEvent, type EventRow } from '../repo/events';
 import {
   AUTO_PRIORITY,
+  dueRoundScoreRefreshes,
   enqueueEventLoad,
   enqueueEventPairings,
   eventPairingsJobs,
@@ -59,12 +60,20 @@ async function queueDueWork(db: Db, event: EventRow, refresh: TrackerRefresh, no
   if (!jobs.loadFailed && stale && (!finished || event.lastSyncedAt < cutoff)) {
     await enqueueEventLoad(db, event.id, OPTIONS);
   }
-  if (upcoming || jobs.queuedRounds > 0 || (finished && event.pairingsSyncedAt)) return;
+  if (upcoming || jobs.queuedRounds > 0) return;
+  const scoreRefreshes = finished ? await dueRoundScoreRefreshes(db, [event], now) : null;
+  const roundsWithMissingScores = scoreRefreshes?.get(event.id) ?? [];
+  if (finished && event.pairingsSyncedAt) {
+    if (roundsWithMissingScores.length > 0)
+      await enqueueEventPairings(db, event.id, { ...OPTIONS, rounds: roundsWithMissingScores });
+    return;
+  }
 
   const { doneRounds } = await failedTargets(db, event.id);
   const failed = new Set(jobs.failedRounds);
   const rounds = eventRounds(event).filter((round) => {
     if (failed.has(round)) return false;
+    if (roundsWithMissingScores.includes(round)) return true;
     const fetched = doneRounds.get(round) ?? null;
     if (finished && roundFetchIsFinal(event, fetched, false, now)) return false;
     return fetched === null || now.getTime() - fetched.getTime() >= intervalMs;
