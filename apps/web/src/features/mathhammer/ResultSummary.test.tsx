@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/render';
 import { calculateForm } from './best';
@@ -24,6 +24,13 @@ describe('ResultSummary', () => {
     expect(bar).toHaveTextContent('Wipe');
     fireEvent.click(screen.getByRole('button', { name: 'Full result' }));
     expect(onShow).toHaveBeenCalled();
+  });
+
+  it('explains wasted damage in the summary on focus', async () => {
+    renderWithProviders(<ResultSummary outcome={calculateForm(defaultForm())} onShow={vi.fn()} />);
+    const summary = screen.getByRole('region', { name: 'Result summary' });
+    fireEvent.focus(within(summary).getByText('Wasted', { exact: true }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Averaged across all rolls');
   });
 
   it('says when it can’t calculate', () => {

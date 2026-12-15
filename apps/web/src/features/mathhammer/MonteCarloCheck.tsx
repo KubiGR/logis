@@ -1,7 +1,8 @@
 import type { Calculation, CalculationResult } from '@bcp/shared';
 import { Alert, Button, Group, Stack, Table, Text } from '@mantine/core';
 import { useState } from 'react';
-import { compareRows, runMonteCarlo, type MonteCarlo } from './monte-carlo';
+import { compareRows, runMonteCarlo, WASTED_DAMAGE_AVERAGE, type MonteCarlo } from './monte-carlo';
+import { WastedDamageHint } from './WastedDamageHint';
 
 /**
  * A check on the exact result: rolls the same setup die by die, game after game, and sets the
@@ -60,7 +61,11 @@ export function MonteCarloCheck({
             {rows.map((r) => (
               <Table.Tr key={r.label}>
                 <Table.Th scope="row" fw={500}>
-                  {r.label}
+                  {r.label === WASTED_DAMAGE_AVERAGE ? (
+                    <WastedDamageHint>{r.label}</WastedDamageHint>
+                  ) : (
+                    r.label
+                  )}
                 </Table.Th>
                 <Table.Td ta="right" className="numeric">
                   {r.exact}

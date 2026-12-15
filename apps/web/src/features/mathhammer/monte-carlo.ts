@@ -52,6 +52,8 @@ const signed = (n: number, digits: number, unit = '') => {
 };
 const mean = (dist: number[]) => dist.reduce((sum, p, n) => sum + p * n, 0);
 
+export const WASTED_DAMAGE_AVERAGE = 'Wasted damage (average)';
+
 /** The exact numbers beside the rolled ones, and how far apart they are. */
 export function compareRows(
   exact: CalculationResult,
@@ -78,7 +80,7 @@ export function compareRows(
       0,
     ),
     row('Wounds dealt (average)', exact.averages.woundsDealt, mean(sim.woundsDealt)),
-    row('Wasted damage (average)', exact.averages.wasted, sim.wasted),
+    row(WASTED_DAMAGE_AVERAGE, exact.averages.wasted, sim.wasted),
     {
       label: 'Wipe',
       exact: pct(exact.wipe),

@@ -23,5 +23,8 @@ describe('MonteCarloCheck', () => {
     }
     expect(table.getByRole('rowheader', { name: 'Wipe' })).toBeInTheDocument();
     expect(screen.getByText(/5,000 games/)).toBeInTheDocument();
+    const wasted = table.getByRole('rowheader', { name: 'Wasted damage (average)' });
+    fireEvent.focus(within(wasted).getByText('Wasted damage (average)'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Averaged across all rolls');
   });
 });
