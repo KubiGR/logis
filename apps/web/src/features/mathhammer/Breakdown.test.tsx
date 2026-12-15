@@ -1,5 +1,5 @@
 import type { WeaponStep } from '@bcp/shared';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '../../test/render';
 import { Breakdown } from './Breakdown';
@@ -70,6 +70,16 @@ describe('Breakdown', () => {
     expect(fist.getByText('0.25 devastating')).toBeInTheDocument();
     // Saves that differ between the target's models: the first allocated's save, marked.
     expect(fist.getByText('≈0.75')).toBeInTheDocument();
+  });
+
+  it('explains the average wasted damage when the column heading receives focus', async () => {
+    renderWithProviders(<Breakdown steps={steps} />);
+    const heading = screen.getByRole('columnheader', { name: 'Wasted' });
+    fireEvent.focus(within(heading).getByText('Wasted'));
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Averaged across all rolls');
+    expect(tooltip).toHaveTextContent('a model’s remaining wounds');
+    expect(tooltip).toHaveTextContent('after the target unit is wiped');
   });
 
   it('counts models slain in whole models (the median’s rise), the average beneath', () => {

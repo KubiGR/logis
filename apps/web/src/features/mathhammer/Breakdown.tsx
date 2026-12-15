@@ -1,6 +1,7 @@
 import type { WeaponStep } from '@bcp/shared';
 import { Stack, Table, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
+import { HoverHint } from '../../components/HoverHint';
 
 const two = (n: number) => n.toFixed(2);
 
@@ -129,7 +130,18 @@ export function Breakdown({
               <Table.Th ta="right">Wounds</Table.Th>
               <Table.Th ta="right">Unsaved</Table.Th>
               <Table.Th ta="right">Damage dealt</Table.Th>
-              <Table.Th ta="right">Wasted</Table.Th>
+              <Table.Th ta="right">
+                {fit ? (
+                  'Wasted'
+                ) : (
+                  <HoverHint
+                    width={240}
+                    hint="Averaged across all rolls. Includes damage beyond a model’s remaining wounds and damage after the target unit is wiped."
+                  >
+                    Wasted
+                  </HoverHint>
+                )}
+              </Table.Th>
               <Table.Th ta="right">Models slain</Table.Th>
             </Table.Tr>
           </Table.Thead>

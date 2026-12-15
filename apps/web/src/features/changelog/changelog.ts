@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-mathhammer-wasted-tooltip',
+    date: '2026-12-15',
+    title: 'Mathhammer explains wasted damage',
+    body: 'The Wasted column explains how the average includes excess damage on individual models and after a unit is wiped.',
+  },
+  {
     id: '2026-12-14-mathhammer-charged-default',
     date: '2026-12-14',
     title: 'Mathhammer starts with Charged on',
