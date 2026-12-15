@@ -1,18 +1,11 @@
-import type { TournamentPhase } from '../domain';
+import { gameOutcome, type Side, type TournamentPhase } from '../domain';
 import type { EventAnalysisInput, GameRow, PlayerRow } from './inputs';
-import { byId, outcomeOf, playerRefOf, roundsOf, tally } from './rounds';
+import { byId, playerRefOf, roundsOf, tally } from './rounds';
 import type { GroupRow, GroupsResponse, Outcome, ShadowResult } from './schemas';
 
-type Side = 'a' | 'b';
-
-/** One side's outcome: BCP's result when it has one, else from the points (a bye is a win). */
 function outcomeFor(game: GameRow, side: Side): Outcome | null {
   if (game.playerBId === null) return 'bye';
-  if (game.result === 'draw') return 'draw';
-  if (game.result !== null) return (game.result === 'a_win') === (side === 'a') ? 'win' : 'loss';
-  const [own, other] =
-    side === 'a' ? [game.gamePointsA, game.gamePointsB] : [game.gamePointsB, game.gamePointsA];
-  return outcomeOf(own, other, true);
+  return game.result === null ? null : gameOutcome(game.result, side);
 }
 
 /** One side's score: VP when the game has both, else game points; the player's first. */

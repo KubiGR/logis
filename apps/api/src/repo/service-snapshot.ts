@@ -1,3 +1,4 @@
+import { gameOutcome, type GameResult } from '@bcp/shared';
 import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { events, games, players, teamMatchups, teams } from '../db/schema';
@@ -51,7 +52,7 @@ export interface SnapshotGame {
   vpB: number | null;
   gamePointsA: number | null;
   gamePointsB: number | null;
-  result: 'a_win' | 'b_win' | 'draw' | null;
+  result: GameResult | null;
 }
 
 export interface SnapshotTeamGame {
@@ -97,17 +98,22 @@ function departedPlayers(rows: GameRow[], rostered: Set<string>): SnapshotPlayer
   >();
   const records = new Map<string, WinLoss>();
   for (const row of rows) {
-    for (const [id, side, won, lost] of [
-      [row.playerAId, 'player1', 'a_win', 'b_win'],
-      [row.playerBId, 'player2', 'b_win', 'a_win'],
+    for (const [id, side, rawKey] of [
+      [row.playerAId, 'a', 'player1'],
+      [row.playerBId, 'b', 'player2'],
     ] as const) {
       if (id === null || rostered.has(id)) continue;
       const record = records.get(id) ?? { wins: 0, draws: 0, losses: 0 };
-      if (row.result === won) record.wins += 1;
-      else if (row.result === lost) record.losses += 1;
-      else if (row.result === 'draw') record.draws += 1;
+      if (row.result !== null) {
+        const outcome = gameOutcome(row.result, side);
+        if (outcome === 'win') record.wins += 1;
+        else if (outcome === 'loss') record.losses += 1;
+        else record.draws += 1;
+      }
       records.set(id, record);
-      const entry = (row.raw as Partial<Record<string, Partial<RawPairingPlayer>>> | null)?.[side];
+      const entry = (row.raw as Partial<Record<string, Partial<RawPairingPlayer>>> | null)?.[
+        rawKey
+      ];
       const name = text([text(entry?.firstName), text(entry?.lastName)].filter(Boolean).join(' '));
       if (entry?.id !== id || name === null) continue;
       const seen = latest.get(id);

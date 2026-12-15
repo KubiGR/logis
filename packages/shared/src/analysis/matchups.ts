@@ -1,4 +1,4 @@
-import type { GameResult } from '../domain';
+import { gameOutcome, type GameResult } from '../domain';
 import { isAllegiance } from '../factions';
 import type { CellGame, DetachmentRow, FactionMatrix, MatrixCell } from './matchup-schemas';
 
@@ -85,14 +85,12 @@ function sidesOf(games: MatchupGame[], filter: MatchupFilter): SidedGame[] {
     const b = game.b === null ? null : withFaction(game.b);
     if (!a || !b || result === null) continue;
     if (filter.side === 'both' && (!sideMatches(a, filter) || !sideMatches(b, filter))) continue;
-    const aOutcome: Outcome = result === 'draw' ? 'draw' : result === 'a_win' ? 'win' : 'loss';
-    const bOutcome: Outcome = aOutcome === 'draw' ? 'draw' : aOutcome === 'win' ? 'loss' : 'win';
     const pairs: SidedGame[] = [
       {
         game,
         row: a,
         col: b,
-        outcome: aOutcome,
+        outcome: gameOutcome(result, 'a'),
         rowPoints: game.pointsA,
         colPoints: game.pointsB,
       },
@@ -100,7 +98,7 @@ function sidesOf(games: MatchupGame[], filter: MatchupFilter): SidedGame[] {
         game,
         row: b,
         col: a,
-        outcome: bOutcome,
+        outcome: gameOutcome(result, 'b'),
         rowPoints: game.pointsB,
         colPoints: game.pointsA,
       },

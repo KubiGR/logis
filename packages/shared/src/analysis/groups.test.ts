@@ -167,6 +167,27 @@ describe('buildGroups', () => {
     ]);
   });
 
+  it('counts both sides of a double loss and leaves a score without an outcome unresolved', () => {
+    const standings = buildGroups(
+      {
+        ...input([]),
+        games: [
+          { ...g(1, 'A1', 'A2', 0, 0), result: 'double_loss' },
+          { ...g(1, 'A3', 'A4', 0, 0), result: null },
+        ],
+      },
+      phases,
+    );
+    const rows = standings?.groups[0]?.rows ?? [];
+    const record = (id: string) => rows.find((row) => row.player.id === id);
+    for (const id of ['A1', 'A2']) {
+      expect(record(id)).toMatchObject({ wins: 0, draws: 0, losses: 1 });
+    }
+    for (const id of ['A3', 'A4']) {
+      expect(record(id)).toMatchObject({ wins: 0, draws: 0, losses: 0 });
+    }
+  });
+
   it('marks the top N as qualified, provisionally until the shadow round has pairings', () => {
     const groups = buildGroups(input(shadowGames), phases)?.groups ?? [];
     expect(groups[0]?.provisional).toBe(false);

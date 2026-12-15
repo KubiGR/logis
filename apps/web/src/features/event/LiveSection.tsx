@@ -75,6 +75,11 @@ function RecentLine({ result, labels }: { result: RecentResult; labels?: Record<
           {gameScore(game)}
         </Text>{' '}
         {game.playerB?.name ?? 'Bye'}
+        {game.result === 'double_loss' && (
+          <Text span size="xs" c="dimmed">
+            {' · Double loss'}
+          </Text>
+        )}
       </Text>
     </li>
   );

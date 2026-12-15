@@ -51,6 +51,15 @@ describe('GamesTable', () => {
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
 
+  it('labels Double loss only for the game with that result', () => {
+    renderTable([
+      game({ result: 'double_loss', gamePointsA: 0, gamePointsB: 0 }),
+      game({ id: 'G2', result: null, gamePointsA: 0, gamePointsB: 0 }),
+    ]);
+    expect(screen.getAllByText('0–0')).toHaveLength(2);
+    expect(screen.getByText('Double loss')).toBeInTheDocument();
+  });
+
   it('shows both players’ rank and Elo badges', async () => {
     stubFetchRoutes({
       'GET /api/rankings/top': {

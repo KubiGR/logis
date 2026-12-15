@@ -28,7 +28,7 @@ const auditColumns = {
 
 export const syncKind = pgEnum('sync_kind', ['catalog', 'event', 'pairings', 'lists']);
 export const syncStatus = pgEnum('sync_status', ['queued', 'running', 'succeeded', 'failed']);
-export const gameResult = pgEnum('game_result', ['a_win', 'b_win', 'draw']);
+export const gameResult = pgEnum('game_result', ['a_win', 'b_win', 'draw', 'double_loss']);
 export const side = pgEnum('side', ['a', 'b']);
 
 /** Primary keys are BCP ids throughout. */
