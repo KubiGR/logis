@@ -98,6 +98,8 @@ All state changes require a JSON body and pass the Host guard, as today.
   - N counts players with `listStatus === 'available'` who pass the rule, calculated in the browser from the loaded players.
   - Items where N is 0 are disabled.
   - Choosing an item POSTs the queue request and shows a notification built from the response.
+- The Queue shows the last error and retry time on jobs waiting to retry. Recent errors and
+  final failures have a Copy error action that includes the event, job and diagnostic.
 - **Event queue line**, shown when `counts.listsQueued > 0` or `listsFailed > 0`:
   - "N queued · M fetched · K failed · about T left", with **Cancel queued** and **Retry failed**.
   - While `listsQueued > 0`, the event and players queries refetch every 5 s.

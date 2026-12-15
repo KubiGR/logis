@@ -248,10 +248,11 @@ export async function retryJobLater(
   id: number,
   notBefore: Date,
   error: string,
+  errorCode: string,
 ): Promise<void> {
   await db
     .update(fetchQueue)
-    .set({ status: 'queued', notBefore, error })
+    .set({ status: 'queued', notBefore, error, errorCode })
     .where(eq(fetchQueue.id, id));
 }
 
@@ -355,6 +356,25 @@ export async function retryFailedJobs(db: Db, eventId?: string, only?: 'pairings
   );
 }
 
+const publicQueueErrorCodes = new Set([
+  'BCP_AUTH',
+  'BCP_SCHEMA_MISMATCH',
+  'BCP_UNAVAILABLE',
+  'EVENT_BLOCKED',
+  'NOT_FOUND',
+  NO_LIST_CODE,
+]);
+
+/** Older retry rows have no code. Keep their recognised BCP validation diagnostic. */
+function queueError(error: string | null, code: string | null): string | null {
+  if (error === null) return null;
+  if (code === null && /^BCP response from \/v1\/[^ ]+ had an unexpected shape(?:$|:)/.test(error))
+    return error;
+  return code !== null && publicQueueErrorCodes.has(code)
+    ? error
+    : 'The fetch job encountered an error.';
+}
+
 /** What a job is about, for the Queue page. */
 const jobColumns = {
   id: fetchQueue.id,
@@ -391,7 +411,14 @@ export async function queueDetails(
       .where(and(eq(fetchQueue.status, 'failed'), eventNotBlocked, isNewestTry(db)))
       .orderBy(desc(fetchQueue.finishedAt), desc(fetchQueue.id)),
     db
-      .select({ ...jobColumns, status: fetchQueue.status, origin: fetchQueue.origin })
+      .select({
+        ...jobColumns,
+        status: fetchQueue.status,
+        origin: fetchQueue.origin,
+        error: fetchQueue.error,
+        errorCode: fetchQueue.errorCode,
+        notBefore: fetchQueue.notBefore,
+      })
       .from(fetchQueue)
       .innerJoin(events, eq(events.id, fetchQueue.eventId))
       .leftJoin(players, eq(players.id, fetchQueue.playerId))
@@ -415,16 +442,19 @@ export async function queueDetails(
       code,
       final: code === NO_LIST_CODE,
       count: rows.length,
-      jobs: rows.slice(0, perReason).map(({ errorCode: _code, failedAt, ...job }) => ({
+      jobs: rows.slice(0, perReason).map(({ errorCode, error, failedAt, ...job }) => ({
         ...job,
+        error: queueError(error, errorCode),
         failedAt: failedAt?.toISOString() ?? null,
       })),
     }))
     .sort((a, b) => Number(a.final) - Number(b.final) || b.count - a.count);
   return {
     failures,
-    next: upcoming.map((job) => ({
+    next: upcoming.map(({ notBefore, error, ...job }) => ({
       ...job,
+      error: queueError(error, job.errorCode),
+      retryAt: job.status === 'queued' && error !== null ? notBefore.toISOString() : null,
       status: job.status === 'fetching' ? ('fetching' as const) : ('queued' as const),
     })),
   };

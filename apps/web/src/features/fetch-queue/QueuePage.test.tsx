@@ -1,6 +1,6 @@
 import type { FetchQueueState, QueueDetails } from '@bcp/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderWithRouter, stubFetchRoutes } from '../../test/render';
 import { listJobTotals } from '../../test/sample-data';
 import { QueuePage } from './QueuePage';
@@ -117,6 +117,51 @@ describe('QueuePage', () => {
     expect(rows[0]?.textContent).toContain('Cara Cole');
     expect(rows[0]?.textContent).toContain('Fetching');
     expect(rows[1]?.textContent).toContain('Background');
+  });
+
+  it('shows and copies the error from a round waiting to retry', async () => {
+    const error = 'BCP response had an unexpected shape: player2Game.points (Invalid input)';
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      stubFetchRoutes(
+        routes(
+          details({
+            failures: [],
+            next: [
+              {
+                ...job,
+                id: 8,
+                playerName: null,
+                kind: 'pairings-round',
+                round: 4,
+                status: 'queued',
+                origin: 'user',
+                error,
+                errorCode: 'BCP_SCHEMA_MISMATCH',
+                retryAt: '2030-01-01T00:00:00.000Z',
+              },
+            ],
+          }),
+        ),
+      );
+      renderWithRouter(<QueuePage />);
+      const next = within(await screen.findByRole('list', { name: 'Up next' }));
+      expect(next.getByText(error)).toBeInTheDocument();
+      expect(next.getByText(/Retry after/)).toBeInTheDocument();
+      fireEvent.click(next.getByRole('button', { name: 'Copy error' }));
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(expect.stringContaining(error));
+      });
+      const copied = writeText.mock.calls[0]?.[0];
+      expect(copied).toContain('Round 4');
+      expect(copied).toContain('BCP_SCHEMA_MISMATCH');
+      expect(copied).toContain('Queue job 8');
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 
   it("names a pairings round by BCP's label when it has one", async () => {

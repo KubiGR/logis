@@ -14,7 +14,12 @@ import type { TournamentSource } from '../bcp/source';
 import type { Db } from '../db/client';
 import { events, fetchQueue as fetchQueueTable, players, teams } from '../db/schema';
 import { upsertEventDetail, upsertEventSummaries } from '../repo/events';
-import { claimNextJob, enqueueEventPairings, markJobFailed } from '../repo/fetch-queue';
+import {
+  claimNextJob,
+  enqueueEventPairings,
+  markJobFailed,
+  retryJobLater,
+} from '../repo/fetch-queue';
 import { createTestDb, resetDb } from '../db/test-db';
 import type { FetchQueueWorker } from '../fetch-queue/worker';
 import { SyncRunner } from '../sync/runner';
@@ -254,6 +259,46 @@ describe('fetch queue routes', () => {
     expect(
       await json(await send('POST', '/api/fetch-queue/retry-failed', { code: 'BCP_UNAVAILABLE' })),
     ).toEqual({ requeued: 1 });
+  });
+
+  it('shows the last BCP error and retry time for a queued round', async () => {
+    await upsertEventDetail(db, await sampleSource().getEvent(EVENT));
+    await enqueueEventPairings(db, EVENT, { rounds: [4], priority: 10 });
+    const job = await claimNextJob(db, new Date(Date.now() + 60_000));
+    if (job === null) throw new Error('nothing claimed');
+    const retryAt = '2030-01-01T00:00:00.000Z';
+    const error =
+      'BCP response from /v1/events/EVTTEAM0001/pairings[23] had an unexpected shape: player2Game.points (Invalid input)';
+    await retryJobLater(db, job.id, new Date(retryAt), error, 'BCP_SCHEMA_MISMATCH');
+
+    const details = await json<QueueDetails>(await app.request('/api/fetch-queue/details'));
+    expect(details.failures).toEqual([]);
+    expect(details.next).toEqual([
+      expect.objectContaining({
+        id: job.id,
+        status: 'queued',
+        error,
+        errorCode: 'BCP_SCHEMA_MISMATCH',
+        retryAt,
+      }),
+    ]);
+
+    await db.update(fetchQueueTable).set({ errorCode: null }).where(eq(fetchQueueTable.id, job.id));
+    const legacy = await json<QueueDetails>(await app.request('/api/fetch-queue/details'));
+    expect(legacy.next[0]).toMatchObject({ error, errorCode: null, retryAt });
+
+    await retryJobLater(
+      db,
+      job.id,
+      new Date(retryAt),
+      'Unexpected database exception with internal details',
+      'INTERNAL',
+    );
+    const internal = await json<QueueDetails>(await app.request('/api/fetch-queue/details'));
+    expect(internal.next[0]).toMatchObject({
+      errorCode: 'INTERNAL',
+      error: 'The fetch job encountered an error.',
+    });
   });
 
   it("names a pairings job's round by BCP's label when it has one", async () => {
