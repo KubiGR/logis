@@ -12,3 +12,14 @@
   flex: 1 1 200px;
   text-align: right;
 }
+
+.error {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.errorText {
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

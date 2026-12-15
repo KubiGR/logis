@@ -578,6 +578,9 @@ export const QueueDetailsSchema = z.object({
     QueueJobSchema.extend({
       status: z.enum(['queued', 'fetching']),
       origin: z.enum(['user', 'auto']),
+      error: z.string().nullable().optional(),
+      errorCode: z.string().nullable().optional(),
+      retryAt: z.iso.datetime().nullable().optional(),
     }),
   ),
 });

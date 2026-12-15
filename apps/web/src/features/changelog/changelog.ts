@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-15-copy-queue-errors',
+    date: '2026-12-15',
+    title: 'See and copy fetch queue errors',
+    body: 'The Queue shows the last error while a job waits to retry and lets you copy it with the event and job details.',
+  },
+  {
     id: '2026-12-15-round-pairings-partial-results',
     date: '2026-12-15',
     title: 'Rounds load with partial BCP scores',

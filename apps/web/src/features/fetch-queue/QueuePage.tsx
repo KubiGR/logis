@@ -1,5 +1,5 @@
 import type { QueueDetails } from '@bcp/shared';
-import { Accordion, Badge, Button, Group, Stack, Text } from '@mantine/core';
+import { Accordion, Badge, Button, CopyButton, Group, Stack, Text } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnchorLink } from '../../components/AnchorLink';
 import { Panel } from '../../components/Panel';
@@ -43,11 +43,25 @@ function JobCard({
   job,
   note,
   noteColor,
+  error,
+  errorCode,
+  retryAt,
 }: {
-  job: Pick<Job, 'kind' | 'playerName' | 'round' | 'roundLabel' | 'eventId' | 'eventName'>;
+  job: Pick<Job, 'id' | 'kind' | 'playerName' | 'round' | 'roundLabel' | 'eventId' | 'eventName'>;
   note: string;
   noteColor?: string;
+  error?: string | null;
+  errorCode?: string | null;
+  retryAt?: string | null;
 }) {
+  const report = [
+    `${job.eventName} · ${whatOf(job)}`,
+    `Queue job ${String(job.id)} · Event ${job.eventId}`,
+    errorCode,
+    error,
+  ]
+    .filter(Boolean)
+    .join('\n');
   return (
     <div role="listitem">
       <Card dense>
@@ -65,6 +79,26 @@ function JobCard({
         <Text size="xs" c={noteColor ?? 'dimmed'} className={classes.note}>
           {note}
         </Text>
+        {error && (
+          <Group className={classes.error} gap="sm" align="flex-start">
+            <div className={classes.errorText}>
+              <Text size="xs" fw={600} c="red.3">
+                Last error
+              </Text>
+              <Text size="xs">{error}</Text>
+              {retryAt && (
+                <Text size="xs" c="dimmed">{`Retry after ${formatDateTime(retryAt)}`}</Text>
+              )}
+            </div>
+            <CopyButton value={report}>
+              {({ copied, copy }) => (
+                <Button size="compact-xs" variant="light" onClick={copy} aria-live="polite">
+                  {copied ? 'Copied' : 'Copy error'}
+                </Button>
+              )}
+            </CopyButton>
+          </Group>
+        )}
       </Card>
     </div>
   );
@@ -124,13 +158,14 @@ function FailureGroup({ failure }: { failure: Failure }) {
               key={job.id}
               job={job}
               note={[
-                job.error ?? 'No error given',
                 `${String(job.attempts)} ${job.attempts === 1 ? 'try' : 'tries'}`,
                 job.failedAt ? formatDateTime(job.failedAt) : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
               noteColor="red.3"
+              error={job.error}
+              errorCode={failure.code}
             />
           ))}
         </div>
@@ -199,6 +234,9 @@ export function QueuePage() {
                       job={job}
                       note={`${job.status === 'fetching' ? 'Fetching' : 'Queued'} · ${job.origin === 'user' ? 'You' : 'Background'}`}
                       noteColor={job.status === 'fetching' ? 'neon.4' : undefined}
+                      error={job.error}
+                      errorCode={job.errorCode}
+                      retryAt={job.retryAt}
                     />
                   ))}
                 </div>

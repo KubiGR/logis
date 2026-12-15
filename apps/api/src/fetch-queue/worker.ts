@@ -327,6 +327,7 @@ export class FetchQueueWorker {
           claimed.id,
           new Date(this.#now().getTime() + wait),
           messageOf(error),
+          code,
         );
         return log('retry', 'info', details);
       }
