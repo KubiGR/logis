@@ -32,6 +32,8 @@
 - Byes appear as a game with no `player2`.
 - Bracket (pod) rounds are only partly exposed. Round 6 had one team matchup (5 games). Other pod games appear only in each player's `total_games`, with no opponent, and are ignored.
 - `/v1/pairings` without `pairingType`, or with `teamPairingId`, answers HTTP 409.
+- Either side’s result or game points can be absent, even when the side object exists. Missing
+  values stay unset and the rest of the round still imports.
 
 ## 3. Pairings sync
 

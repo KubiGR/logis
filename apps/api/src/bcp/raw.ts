@@ -194,7 +194,8 @@ export const RawTeam = z.object({
 });
 export type RawTeam = z.output<typeof RawTeam>;
 
-const RawSideResult = z.object({ result: bcpNumber, points: bcpNumber }).nullish();
+// BCP sometimes returns a side object before its result or points are populated.
+const RawSideResult = z.object({ result: optionalNumber, points: optionalNumber }).nullish();
 
 export const RawTeamPairing = z.object({
   id: z.string(),
