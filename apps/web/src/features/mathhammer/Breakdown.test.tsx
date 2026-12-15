@@ -82,6 +82,15 @@ describe('Breakdown', () => {
     expect(tooltip).toHaveTextContent('after the target unit is wiped');
   });
 
+  it('explains the running median and average from the Models slain column heading', async () => {
+    renderWithProviders(<Breakdown steps={steps} />);
+    const heading = screen.getByRole('columnheader', { name: 'Models slain' });
+    fireEvent.focus(within(heading).getByText('Models slain'));
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('running median');
+    expect(tooltip).toHaveTextContent('The average uses every roll and can be fractional.');
+  });
+
   it('counts models slain in whole models (the median’s rise), the average beneath', () => {
     renderWithProviders(<Breakdown steps={steps} />);
     const rifle = row('Bolt rifle');

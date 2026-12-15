@@ -1,6 +1,7 @@
 import type { WeaponStep } from '@bcp/shared';
 import { Stack, Table, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
+import { ModelsSlainHint } from './ModelsSlainHint';
 import { WastedDamageHint } from './WastedDamageHint';
 
 const two = (n: number) => n.toFixed(2);
@@ -133,7 +134,7 @@ export function Breakdown({
               <Table.Th ta="right">
                 {fit ? 'Wasted' : <WastedDamageHint>Wasted</WastedDamageHint>}
               </Table.Th>
-              <Table.Th ta="right">Models slain</Table.Th>
+              <Table.Th ta="right">{fit ? 'Models slain' : <ModelsSlainHint breakdown />}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

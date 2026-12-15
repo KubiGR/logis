@@ -137,6 +137,8 @@ roll ignores modifiers that make it worse, other than the attack's own AP).
 - Averages: wounds dealt, models slain, wasted (overkill) damage. The wasted damage tooltip in both result summaries, the breakdown, and the Monte Carlo table
   explains that the figure is averaged across all rolls and includes damage beyond a model’s
   remaining wounds and damage after the target unit is wiped.
+- The Models slain tooltip explains the whole-number median and fractional average. A weapon’s
+  whole number in the breakdown is its contribution to the running median.
 - Chances: models slain "at least N" (bar chart and table), wounds dealt, wiping the unit, the
   leader slain (attached units).
 - The allocation order used ("Nob group last").
