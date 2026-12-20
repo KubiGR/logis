@@ -9,3 +9,10 @@
     max-width: 9rem;
   }
 }
+
+/* The admin marker only says who you are: a phone's header has no room for it. */
+@media (max-width: 35.99375em) {
+  .adminMarker {
+    display: none;
+  }
+}

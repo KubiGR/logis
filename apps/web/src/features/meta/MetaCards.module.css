@@ -42,9 +42,28 @@
   white-space: nowrap;
 }
 
+/* On a phone the strip may wrap and each figure grows to fit its text (large text settings,
+   narrow screens), so nothing runs past the card's right edge. */
 @media (max-width: 47.99em) {
   .figure[data-phone-hidden] {
     display: none;
+  }
+
+  .figures {
+    flex-shrink: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 4px;
+  }
+
+  .figure {
+    flex: 0 0 auto;
+    min-width: 3.9rem;
+  }
+
+  .figure[data-wide] {
+    min-width: 5rem;
   }
 }
 

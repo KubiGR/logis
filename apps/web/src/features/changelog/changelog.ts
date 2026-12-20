@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-20-meta-fits-phones',
+    date: '2026-12-20',
+    title: 'Meta fits on phones',
+    body: 'On a phone, Meta’s figures and the header stay on screen, even with larger text.',
+  },
+  {
     id: '2026-12-15-bcp-double-loss',
     date: '2026-12-15',
     title: 'Double losses in round results',
