@@ -100,6 +100,11 @@
 }
 
 @media (max-width: 35.99375em) {
+  /* Closer together, so the queue status, icons and account all stay on a phone's screen. */
+  .header .actions {
+    gap: var(--mantine-spacing-xs);
+  }
+
   .brand {
     font-size: 13px;
     letter-spacing: 0.04em;
@@ -118,5 +123,12 @@
     padding-top: 0;
     font-size: 8px;
     line-height: 10px;
+  }
+}
+
+/* The smallest phones: the byline would push the header's icons off the screen. */
+@media (max-width: 22.49375em) {
+  .byline {
+    display: none;
   }
 }

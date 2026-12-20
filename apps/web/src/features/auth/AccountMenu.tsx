@@ -17,7 +17,12 @@ export function AccountMenu() {
   // admin is marked, as admin rights come from the server's settings.
   if (data?.authRequired === true && data.access === true) {
     return data.user?.role === 'admin' ? (
-      <Badge variant="outline" color="neon" size="sm" className={classes.account}>
+      <Badge
+        variant="outline"
+        color="neon"
+        size="sm"
+        className={`${classes.account} ${classes.adminMarker}`}
+      >
         Admin
       </Badge>
     ) : null;
