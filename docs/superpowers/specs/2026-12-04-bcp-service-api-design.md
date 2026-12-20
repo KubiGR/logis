@@ -80,7 +80,9 @@ Idempotent. Body (optional):
 Before the start date, `live` tracking refreshes event details and registrations about every
 15 minutes. `standard` tracking keeps the first load until the start. Pairing refreshes begin at
 the start for both modes. Once finished, the event is loaded once more after its end and then
-left alone.
+left alone, except that a `live` event's details are reloaded hourly for 30 days after its end, so
+an organizer reopening it or moving its end date on BCP brings it back to running (and `complete`
+back to `false`).
 
 If Logis has never loaded the event, this queues an event load at `AUTO_PRIORITY` and returns
 straight away. It never fetches from BCP inside the request.
@@ -196,7 +198,7 @@ Body:
 
 - `syncedAt` / `pairingsSyncedAt`: Logis's `lastSyncedAt` / `pairingsSyncedAt`; either can be null.
 - `complete`: the event has ended, was loaded after its end, and every round's pairings are final
-  (`roundFetchIsFinal`). A client can stop polling a complete event.
+  (`roundFetchIsFinal`). A client can stop polling a complete event, except one it tracks `live`, which can reopen.
 
 Field rules for `snapshot` (the meaning of today's `logis-bcp-snapshot.sql`, now owned by Logis):
 
