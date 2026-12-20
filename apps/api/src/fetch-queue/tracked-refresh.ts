@@ -21,6 +21,12 @@ export const TRACKED_REFRESH_MS: Record<TrackerRefresh, number> = {
   live: 15 * 60_000,
   standard: 2 * 60 * 60_000,
 };
+/**
+ * A live event that finished is reloaded this often for this long after, so Logis sees when an
+ * organizer reopens it or moves its end date on BCP (a club league that ran past its listed end).
+ */
+export const FINISHED_RECHECK_MS = 60 * 60_000;
+export const FINISHED_RECHECK_WINDOW_MS = 30 * 24 * 60 * 60_000;
 /** How often the planner looks; under the live interval so a live event is never late by much. */
 export const TRACKED_PLAN_INTERVAL_MS = 5 * 60_000;
 const OPTIONS = { priority: AUTO_PRIORITY, origin: 'auto' as const };
@@ -46,7 +52,8 @@ async function loadIfDue(deps: Deps, eventId: string, intervalMs: number, now: D
 
 /**
  * Queues what a loaded tracked event needs: its detail and roster once stale, and every round not
- * fetched within the interval, until the event is over and its pairings final. Failed jobs are
+ * fetched within the interval, until the event is over and its pairings final. A finished live
+ * event's detail is still reloaded hourly for 30 days (FINISHED_RECHECK_MS). Failed jobs are
  * left for an admin to retry, as for every other event.
  */
 async function queueDueWork(db: Db, event: EventRow, refresh: TrackerRefresh, now: Date) {
@@ -56,8 +63,13 @@ async function queueDueWork(db: Db, event: EventRow, refresh: TrackerRefresh, no
   const jobs = await eventPairingsJobs(db, event.id);
   const cutoff = eventFinishedBy(event);
   const finished = event.ended || cutoff <= now;
-  const stale = now.getTime() - event.lastSyncedAt.getTime() >= intervalMs;
-  if (!jobs.loadFailed && stale && (!finished || event.lastSyncedAt < cutoff)) {
+  const age = now.getTime() - event.lastSyncedAt.getTime();
+  const stale = age >= intervalMs;
+  const recheck =
+    refresh === 'live' &&
+    age >= FINISHED_RECHECK_MS &&
+    now.getTime() - cutoff.getTime() < FINISHED_RECHECK_WINDOW_MS;
+  if (!jobs.loadFailed && stale && (!finished || event.lastSyncedAt < cutoff || recheck)) {
     await enqueueEventLoad(db, event.id, OPTIONS);
   }
   if (upcoming || jobs.queuedRounds > 0) return;

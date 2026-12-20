@@ -218,7 +218,7 @@ describe('planTrackedRefresh', () => {
 
   it('refreshes a finished tracked round with an unreported game after it was marked synced', async () => {
     const eventId = 'INCOMPLETE';
-    await runningRtt(eventId, minutesAgo(90));
+    await runningRtt(eventId, minutesAgo(30));
     await db
       .update(events)
       .set({
@@ -245,20 +245,45 @@ describe('planTrackedRefresh', () => {
     ]);
   });
 
-  it('stops once a finished event was loaded after its end with final pairings', async () => {
-    await runningRtt('DONE', new Date('2026-12-04T09:00:00Z'));
+  /** A tracked event that ended at `endDate`, last loaded at `syncedAt` with final pairings. */
+  async function finished(id: string, refresh: 'live' | 'standard', endDate: Date, syncedAt: Date) {
+    await runningRtt(id, syncedAt);
     await db
       .update(events)
       .set({
-        startDate: new Date('2026-11-28T10:00:00Z'),
-        endDate: new Date('2026-11-28T20:00:00Z'),
+        startDate: new Date(endDate.getTime() - 10 * 3_600_000),
+        endDate,
         ended: true,
-        pairingsSyncedAt: new Date('2026-12-04T09:00:00Z'),
+        pairingsSyncedAt: syncedAt,
       })
-      .where(eq(events.id, 'DONE'));
-    await roundsFetched('DONE', new Date('2026-12-04T09:00:00Z'));
-    await trackEvent(db, 'yafka', 'DONE', 'live', now);
+      .where(eq(events.id, id));
+    await roundsFetched(id, syncedAt);
+    await trackEvent(db, 'yafka', id, refresh, now);
+  }
+
+  it('stops once a finished event was loaded after its end with final pairings', async () => {
+    await finished(
+      'DONE',
+      'live',
+      new Date('2026-10-28T20:00:00Z'),
+      new Date('2026-11-04T09:00:00Z'),
+    );
+    await finished(
+      'STANDARD',
+      'standard',
+      new Date('2026-11-28T20:00:00Z'),
+      new Date('2026-12-04T09:00:00Z'),
+    );
     await planTrackedRefresh({ db, runner }, now);
     expect(await queued()).toEqual([]);
+  });
+
+  it('reloads a live event that finished in the last 30 days hourly, so a reopening or a later end date is seen', async () => {
+    await finished('REOPENED', 'live', new Date('2026-11-28T20:00:00Z'), minutesAgo(61));
+    await finished('CHECKED', 'live', new Date('2026-11-28T20:00:00Z'), minutesAgo(30));
+    await planTrackedRefresh({ db, runner }, now);
+    expect(await queued()).toEqual([
+      { eventId: 'REOPENED', kind: 'event', round: null, origin: 'auto', priority: -10 },
+    ]);
   });
 });
