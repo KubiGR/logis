@@ -66,8 +66,6 @@
   align-items: baseline;
   gap: 4px var(--mantine-spacing-md);
   margin: 0;
-  padding-bottom: var(--mantine-spacing-xs);
-  border-bottom: 1px solid rgb(255 255 255 / 0.07);
   font-weight: inherit;
   font-size: inherit;
 }
