@@ -234,6 +234,18 @@ describe('DetachmentNamesCard', () => {
     expect(known.queryByText('War Horde')).not.toBeInTheDocument();
   });
 
+  it('starts on All factions when the only name to link was read without a faction', async () => {
+    stubFetchRoutes({
+      'GET /api/auth/me': authOff,
+      'GET /api/detachments': names({
+        unsure: [{ name: 'Sin Facción', lists: 1, factions: [] }],
+      }),
+    });
+    renderWithProviders(<DetachmentNamesCard />);
+    expect(await screen.findByRole('combobox', { name: 'Faction' })).toHaveValue('All factions');
+    expect(screen.getByText('Sin Facción')).toBeInTheDocument();
+  });
+
   it('advances to the next army after the final out-of-faction to-do', async () => {
     const first = { faction: 'Chaos Daemons', name: 'Wreckas', lists: 2, bsdataFactions: [] };
     const second = { ...first, name: 'Blood Legion' };

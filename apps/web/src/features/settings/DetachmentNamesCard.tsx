@@ -337,7 +337,10 @@ export function DetachmentNamesCard({
     else onFactionChange(value === ALL ? ALL_FACTIONS : value);
   };
   const factions = data ? factionOptions(data, picked, section) : [];
-  const faction = picked ?? factions[0]?.value ?? ALL;
+  // A name read without a faction counts under none: with nothing else to do, start on all.
+  const factionless = section === 'names' && data?.unsure.some((u) => u.factions.length === 0);
+  const firstTodo = factions[0]?.count ? factions[0].value : factionless ? ALL : undefined;
+  const faction = picked ?? firstTodo ?? factions[0]?.value ?? ALL;
   const work = (edits: DetachmentEdit[]) => {
     if (data && faction !== ALL) {
       const hadTodos = factions.some((option) => option.value === faction && option.count > 0);
