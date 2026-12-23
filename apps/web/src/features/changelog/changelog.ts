@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-23-mathhammer-remembers',
+    date: '2026-12-23',
+    title: 'Mathhammer remembers your setup',
+    body: 'Your units, lists, edits and settings are there when you come back on the same device. Start over clears them.',
+  },
+  {
     id: '2026-12-23-mathhammer-defender-cp-reroll',
     date: '2026-12-23',
     title: 'Defender CP re-rolls in Mathhammer',

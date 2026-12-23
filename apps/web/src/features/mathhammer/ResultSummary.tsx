@@ -45,7 +45,11 @@ export function ResultSummary({ outcome, onShow }: { outcome: Outcome; onShow: (
         ) : (
           <div className={`numeric ${classes.stats}`}>
             {stats(outcome).map(([label, value]) => (
-              <Text size="sm" key={label}>
+              <Text
+                size="sm"
+                key={label}
+                className={label.endsWith('CP re-roll') ? classes.wide : undefined}
+              >
                 <span className={classes.label}>
                   {label === 'Wasted' ? <WastedDamageHint>{label}</WastedDamageHint> : label}
                 </span>{' '}

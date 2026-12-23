@@ -13,9 +13,22 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { z } from 'zod';
 import { SearchSelect } from '../../components/SearchSelect';
 import { pickableUnits } from './datasheet-form';
+import { useRemembered } from './remembered';
 import { readList, storedListQuery, storedListsQuery } from './mathhammer-queries';
+
+/** Where a side's unit is picked from. */
+export const PickSource = z.enum(['unit', 'list']);
+
+/** Where the list comes from and the unit picked in it. */
+const ListPick = z.object({
+  from: z.enum(['paste', 'bcp']),
+  search: z.string(),
+  playerId: z.string().nullable(),
+  unitIndex: z.string().nullable(),
+});
 
 /** Names a list unit and its attached characters couldn't read, each once. */
 const unreadOf = (list: MathhammerList, index: number) => [
@@ -51,7 +64,8 @@ function saveList(label: string, text: string) {
 
 /**
  * Picks a unit from an army list: pasted (GW app or NewRecruit export) or a stored BCP list found
- * by player or event. "Use" fills the side. The pasted list is remembered in this browser.
+ * by player or event. "Use" fills the side. The list and the unit picked are remembered in this
+ * browser.
  */
 export function ListPicker({
   label,
@@ -60,14 +74,17 @@ export function ListPicker({
   label: string;
   onPick: (list: MathhammerList, index: number) => void;
 }) {
-  const [from, setFrom] = useState<'paste' | 'bcp'>('paste');
+  const [pick, setPick] = useRemembered(`list-unit:${label}`, ListPick, () => ({
+    from: 'paste' as const,
+    search: '',
+    playerId: null,
+    unitIndex: null,
+  }));
+  const { from, search, playerId, unitIndex } = pick;
   const [text, setText] = useState(() => savedList(label));
   // The text read (the saved one comes back read).
   const [readText, setReadText] = useState(text);
-  const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 300);
-  const [playerId, setPlayerId] = useState<string | null>(null);
-  const [unitIndex, setUnitIndex] = useState<string | null>(null);
   const pasted = useQuery({
     queryKey: ['mathhammer', 'read-list', readText],
     queryFn: () => readList(readText),
@@ -112,8 +129,7 @@ export function ListPicker({
         ]}
         value={from}
         onChange={(value) => {
-          setFrom(value === 'bcp' ? 'bcp' : 'paste');
-          setUnitIndex(null);
+          setPick({ ...pick, from: value === 'bcp' ? 'bcp' : 'paste', unitIndex: null });
         }}
       />
       {from === 'paste' ? (
@@ -134,7 +150,7 @@ export function ListPicker({
             loading={pasted.isFetching}
             disabled={text.trim() === ''}
             onClick={() => {
-              setUnitIndex(null);
+              setPick({ ...pick, unitIndex: null });
               setReadText(text);
               saveList(label, text);
               // The same text again: read it again.
@@ -154,7 +170,7 @@ export function ListPicker({
             value={search}
             rightSection={searching ? <Loader size={14} /> : null}
             onChange={(event) => {
-              setSearch(event.currentTarget.value);
+              setPick({ ...pick, search: event.currentTarget.value });
             }}
           />
           {!searching && lists.length > 0 && (
@@ -169,8 +185,7 @@ export function ListPicker({
               }))}
               value={playerId}
               onChange={(value) => {
-                setPlayerId(value);
-                setUnitIndex(null);
+                setPick({ ...pick, playerId: value, unitIndex: null });
               }}
             />
           )}
@@ -200,7 +215,9 @@ export function ListPicker({
             w={360}
             data={units.map((u) => ({ value: String(u.index), label: u.label }))}
             value={unitIndex}
-            onChange={setUnitIndex}
+            onChange={(value) => {
+              setPick({ ...pick, unitIndex: value });
+            }}
           />
           <Button
             size="xs"

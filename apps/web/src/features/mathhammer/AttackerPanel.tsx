@@ -18,7 +18,8 @@ import {
   type WeaponRow,
 } from './form-state';
 import { DiceInput } from './inputs';
-import { hasSavedList, ListPicker } from './ListPicker';
+import { hasSavedList, ListPicker, PickSource } from './ListPicker';
+import { useRemembered } from './remembered';
 import { SwitchesEditor } from './SwitchesEditor';
 import { UnitPicker } from './UnitPicker';
 import { WeaponEditor } from './WeaponEditor';
@@ -37,7 +38,7 @@ export function AttackerPanel({
   best: Record<string, string>;
   onChange: (next: MathhammerForm) => void;
 }) {
-  const [from, setFrom] = useState<'unit' | 'list'>(() =>
+  const [from, setFrom] = useRemembered('source:Attacker', PickSource, () =>
     hasSavedList('Attacker') ? 'list' : 'unit',
   );
   // Weapons that sit out stay hidden behind one line per reason, unless asked for.
@@ -169,6 +170,7 @@ export function AttackerPanel({
             <UnitPicker
               key={form.unitKey}
               label="Attacker"
+              fills={form.unitKey}
               onPick={(sheet, size, attached) => {
                 use({ ...form, ...attackerFrom(sheet, size, attached) });
               }}

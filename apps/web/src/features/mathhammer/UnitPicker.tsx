@@ -1,10 +1,11 @@
 import { SPACE_MARINES, type UnitDatasheet } from '@bcp/shared';
 import { Alert, Button, Group, MultiSelect, Select, Stack } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { z } from 'zod';
 import { SearchSelect } from '../../components/SearchSelect';
 import { factionsQuery, unitsQuery } from './mathhammer-queries';
 import { Check } from './inputs';
+import { useRemembered } from './remembered';
 import { FactionIcon, renderFactionOption } from '../../components/FactionIcon';
 
 const sizeLabel = (sheet: UnitDatasheet, index: number) => {
@@ -41,22 +42,42 @@ function datasheetLabels(sheets: UnitDatasheet[]) {
   };
 }
 
+const UnitPick = z.object({
+  /** The attacking unit it was picked for. */
+  fills: z.string(),
+  faction: z.string().nullable(),
+  unitId: z.string().nullable(),
+  size: z.string(),
+  attachIds: z.array(z.string()),
+  showAll: z.boolean(),
+});
+
 /**
  * Picks a unit from 39k.pro's datasheets: faction, unit, size and attached characters (only
  * those that can lead or support it, unless "show all"). "Use" fills the side.
+ * The last pick is remembered in this browser.
  */
 export function UnitPicker({
   label,
+  fills = '',
   onPick,
 }: {
   label: string;
+  /** The attacking unit it fills: another unit's pick isn't shown. */
+  fills?: string;
   onPick: (sheet: UnitDatasheet, sizeIndex: number, attached: UnitDatasheet[]) => void;
 }) {
-  const [faction, setFaction] = useState<string | null>(null);
-  const [unitId, setUnitId] = useState<string | null>(null);
-  const [size, setSize] = useState('0');
-  const [attachIds, setAttachIds] = useState<string[]>([]);
-  const [showAll, setShowAll] = useState(false);
+  const nothing = {
+    fills,
+    faction: null,
+    unitId: null,
+    size: '0',
+    attachIds: [],
+    showAll: false,
+  };
+  const [last, setPick] = useRemembered(`unit:${label}`, UnitPick, () => nothing);
+  const pick = last.fills === fills ? last : nothing;
+  const { faction, unitId, size, attachIds, showAll } = pick;
   const factions = useQuery(factionsQuery);
   const units = useQuery({ ...unitsQuery(faction ?? ''), enabled: faction !== null });
 
@@ -89,9 +110,7 @@ export function UnitPicker({
           data={(factions.data?.factions ?? []).map((f) => f.faction)}
           value={faction}
           onChange={(next) => {
-            setFaction(next);
-            setUnitId(null);
-            setAttachIds([]);
+            setPick({ ...pick, faction: next, unitId: null, attachIds: [] });
           }}
         />
         <SearchSelect
@@ -105,9 +124,7 @@ export function UnitPicker({
           }))}
           value={unitId}
           onChange={(next) => {
-            setUnitId(next);
-            setSize('0');
-            setAttachIds([]);
+            setPick({ ...pick, unitId: next, size: '0', attachIds: [] });
           }}
         />
         {sheet !== undefined && sheet.sizes.length > 1 && (
@@ -119,7 +136,7 @@ export function UnitPicker({
             data={sheet.sizes.map((_, i) => ({ value: String(i), label: sizeLabel(sheet, i) }))}
             value={size}
             onChange={(next) => {
-              setSize(next ?? '0');
+              setPick({ ...pick, size: next ?? '0' });
             }}
           />
         )}
@@ -132,9 +149,17 @@ export function UnitPicker({
             w={300}
             data={characters.map((c) => ({ value: c.id, label: labelOf(c) }))}
             value={attachIds}
-            onChange={setAttachIds}
+            onChange={(next) => {
+              setPick({ ...pick, attachIds: next });
+            }}
           />
-          <Check label="Show all characters" checked={showAll} onChange={setShowAll} />
+          <Check
+            label="Show all characters"
+            checked={showAll}
+            onChange={(next) => {
+              setPick({ ...pick, showAll: next });
+            }}
+          />
           <Button
             size="xs"
             onClick={() => {
