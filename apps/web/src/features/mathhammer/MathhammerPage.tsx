@@ -4,6 +4,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { AttackerPanel } from './AttackerPanel';
 import { DefenderPanel } from './DefenderPanel';
 import { calculateForm } from './best';
+import { withCommandReroll } from './command-reroll';
 import { defaultForm } from './form-state';
 import { ResultPanel, type Outcome } from './ResultPanel';
 import { ResultSummary } from './ResultSummary';
@@ -29,7 +30,10 @@ export function MathhammerPage() {
   const [form, setForm] = useState(initialForm);
   // Typing stays quick while a big calculation catches up.
   const settled = useDeferredValue(form);
-  const outcome = useMemo<Outcome>(() => calculateForm(settled), [settled]);
+  const outcome = useMemo<Outcome>(() => {
+    const plain = calculateForm(settled);
+    return settled.cpReroll ? withCommandReroll(plain) : plain;
+  }, [settled]);
   const [step, setStep] = useState<Step>('attacker');
 
   const attacker = (
@@ -53,7 +57,14 @@ export function MathhammerPage() {
   );
   const result = (
     <div role="region" aria-label="Full result">
-      <ResultPanel outcome={outcome} form={settled} />
+      <ResultPanel
+        outcome={outcome}
+        form={settled}
+        cpReroll={form.cpReroll}
+        onCpReroll={(cpReroll) => {
+          setForm({ ...form, cpReroll });
+        }}
+      />
     </div>
   );
   const stepAt = STEPS.findIndex((s) => s.value === step);

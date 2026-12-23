@@ -58,6 +58,40 @@ describe('MathhammerPage', () => {
     expect(screen.queryByRole('group', { name: 'Weapon 1' })).toBeNull();
   });
 
+  it('counts a CP re-roll where it helps most and shows what each use gains', () => {
+    renderWithProviders(<MathhammerPage />);
+    goTo('Result');
+    expect(screen.queryByRole('table', { name: 'CP re-roll gains' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a CP re-roll' }));
+    // 10 shots hitting on 3+ (Heavy against cover), wounding on 5+, saved on 6+ after AP -1.
+    // Hit: P(a miss) × 2/3 × 1/3 × 5/6. Wound: P(a failed wound) × 1/3 × 5/6.
+    const hit = (1 - (2 / 3) ** 10) * (2 / 3) * (1 / 3) * (5 / 6);
+    const wound = (1 - (1 - (2 / 3) * (2 / 3)) ** 10) * (1 / 3) * (5 / 6);
+    const rows = within(screen.getByRole('table', { name: 'CP re-roll gains' })).getAllByRole(
+      'row',
+    );
+    expect(rows.slice(1).map((row) => row.textContent)).toEqual([
+      expect.stringMatching(`^Bolt rifle: wound roll\\+${wound.toFixed(2)}`) as string,
+      expect.stringMatching(`^Bolt rifle: hit roll\\+${hit.toFixed(2)}`) as string,
+    ]);
+    const mean = 10 * (2 / 3) * (1 / 3) * (5 / 6);
+    expect(screen.getByLabelText('Models slain')).toHaveTextContent(
+      `average ${(mean + wound).toFixed(2)}`,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(screen.getByTestId('share-card')).toHaveTextContent(
+      'CP re-roll: Bolt rifle: wound roll',
+    );
+  });
+
+  it('says when a CP re-roll adds nothing', () => {
+    renderWithProviders(<MathhammerPage />);
+    fireEvent.change(weapon().getByLabelText('Weapons'), { target: { value: '0' } });
+    goTo('Result');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use a CP re-roll' }));
+    expect(screen.getByText('A CP re-roll adds nothing here.')).toBeInTheDocument();
+  });
+
   it('offers to share the result as an image', () => {
     renderWithProviders(<MathhammerPage />);
     goTo('Result');

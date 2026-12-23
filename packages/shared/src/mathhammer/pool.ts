@@ -46,11 +46,13 @@ export interface Kernel {
 /**
  * The outcome of exactly n dice, for n = 0, 1, 2, … asked in order. With "re-roll one die": if
  * any die failed without being re-rolled, one such die (a 0,0 outcome) is rolled again with
- * `fresh`.
+ * `fresh`; with `times` 2 (the unit's own and a CP re-roll), a second such die too.
  */
-function powers(kernel: Kernel, fresh: Joint | null): (n: number) => Joint {
+function powers(kernel: Kernel, fresh: Joint | null, times: 1 | 2 = 1): (n: number) => Joint {
   let power: Joint = [[1]];
   let clean: Joint = [[1]];
+  /** Exactly one die failed without being re-rolled. */
+  let oneFail: Joint = [];
   let done = 0;
   const noFail: Joint = kernel.joint.map((row) => [...row]);
   const origin = noFail[0] ?? [];
@@ -58,14 +60,22 @@ function powers(kernel: Kernel, fresh: Joint | null): (n: number) => Joint {
   return (n) => {
     while (done < n) {
       power = convolveJoint(power, kernel.joint);
-      if (fresh !== null) clean = convolveJoint(clean, noFail);
+      if (fresh !== null) {
+        oneFail = convolveJoint(oneFail, noFail);
+        addInto(oneFail, clean, kernel.freeFail);
+        clean = convolveJoint(clean, noFail);
+      }
       done += 1;
     }
     if (fresh === null || n === 0) return power;
     const someFail: Joint = power.map((row) => [...row]);
     addInto(someFail, clean, -1);
     const out: Joint = clean.map((row) => [...row]);
-    addInto(out, convolveJoint(someFail, fresh), 1);
+    if (times === 2) {
+      addInto(someFail, oneFail, -1);
+      addInto(out, convolveJoint(oneFail, fresh), 1);
+      addInto(out, convolveJoint(convolveJoint(someFail, fresh), fresh), 1);
+    } else addInto(out, convolveJoint(someFail, fresh), 1);
     return out;
   };
 }
@@ -77,11 +87,14 @@ export interface PoolRules {
   hit: RollOdds | null;
   /** Odds without any re-roll, for "re-roll one die"; null when not used. */
   hitOneDie: RollOdds | null;
+  /** How many dice "re-roll one die" covers: 2 with a CP re-roll beside the unit's own. */
+  hitOneDieTimes?: 1 | 2;
   /** Extra hits per critical hit (Sustained Hits). */
   sustained: Dist | null;
   lethal: boolean;
   wound: RollOdds;
   woundOneDie: RollOdds | null;
+  woundOneDieTimes?: 1 | 2;
   /** Critical wounds are a separate kind (Devastating Wounds, or a better AP/D). */
   critSpecial: boolean;
 }
@@ -108,6 +121,7 @@ function hitStage(rules: PoolRules): Joint {
   const hits = powers(
     hitKernel(rules.hit),
     rules.hitOneDie === null || rules.hit === null ? null : hitKernel(rules.hitOneDie).joint,
+    rules.hitOneDieTimes,
   );
   const afterHits: Joint = [];
   rules.attacks.forEach((p, n) => {
@@ -134,6 +148,7 @@ export function weaponPool(rules: PoolRules, afterHits: Joint = hitStage(rules))
   const wounds = powers(
     woundKernel(rules.wound),
     rules.woundOneDie === null ? null : woundKernel(rules.woundOneDie).joint,
+    rules.woundOneDieTimes,
   );
   const result: Joint = [];
   afterHits.forEach((row, rolls) => {
@@ -162,9 +177,16 @@ export interface PoolAverages {
 
 const mean = (dist: Dist) => dist.reduce((sum, p, value) => sum + p * value, 0);
 
-/** The chance that some of n dice (n from `counts`) failed without a re-roll. */
-const someFreeFail = (counts: number[], freeFail: number) =>
-  counts.reduce((sum, p, n) => sum + p * (1 - (1 - freeFail) ** n), 0);
+/**
+ * How many dice "re-roll one die" re-rolls on average: the chance that some of n dice (n from
+ * `counts`) failed without a re-roll, plus, for a second re-roll, that two or more did.
+ */
+const freeFailsRerolled = (counts: number[], freeFail: number, times: 1 | 2 = 1) =>
+  counts.reduce((sum, p, n) => {
+    const none = (1 - freeFail) ** n;
+    const one = n === 0 ? 0 : n * freeFail * (1 - freeFail) ** (n - 1);
+    return sum + p * (1 - none + (times === 2 ? 1 - none - one : 0));
+  }, 0);
 
 /**
  * Exact averages of `weaponPool`'s stages. Averages add up die by die; "re-roll one die" adds a
@@ -182,7 +204,10 @@ export function poolAverages(rules: PoolRules, afterHits: Joint = hitStage(rules
   let hit = { hits: attacks, crit: 0, sustained: 0, lethal: 0 };
   if (rules.hit !== null) {
     const die = perHitDie(rules.hit);
-    const again = rules.hitOneDie === null ? 0 : someFreeFail(rules.attacks, rules.hit.freeFail);
+    const again =
+      rules.hitOneDie === null
+        ? 0
+        : freeFailsRerolled(rules.attacks, rules.hit.freeFail, rules.hitOneDieTimes);
     const fresh = rules.hitOneDie === null ? die : perHitDie(rules.hitOneDie);
     hit = {
       hits: attacks * die.hits + again * fresh.hits,
@@ -197,7 +222,10 @@ export function poolAverages(rules: PoolRules, afterHits: Joint = hitStage(rules
     rolls[n] = row.reduce((sum, p) => sum + p, 0);
   });
   const rolled = mean(rolls);
-  const again = rules.woundOneDie === null ? 0 : someFreeFail(rolls, rules.wound.freeFail);
+  const again =
+    rules.woundOneDie === null
+      ? 0
+      : freeFailsRerolled(rolls, rules.wound.freeFail, rules.woundOneDieTimes);
   const fresh = rules.woundOneDie ?? rules.wound;
   return {
     attacks,

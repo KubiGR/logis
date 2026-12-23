@@ -21,12 +21,13 @@ import {
   type Tagged,
   type Vector,
 } from './resolve';
-import { convolve, parseDice, point, type Dist } from './dice';
+import { convolve, diceShape, parseDice, point, rerollLowest, type Dist } from './dice';
 import { poolWithAverages, type PoolAverages, type PoolRules } from './pool';
 import { capModifier, rollOdds, woundNeeded, type Classify, type Reroll } from './rolls';
 import type {
   Calculation,
   CalculationResult,
+  CommandReroll,
   Defender,
   DefenderGroup,
   Situation,
@@ -61,6 +62,13 @@ function toughnessOf(state: State, defender: Defender): number {
 const modelsOf = (state: State, defender: Defender) =>
   defender.groups.reduce((sum, _, g) => sum + (state[g * 2] ?? 0), 0);
 
+/** One-off re-rolls a weapon may use: the unit's "re-roll one die", and the CP re-roll. */
+interface OneOffs {
+  hit: boolean;
+  wound: boolean;
+  command: CommandReroll['roll'] | null;
+}
+
 interface WeaponSetup {
   pool: PoolRules;
   normal: SaveProfile;
@@ -76,7 +84,7 @@ function setUp(
   situation: Situation,
   toughness: number,
   targetModels: number,
-  oneDie: { hit: boolean; wound: boolean },
+  oneDie: OneOffs,
 ): WeaponSetup {
   const m = weapon.mods;
   const ranged = !weapon.melee;
@@ -90,13 +98,19 @@ function setUp(
     const at = changed(value);
     perModel[at] = (perModel[at] ?? 0) + p;
   });
+  // A CP re-roll changes the total of every model's dice, not one model's.
+  const shape = oneDie.command === 'attacks' ? diceShape(weapon.attacks) : null;
+  let attacks: Dist = [1];
+  if (shape !== null) {
+    attacks = rerollLowest(shape, weapon.models, (sum) => changed(Math.max(0, sum + shape.add)));
+    perModel = [1];
+  }
   if (ranged && situation.halfRange && weapon.rapidFire !== null) {
     perModel = convolve(perModel, dice(weapon.rapidFire));
   }
   const fives = Math.floor(targetModels / 5);
   const bonus = (weapon.blast ?? 0) * fives + (weapon.cleave ?? 0) * fives;
   if (bonus > 0) perModel = convolve(perModel, point(bonus));
-  let attacks: Dist = [1];
   for (let i = 0; i < weapon.models; i += 1) attacks = convolve(attacks, perModel);
 
   // Hit roll.
@@ -132,6 +146,7 @@ function setUp(
     return face + hitModifier >= skill ? 1 : 0;
   };
   const hitRerolls = !snap && !indirect;
+  const command = { hit: oneDie.command === 'hit', wound: oneDie.command === 'wound' };
   const hitReroll: Reroll = hitRerolls ? m.hitReroll : 'none';
 
   // Wound roll.
@@ -160,6 +175,7 @@ function setUp(
     raw,
     reroll: m.damageReroll,
     oneDie: m.damageRerollOneDie,
+    command: oneDie.command === 'damage',
     final: (value) => {
       let d = Math.max(1, value + melta + m.damageModifier + extra);
       if (!m.ignoreDamageReduction) {
@@ -178,11 +194,16 @@ function setUp(
     pool: {
       attacks,
       hit: m.torrent ? null : rollOdds(classifyHit, hitReroll),
-      hitOneDie: m.torrent || !hitRerolls || !oneDie.hit ? null : rollOdds(classifyHit, 'none'),
+      hitOneDie:
+        m.torrent || !hitRerolls || !(oneDie.hit || command.hit)
+          ? null
+          : rollOdds(classifyHit, 'none'),
+      hitOneDieTimes: oneDie.hit && command.hit ? 2 : 1,
       sustained: m.sustainedHits === null || m.torrent ? null : dice(m.sustainedHits),
       lethal: m.lethalHits && !m.torrent,
       wound: rollOdds(classifyWound, m.woundReroll),
-      woundOneDie: oneDie.wound ? rollOdds(classifyWound, 'none') : null,
+      woundOneDie: oneDie.wound || command.wound ? rollOdds(classifyWound, 'none') : null,
+      woundOneDieTimes: oneDie.wound && command.wound ? 2 : 1,
       critSpecial: special,
     },
     normal: { ap: ap(0), saveModifier, damage: attackDamage(0) },
@@ -195,6 +216,7 @@ function setUp(
           raw,
           reroll: m.damageReroll,
           oneDie: m.damageRerollOneDie,
+          command: oneDie.command === 'damage',
           // Mortal wounds equal to D: the defender's damage reduction doesn't apply.
           final: (value) => Math.max(1, value + melta + m.damageModifier + m.critDamage),
         }
@@ -216,7 +238,7 @@ function resolveWeapon(
   weapon: Weapon,
   calculation: Calculation,
   priority: number[],
-  oneDie: { hit: boolean; wound: boolean },
+  oneDie: OneOffs,
   prepared: Map<string, Prepared>,
 ): {
   vector: Vector;
@@ -319,8 +341,11 @@ function resolveWeapon(
     }
   }
   // Where the target is already gone the weapon still fires: what would have got through the
-  // first models allocated is wasted.
-  if (gone > 0) wasted += gone * volleyAtNothing(weapon, calculation, priority, oneDie);
+  // first models allocated is wasted. Nobody spends a CP on that.
+  if (gone > 0) {
+    const free = { ...oneDie, command: null };
+    wasted += gone * volleyAtNothing(weapon, calculation, priority, free);
+  }
   return { vector: out, wasted, parts: used };
 }
 
@@ -332,7 +357,7 @@ function volleyAtNothing(
   weapon: Weapon,
   calculation: Calculation,
   priority: number[],
-  oneDie: { hit: boolean; wound: boolean },
+  oneDie: OneOffs,
 ): number {
   const { defender, situation } = calculation;
   const first = defender.groups[priority[0] ?? 0];
@@ -536,11 +561,13 @@ export function calculate(calculation: Calculation): CalculationResult {
   // "Re-roll one die" for hits/wounds: the unit's first weapon that has it uses it.
   let hitOneDie = true;
   let woundOneDie = true;
-  for (const weapon of calculation.weapons) {
+  for (const [index, weapon] of calculation.weapons.entries()) {
     if (weapon.models <= 0) continue;
-    const oneDie = {
+    const { commandReroll } = calculation;
+    const oneDie: OneOffs = {
       hit: hitOneDie && weapon.mods.hitRerollOneDie,
       wound: woundOneDie && weapon.mods.woundRerollOneDie,
+      command: commandReroll?.weapon === index ? commandReroll.roll : null,
     };
     if (oneDie.hit) hitOneDie = false;
     if (oneDie.wound) woundOneDie = false;

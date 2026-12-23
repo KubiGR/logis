@@ -3,6 +3,7 @@ import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { toBlob } from 'html-to-image';
 import { useRef, useState } from 'react';
 import { Breakdown } from './Breakdown';
+import { commandRerollLabel } from './command-reroll';
 import { DamageChart } from './DamageChart';
 import { attackingUnits, unitLabel, type MathhammerForm } from './form-state';
 import { expectedStat, percent } from './ResultPanel';
@@ -24,7 +25,12 @@ function ShareCard({ form, calculation, result }: ShareProps) {
   const defender = form.defender.source ?? 'Defender';
   const { phase } = form;
   const target = defenderSummary(calculation.defender);
-  const applied = appliedModifiers(form);
+  const applied = [
+    ...appliedModifiers(form),
+    ...(calculation.commandReroll
+      ? [`CP re-roll: ${commandRerollLabel(calculation, calculation.commandReroll)}`]
+      : []),
+  ];
   // The unit's own switches are listed once, under Modifiers applied, not on every weapon.
   // (With several units each weapon keeps its tags: they can differ from unit to unit.)
   const unitLabels = new Set(units.length > 1 ? [] : modLabels(form.unit));

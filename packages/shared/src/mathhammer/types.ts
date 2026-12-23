@@ -118,12 +118,24 @@ export interface Situation {
   armourOfContempt: boolean;
 }
 
+/**
+ * One die re-rolled with the Command Re-roll stratagem (1 CP), on one weapon (its index): a failed
+ * hit or wound, the lowest attacks die when below average, or the first damage roll that should
+ * take more wounds off its model when re-rolled.
+ */
+export interface CommandReroll {
+  weapon: number;
+  roll: 'attacks' | 'hit' | 'wound' | 'damage';
+}
+
 export interface Calculation {
   weapons: Weapon[];
   defender: Defender;
   situation: Situation;
   /** Mortal wounds after all weapons (e.g. "D3"); null for none. */
   flatMortals: string | null;
+  /** The attacker's CP re-roll, on top of any re-rolls the weapons have. */
+  commandReroll?: CommandReroll | null;
 }
 
 /** One weapon's average step by step (after the weapons before it), or the flat mortal wounds. */

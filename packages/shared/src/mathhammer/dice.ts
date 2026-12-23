@@ -61,8 +61,69 @@ export function sumOf(count: Dist, each: Dist): Dist {
   return total;
 }
 
+const power = (dist: Dist, times: number): Dist => {
+  let out: Dist = [1];
+  for (let i = 0; i < times; i += 1) out = convolve(out, dist);
+  return out;
+};
+
+/**
+ * The total of `times` rolls of the same dice, each roll's sum changed by `value`, when the lowest
+ * die of them all is rolled again if it shows less than a die's average.
+ */
+export function rerollLowest(
+  { count, sides }: { count: number; sides: number },
+  times: number,
+  value: (sum: number) => number,
+): Dist {
+  /** One die showing `from` or more (the chances of lower faces left out). */
+  const atLeastFace = (from: number): Dist =>
+    Array.from({ length: sides + 1 }, (_, face) => (face >= from && face > 0 ? 1 / sides : 0));
+  const total: Dist = [];
+  const add = (dist: Dist, weight = 1) => {
+    dist.forEach((p, v) => {
+      while (total.length <= v) total.push(0);
+      total[v] = (total[v] ?? 0) + weight * p;
+    });
+  };
+  let lowest = 1;
+  for (; lowest < (sides + 1) / 2; lowest += 1) {
+    // The first die showing the lowest face: those before it are higher, those after no lower.
+    const higher = atLeastFace(lowest + 1);
+    const noLower = atLeastFace(lowest);
+    const rolled: Dist = [];
+    for (let die = 0; die < count; die += 1) {
+      const sum = convolve(
+        convolve(power(higher, die), atLeastFace(1)),
+        power(noLower, count - 1 - die),
+      );
+      sum.forEach((p, v) => {
+        rolled[v] = (rolled[v] ?? 0) + p / sides;
+      });
+    }
+    const again = mapDist(rolled, value);
+    const before = mapDist(power(higher, count), value);
+    const after = mapDist(power(noLower, count), value);
+    for (let roll = 0; roll < times; roll += 1) {
+      add(convolve(convolve(power(before, roll), again), power(after, times - 1 - roll)));
+    }
+  }
+  add(power(mapDist(power(atLeastFace(lowest), count), value), times));
+  return total;
+}
+
 const DICE = /^(\d*)D([36])([+-]\d+)?$/;
 const FIXED = /^\d+$/;
+
+/** `2D6+3` → 2 dice of 6 sides, plus 3; null when nothing is rolled (or it can't be read). */
+export function diceShape(
+  expression: string,
+): { count: number; sides: number; add: number } | null {
+  const match = DICE.exec(expression.replace(/\s+/g, '').toUpperCase());
+  if (match === null) return null;
+  const count = match[1] === '' || match[1] === undefined ? 1 : Number(match[1]);
+  return count === 0 ? null : { count, sides: Number(match[2]), add: Number(match[3] ?? 0) };
+}
 
 /** `3`, `D6`, `2D6`, `D6+3`, `D3-1` (min 0) → its distribution; null when it isn't one. */
 export function parseDice(expression: string): Dist | null {

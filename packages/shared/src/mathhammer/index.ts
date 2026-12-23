@@ -1,3 +1,4 @@
+export * from './command-reroll';
 export * from './data';
 export * from './dice';
 export * from './engine';
