@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-23-mathhammer-cp-reroll',
+    date: '2026-12-23',
+    title: 'CP re-rolls in Mathhammer',
+    body: 'Tick “Use a CP re-roll” in the result to see what it gains on each weapon’s attacks, hit, wound or damage roll.',
+  },
+  {
     id: '2026-12-20-meta-fits-phones',
     date: '2026-12-20',
     title: 'Meta fits on phones',

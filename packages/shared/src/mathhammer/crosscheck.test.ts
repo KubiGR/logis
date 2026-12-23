@@ -336,6 +336,31 @@ const SCENARIOS: [string, Calculation][] = [
       defender: defender({ savePenaltiesIgnored: true, groups: [group({ models: 10 })] }),
     }),
   ],
+  ...(['attacks', 'hit', 'wound', 'damage'] as const).map((roll): [string, Calculation] => [
+    `CP re-roll of one ${roll} die, second weapon, beside the unit's own one-die re-rolls`,
+    calc({
+      weapons: [
+        weapon({ models: 3, attacks: '2', mods: { woundRerollOneDie: true } }),
+        weapon({
+          models: 2,
+          attacks: 'D6',
+          strength: 9,
+          ap: -2,
+          damage: 'D6',
+          mods: {
+            attacksModifier: -1,
+            hitRerollOneDie: true,
+            damageRerollOneDie: true,
+            sustainedHits: '1',
+            devastatingWounds: true,
+          },
+        }),
+        weapon({ models: 2, attacks: '1', strength: 8, damage: 'D3' }),
+      ],
+      defender: defender({ groups: [group({ models: 3, wounds: 4, save: 4, fnp: 5 })] }),
+      commandReroll: { weapon: 1, roll },
+    }),
+  ]),
 ];
 
 const gap = (a: number[], b: number[]) => {

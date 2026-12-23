@@ -3,8 +3,8 @@ import type { DefenderGroup } from './types';
 
 /**
  * The target during an activation: per group, models alive and wounds lost by its wounded model
- * (11e: a wounded model is always picked first, so a group has at most one); last entry 1 while
- * the unit's one damage re-roll is unused.
+ * (11e: a wounded model is always picked first, so a group has at most one); then 1 while the
+ * unit's one damage re-roll is unused, and 1 while the CP re-roll is.
  */
 export type State = number[];
 /** Where damage goes next. */
@@ -42,6 +42,8 @@ export interface DamageModel {
   reroll: boolean;
   /** May use the unit's one damage re-roll on a result below average. */
   oneDie: boolean;
+  /** May use the CP re-roll on a result that should take more wounds off the model re-rolled. */
+  command?: boolean;
   /** Raw result → damage after modifiers (at least 1). */
   final: (raw: number) => number;
 }
@@ -49,6 +51,7 @@ export interface DamageModel {
 interface Loss {
   lost: number;
   usedReroll: boolean;
+  usedCommand: boolean;
   p: number;
 }
 
@@ -69,40 +72,57 @@ function binomialRow(n: number, p: number): number[] {
 
 const lossCache = new WeakMap<DamageModel, Map<string, Loss[]>>();
 
-/** The chances of each number of wounds lost: damage rolled (and re-rolled), then Feel No Pain. */
-export function losses(model: DamageModel, fnp: number | null, rerollLeft: boolean): Loss[] {
-  const key = `${String(fnp)}:${String(rerollLeft)}`;
+/**
+ * The chances of each number of wounds lost: damage rolled (and re-rolled), then Feel No Pain.
+ * `commandRoom`: the wounds left on the model hit, while the CP re-roll may be used; else null.
+ */
+export function losses(
+  model: DamageModel,
+  fnp: number | null,
+  rerollLeft: boolean,
+  commandRoom: number | null = null,
+): Loss[] {
+  const key = `${String(fnp)}:${String(rerollLeft)}:${String(commandRoom)}`;
   const cache = lossCache.get(model) ?? new Map<string, Loss[]>();
   lossCache.set(model, cache);
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
   const average = model.raw.reduce((sum, p, v) => sum + p * v, 0);
   const damage = new Map<string, Loss>();
-  const add = (d: number, usedReroll: boolean, p: number) => {
-    const k = `${String(d)}:${String(usedReroll)}`;
+  const add = (d: number, usedReroll: boolean, p: number, usedCommand = false) => {
+    const k = `${String(d)}:${String(usedReroll)}:${String(usedCommand)}`;
     const found = damage.get(k);
-    if (found === undefined) damage.set(k, { lost: d, usedReroll, p });
+    if (found === undefined) damage.set(k, { lost: d, usedReroll, usedCommand, p });
     else found.p += p;
   };
+  const pass = fnp === null ? 0 : (7 - fnp) / 6;
+  /** Wounds this damage should take off a model with `room` left: Feel No Pain, no overkill. */
+  const taken = (d: number, room: number) =>
+    binomialRow(d, 1 - pass).reduce((sum, q, lost) => sum + q * Math.min(lost, room), 0);
+  const fresh =
+    commandRoom === null
+      ? 0
+      : model.raw.reduce((sum, q, w) => sum + q * taken(model.final(w), commandRoom), 0);
   model.raw.forEach((p, v) => {
     if (p === 0) return;
     const again = v < average && (model.reroll || (model.oneDie && rerollLeft));
-    if (!again) {
+    const command =
+      !again && commandRoom !== null && fresh > taken(model.final(v), commandRoom) + 1e-9;
+    if (!again && !command) {
       add(model.final(v), false, p);
       return;
     }
     model.raw.forEach((q, w) => {
-      if (q !== 0) add(model.final(w), !model.reroll, p * q);
+      if (q !== 0) add(model.final(w), again && !model.reroll, p * q, command);
     });
   });
-  const pass = fnp === null ? 0 : (7 - fnp) / 6;
   const out = new Map<string, Loss>();
-  for (const { lost: d, usedReroll, p } of damage.values()) {
+  for (const { lost: d, usedReroll, usedCommand, p } of damage.values()) {
     binomialRow(d, 1 - pass).forEach((q, lost) => {
       if (q === 0) return;
-      const k = `${String(lost)}:${String(usedReroll)}`;
+      const k = `${String(lost)}:${String(usedReroll)}:${String(usedCommand)}`;
       const found = out.get(k);
-      if (found === undefined) out.set(k, { lost, usedReroll, p: p * q });
+      if (found === undefined) out.set(k, { lost, usedReroll, usedCommand, p: p * q });
       else found.p += p * q;
     });
   }

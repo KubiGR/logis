@@ -3,6 +3,8 @@ import { Alert, Group, Stack, Table, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { Panel } from '../../components/Panel';
 import { Breakdown } from './Breakdown';
+import type { CommandRerollGains } from './command-reroll';
+import { CommandRerollPanel } from './CommandRerollPanel';
 import { DamageChart } from './DamageChart';
 import { expected } from './expected';
 import type { MathhammerForm } from './form-state';
@@ -64,6 +66,8 @@ export type Outcome =
       groupNames: string[];
       /** Profile names Best chose, by weapon row key. */
       best: Record<string, string>;
+      /** With a CP re-roll: what each use of it adds (the result counts the best). */
+      commandReroll?: CommandRerollGains;
     }
   | { error: string };
 
@@ -71,10 +75,14 @@ export type Outcome =
 export function ResultPanel({
   outcome,
   form,
+  cpReroll,
+  onCpReroll,
 }: {
   outcome: Outcome;
   /** The page's form, for the shared image. */
   form: MathhammerForm;
+  cpReroll: boolean;
+  onCpReroll: (on: boolean) => void;
 }) {
   if ('error' in outcome) {
     return (
@@ -97,6 +105,11 @@ export function ResultPanel({
         <Group justify="flex-end">
           <ShareResult form={form} calculation={outcome.calculation} result={result} />
         </Group>
+        <CommandRerollPanel
+          checked={cpReroll}
+          onChange={onCpReroll}
+          rerolls={outcome.commandReroll}
+        />
         <Group gap="xl" align="flex-start">
           <Stat
             label="Models slain"

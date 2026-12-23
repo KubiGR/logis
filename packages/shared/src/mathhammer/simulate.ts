@@ -1,4 +1,5 @@
 import { fnpAgainst, invulnAgainst } from './allocate';
+import { diceShape, parseDice } from './dice';
 import type { Calculation, Weapon } from './types';
 
 /** A small seeded random generator (mulberry32), so simulations repeat exactly. */
@@ -42,6 +43,19 @@ const cap = (mods: number[], ignore: boolean) => {
   return Math.max(-1, Math.min(1, total));
 };
 
+/** Wounds `damage` should take off a model with `room` left, after Feel No Pain. */
+function woundsTaken(damage: number, fnp: number | null, room: number): number {
+  const lost = fnp === null ? 1 : (fnp - 1) / 6;
+  let chances = [1];
+  for (let i = 0; i < damage; i += 1) {
+    const next = [...chances, 0].map(
+      (p, n) => p * (1 - lost) + (n > 0 ? (chances[n - 1] ?? 0) * lost : 0),
+    );
+    chances = next;
+  }
+  return chances.reduce((sum, p, n) => sum + p * Math.min(n, room), 0);
+}
+
 /** Rolls the calculation `runs` times; returns P(models slain = n) and P(wounds lost = n). */
 export function simulate(
   calc: Calculation,
@@ -67,6 +81,7 @@ export function simulate(
     let rerollLeft = true;
     let hitOneDie = true;
     let woundOneDie = true;
+    let commandLeft = true;
     let wasted = 0;
 
     const pick = (priority: number[], precision: boolean): number => {
@@ -95,22 +110,42 @@ export function simulate(
         taken[g] = 0;
       }
     };
-    const damageRoll = (weapon: Weapon, extra: number, mortal: boolean): number => {
+    /** `target`: the group hit; -1 when the target is gone (no CP is spent on that). */
+    const damageRoll = (weapon: Weapon, extra: number, mortal: boolean, target: number): number => {
       const m = weapon.mods;
+      const melta = !weapon.melee && situation.halfRange ? (weapon.melta ?? 0) : 0;
+      const final = (rolled: number) => {
+        let d = Math.max(1, rolled + melta + m.damageModifier + extra);
+        if (!mortal && !m.ignoreDamageReduction) {
+          if (defender.halveDamage) d = Math.ceil(d / 2);
+          d = Math.max(1, d - defender.damageReduction);
+        }
+        return d;
+      };
       let raw = rollExpr(weapon.damage, d6);
       const avg = average(weapon.damage);
       if (raw < avg && m.damageReroll) raw = rollExpr(weapon.damage, d6);
       else if (raw < avg && m.damageRerollOneDie && rerollLeft) {
         raw = rollExpr(weapon.damage, d6);
         rerollLeft = false;
+      } else if (
+        commandLeft &&
+        calc.commandReroll?.roll === 'damage' &&
+        calc.weapons[calc.commandReroll.weapon] === weapon
+      ) {
+        const group = groups[target];
+        if (group !== undefined) {
+          const fnp = fnpAgainst(group, { psychic: weapon.psychic, mortal });
+          const room = group.wounds - (taken[target] ?? 0);
+          const worth = (rolled: number) => woundsTaken(final(rolled), fnp, room);
+          const fresh = parseDice(weapon.damage) ?? [];
+          if (fresh.reduce((sum, p, v) => sum + p * worth(v), 0) > worth(raw) + 1e-9) {
+            raw = rollExpr(weapon.damage, d6);
+            commandLeft = false;
+          }
+        }
       }
-      const melta = !weapon.melee && situation.halfRange ? (weapon.melta ?? 0) : 0;
-      let d = Math.max(1, raw + melta + m.damageModifier + extra);
-      if (!mortal && !m.ignoreDamageReduction) {
-        if (defender.halveDamage) d = Math.ceil(d / 2);
-        d = Math.max(1, d - defender.damageReduction);
-      }
-      return d;
+      return final(raw);
     };
 
     calc.weapons
@@ -134,11 +169,30 @@ export function simulate(
         if (useHitOneDie) hitOneDie = false;
         if (useWoundOneDie) woundOneDie = false;
 
+        const command =
+          live.length > 0 &&
+          calc.commandReroll &&
+          calc.weapons[calc.commandReroll.weapon] === weapon
+            ? calc.commandReroll.roll
+            : null;
+
         // Attacks.
         let attacks = 0;
+        const shape = command === 'attacks' ? diceShape(weapon.attacks) : null;
+        const rolls: number[] = [];
+        if (shape !== null) {
+          const die = () => (shape.sides === 3 ? Math.ceil(d6() / 2) : d6());
+          const faces = Array.from({ length: weapon.models * shape.count }, die);
+          const low = Math.min(...faces);
+          if (low < (shape.sides + 1) / 2) faces[faces.indexOf(low)] = die();
+          for (let i = 0; i < weapon.models; i += 1) {
+            const own = faces.slice(i * shape.count, (i + 1) * shape.count);
+            rolls.push(Math.max(0, own.reduce((sum, f) => sum + f, 0) + shape.add));
+          }
+        }
         const fives = Math.floor(models / 5);
         for (let i = 0; i < weapon.models; i += 1) {
-          const rolled = rollExpr(weapon.attacks, d6);
+          const rolled = rolls[i] ?? rollExpr(weapon.attacks, d6);
           attacks += m.attacksModifier === 0 ? rolled : Math.max(1, rolled + m.attacksModifier);
           if (ranged && situation.halfRange && weapon.rapidFire !== null) {
             attacks += rollExpr(weapon.rapidFire, d6);
@@ -203,7 +257,8 @@ export function simulate(
         for (let i = 0; i < attacks; i += 1) {
           hitResults.push(m.torrent ? { r: 1, free: false } : roll(hitResult, policy));
         }
-        if (useHitOneDie && canReroll && !m.torrent) {
+        const hitDice = Number(useHitOneDie) + Number(command === 'hit');
+        for (let i = 0; i < hitDice && canReroll && !m.torrent; i += 1) {
           const idx = hitResults.findIndex((h) => h.r === 0 && h.free);
           if (idx >= 0) hitResults[idx] = { r: hitResult(d6()), free: false };
         }
@@ -246,7 +301,8 @@ export function simulate(
           f === 1 ? 0 : f >= critOn ? 2 : f + woundMod >= need ? 1 : 0;
         const woundResults: { r: number; free: boolean }[] = [];
         for (let i = 0; i < woundRolls; i += 1) woundResults.push(roll(woundResult, m.woundReroll));
-        if (useWoundOneDie) {
+        const woundDice = Number(useWoundOneDie) + Number(command === 'wound');
+        for (let i = 0; i < woundDice; i += 1) {
           const idx = woundResults.findIndex((h) => h.r === 0 && h.free);
           if (idx >= 0) woundResults[idx] = { r: woundResult(d6()), free: false };
         }
@@ -277,8 +333,8 @@ export function simulate(
             const ok =
               f !== 1 && ((invuln !== null && f >= invuln) || f + ap - saveMod >= group.save);
             if (ok) continue;
-            if (g < 0) wasted += damageRoll(weapon, extraDamage, false);
-            else lose(g, damageRoll(weapon, extraDamage, false), weapon.psychic);
+            if (g < 0) wasted += damageRoll(weapon, extraDamage, false, g);
+            else lose(g, damageRoll(weapon, extraDamage, false, g), weapon.psychic);
           }
         };
         if (special && !m.devastatingWounds) savePool(crits, apOf(m.critAp), m.critDamage);
@@ -286,8 +342,8 @@ export function simulate(
         if (m.devastatingWounds) {
           for (let i = 0; i < crits; i += 1) {
             const g = pick(priority, false);
-            if (g < 0) wasted += damageRoll(weapon, m.critDamage, true);
-            else lose(g, damageRoll(weapon, m.critDamage, true), weapon.psychic, true);
+            if (g < 0) wasted += damageRoll(weapon, m.critDamage, true, g);
+            else lose(g, damageRoll(weapon, m.critDamage, true, g), weapon.psychic, true);
           }
         }
       });

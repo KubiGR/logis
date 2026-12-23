@@ -34,9 +34,10 @@ export function createSpace(groups: DefenderGroup[]): Space {
   };
 }
 
-/** The untouched target: every model alive, the damage re-roll unused. */
+/** The untouched target: every model alive, the damage and CP re-rolls unused. */
 export const startState = (groups: DefenderGroup[]): State => [
   ...groups.flatMap((g) => [g.models, 0]),
+  1,
   1,
 ];
 
@@ -86,9 +87,12 @@ export function hitStep(
       outcomes = [{ to: id, p: 1, wasted: 0 }];
     } else {
       const fnp = fnpAgainst(group, kind);
-      outcomes = losses(damage, fnp, state[last] === 1).map((loss) => {
+      const room = group.wounds - (state[g * 2 + 1] ?? 0);
+      const command = damage.command === true && state[last + 1] === 1 ? room : null;
+      outcomes = losses(damage, fnp, state[last] === 1, command).map((loss) => {
         const { next, wasted } = lose(state, space.groups, g, loss.lost);
         if (loss.usedReroll) next[last] = 0;
+        if (loss.usedCommand) next[last + 1] = 0;
         return { to: space.id(next), p: loss.p, wasted };
       });
     }

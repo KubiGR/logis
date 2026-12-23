@@ -29,7 +29,8 @@ function attempt(form: MathhammerForm, chosen: Record<string, number>): Tried | 
   }
 }
 
-const better = (a: [number, number], b: [number, number]) =>
+/** Whether a result (models slain, then wounds dealt) beats another. */
+export const better = (a: [number, number], b: [number, number]) =>
   a[0] > b[0] + 1e-12 || (Math.abs(a[0] - b[0]) <= 1e-12 && a[1] > b[1] + 1e-12);
 
 /**

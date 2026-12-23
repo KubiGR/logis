@@ -1,5 +1,6 @@
 import type { WeaponStep } from '@bcp/shared';
 import { Button, Text } from '@mantine/core';
+import { signedGain } from './command-reroll';
 import { WastedDamageHint } from './WastedDamageHint';
 import classes from './ResultSummary.module.css';
 import { percent, type Outcome } from './ResultPanel';
@@ -9,6 +10,7 @@ type Total = 'attacks' | 'hits' | 'wounds' | 'unsaved';
 /** The averages down the attack sequence, then what they come to: [label, value]. */
 function stats(outcome: Exclude<Outcome, { error: string }>): [string, string][] {
   const { breakdown, averages, wipe, leaderSlain } = outcome.result;
+  const used = outcome.commandReroll?.used;
   const total = (key: Total) =>
     breakdown.reduce((sum: number, step: WeaponStep) => sum + step[key], 0).toFixed(2);
   return [
@@ -21,6 +23,7 @@ function stats(outcome: Exclude<Outcome, { error: string }>): [string, string][]
     ['Models slain', averages.modelsSlain.toFixed(2)],
     ['Wipe', percent(wipe)],
     ...(leaderSlain === null ? [] : [['Leader slain', percent(leaderSlain)] as [string, string]]),
+    ...(used ? [['CP re-roll', `${signedGain(used.modelsSlain)} slain`] as [string, string]] : []),
   ];
 }
 
