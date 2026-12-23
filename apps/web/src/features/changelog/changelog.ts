@@ -14,10 +14,16 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-23-mathhammer-defender-cp-reroll',
+    date: '2026-12-23',
+    title: 'Defender CP re-rolls in Mathhammer',
+    body: 'The defender can use a CP re-roll too: see how much re-rolling one failed save helps against each weapon, with or without the attacker’s.',
+  },
+  {
     id: '2026-12-23-mathhammer-cp-reroll',
     date: '2026-12-23',
     title: 'CP re-rolls in Mathhammer',
-    body: 'Tick “Use a CP re-roll” in the result to see what it gains on each weapon’s attacks, hit, wound or damage roll.',
+    body: 'Tick “Attacker uses a CP re-roll” in the result to see what it gains on each weapon’s attacks, hit, wound or damage roll.',
   },
   {
     id: '2026-12-20-meta-fits-phones',

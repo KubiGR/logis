@@ -186,6 +186,81 @@ export function classPass(
 }
 
 /**
+ * Every class of save faces (lowest first) for all the rolls left, when the defender rolls the
+ * lowest failed save again before any is resolved. `used` holds the games where a save failed
+ * (so the re-roll is spent), `unused` those where none did.
+ */
+export function rerolledSaves(
+  tagged: Tagged,
+  classes: { step: Step; chance: number }[],
+): { used: Tagged; unused: Tagged; wasted: number } {
+  const used: Tagged = new Map();
+  const unused: Tagged = new Map();
+  let wasted = 0;
+  const merge = (into: Tagged, tag: Tag, rolls: number, vector: Vector, weight: number) => {
+    for (const [id, p] of vector) addTagged(into, rolls, tag.later, id, p * weight);
+  };
+  // The chance of a roll in no lower class than each one; last, of a roll that saves every group.
+  const noLower = [1];
+  for (const c of classes) noLower.push(Math.max(0, (noLower.at(-1) ?? 1) - c.chance));
+  const safe = noLower.at(-1) ?? 1;
+  for (const tag of tagged.values()) merge(unused, tag, 0, tag.vector, safe ** tag.rolls);
+  classes.forEach((lowest, j) => {
+    const from = noLower[j] ?? 0;
+    if (from <= 0) return;
+    const share = Math.min(1, lowest.chance / from);
+    // The die rolled again shows class k (one past the last: a save).
+    for (let k = 0; k <= classes.length; k += 1) {
+      const fresh = classes[k];
+      const chance = fresh?.chance ?? safe;
+      if (chance <= 0) continue;
+      let branch: Tagged = new Map();
+      for (const tag of tagged.values()) {
+        const row = binomialRow(tag.rolls, share);
+        const weight = chance * from ** tag.rolls;
+        let tail = 1 - (row[0] ?? 0);
+        if (tag.rolls === 0 || weight * tail < 1e-15) continue;
+        let current = tag.vector;
+        if (fresh !== undefined && k <= j) {
+          const stepped = apply(current, fresh.step);
+          wasted += weight * tail * stepped.wasted;
+          current = stepped.vector;
+        }
+        // Of `count` dice in the lowest class, one was rolled again: the others go through.
+        for (let count = 1; count <= tag.rolls; count += 1) {
+          const w = row[count] ?? 0;
+          merge(branch, tag, tag.rolls - count, current, weight * w);
+          tail -= w;
+          if (count === tag.rolls || weight * tail < 1e-15) break;
+          const stepped = apply(current, lowest.step);
+          wasted += weight * tail * stepped.wasted;
+          current = stepped.vector;
+        }
+      }
+      for (let i = j + 1; i < classes.length; i += 1) {
+        const next = classes[i];
+        const left = noLower[i] ?? 0;
+        if (next === undefined || left <= 0) break;
+        if (i === k) {
+          const stepped: Tagged = new Map();
+          for (const tag of branch.values()) {
+            const result = apply(tag.vector, next.step);
+            wasted += result.wasted;
+            merge(stepped, tag, tag.rolls, result.vector, 1);
+          }
+          branch = stepped;
+        }
+        const passed = classPass(branch, next.step, Math.min(1, next.chance / left));
+        wasted += passed.wasted;
+        branch = passed.tagged;
+      }
+      for (const tag of branch.values()) merge(used, tag, 0, tag.vector, 1);
+    }
+  });
+  return { used, unused, wasted };
+}
+
+/**
  * The first class pass, when every tag starts from the same `start` vector (weights `q`): each
  * step is applied to the shared vector once, not once per tag.
  */

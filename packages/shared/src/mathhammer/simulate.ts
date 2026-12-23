@@ -82,6 +82,7 @@ export function simulate(
     let hitOneDie = true;
     let woundOneDie = true;
     let commandLeft = true;
+    let saveRerollLeft = true;
     let wasted = 0;
 
     const pick = (priority: number[], precision: boolean): number => {
@@ -325,6 +326,24 @@ export function simulate(
           const faces: number[] = [];
           for (let i = 0; i < count; i += 1) faces.push(d6());
           faces.sort((a, b) => a - b);
+          const lowest = faces[0];
+          // The defender's CP re-roll: the lowest save, when it fails for any kind of model.
+          if (
+            saveRerollLeft &&
+            live.length > 0 &&
+            lowest !== undefined &&
+            calc.defenderCommandReroll &&
+            calc.weapons[calc.defenderCommandReroll.weapon] === weapon &&
+            groups.some((g) => {
+              const invuln = invulnAgainst(g, weapon);
+              const kept = (invuln !== null && lowest >= invuln) || lowest + ap - saveMod >= g.save;
+              return lowest === 1 || !kept;
+            })
+          ) {
+            faces[0] = d6();
+            faces.sort((a, b) => a - b);
+            saveRerollLeft = false;
+          }
           for (const f of faces) {
             const g = pick(priority, weapon.precision);
             const group = g < 0 ? first : groups[g];

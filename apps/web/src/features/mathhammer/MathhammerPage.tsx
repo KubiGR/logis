@@ -32,7 +32,8 @@ export function MathhammerPage() {
   const settled = useDeferredValue(form);
   const outcome = useMemo<Outcome>(() => {
     const plain = calculateForm(settled);
-    return settled.cpReroll ? withCommandReroll(plain) : plain;
+    const attacker = settled.cpReroll ? withCommandReroll(plain, 'attacker') : plain;
+    return settled.defenderCpReroll ? withCommandReroll(attacker, 'defender') : attacker;
   }, [settled]);
   const [step, setStep] = useState<Step>('attacker');
 
@@ -60,9 +61,9 @@ export function MathhammerPage() {
       <ResultPanel
         outcome={outcome}
         form={settled}
-        cpReroll={form.cpReroll}
-        onCpReroll={(cpReroll) => {
-          setForm({ ...form, cpReroll });
+        cpRerolls={{ cpReroll: form.cpReroll, defenderCpReroll: form.defenderCpReroll }}
+        onCpRerolls={(cpRerolls) => {
+          setForm({ ...form, ...cpRerolls });
         }}
       />
     </div>

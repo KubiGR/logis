@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandRerollOptions } from './command-reroll';
+import { commandRerollOptions, defenderRerollOptions } from './command-reroll';
 import { calculate } from './engine';
 import { SITUATION, calc, crowd, defender, group, weapon } from './test-helpers';
 import type { Calculation, CommandReroll } from './types';
@@ -81,5 +81,46 @@ describe('CP re-roll', () => {
       }),
     ).toEqual(['0 attacks', '0 hit', '0 wound', '0 damage', '2 wound']);
     expect(rolls({ situation: { ...SITUATION, snapShooting: true } })).toEqual(['0 wound']);
+  });
+
+  it('lets the defender re-roll one failed save against the chosen weapon', () => {
+    const target = defender({ groups: [group({ models: 100, save: 4 })] });
+    const r = calculate(
+      calc({
+        defender: target,
+        weapons: [weapon(torrent), weapon({ ...torrent, attacks: '2' })],
+        defenderCommandReroll: { weapon: 1, roll: 'save' },
+      }),
+    );
+    // Each attack wounds on 4+ and fails its save on 1-3: 1/4 get through. The second weapon's
+    // two attacks lose one of those (when there is any) half of the time.
+    const unsaved = [1 / 4, 2 / 4 - (1 - (3 / 4) ** 2) / 2];
+    r.breakdown.forEach((step, i) => {
+      expect(step.slain).toBeCloseTo(unsaved[i] ?? 0);
+      expect(step.unsaved).toBeCloseTo(unsaved[i] ?? 0);
+    });
+  });
+
+  it('spends the defender’s re-roll once over better-AP critical wounds and the rest', () => {
+    const r = calculate(
+      calc({
+        defender: defender({ groups: [group({ models: 100, save: 3 })] }),
+        weapons: [weapon({ ...torrent, attacks: '6', mods: { torrent: true, critAp: 2 } })],
+        defenderCommandReroll: { weapon: 0, roll: 'save' },
+      }),
+    );
+    // Per attack: a critical that fails its save 1/6 × 4/6, a normal wound that does 2/6 × 2/6.
+    const [crit, normal] = [1 / 9, 1 / 9];
+    const noCrit = (1 - crit) ** 6;
+    const none = (1 - crit - normal) ** 6;
+    const rescued = (1 - noCrit) * (2 / 6) + (noCrit - none) * (4 / 6);
+    expect(r.averages.modelsSlain).toBeCloseTo(6 * (crit + normal) - rescued);
+    expect(r.breakdown[0]?.unsaved).toBeCloseTo(6 * (crit + normal) - rescued);
+  });
+
+  it('offers the defender a save against each weapon that attacks', () => {
+    expect(defenderRerollOptions(calc({ weapons: [weapon({ models: 0 }), weapon()] }))).toEqual([
+      { weapon: 1, roll: 'save' },
+    ]);
   });
 });

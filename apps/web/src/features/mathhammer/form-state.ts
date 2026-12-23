@@ -149,8 +149,9 @@ export interface MathhammerForm {
   situation: Situation;
   /** Mortal wounds after all weapons ("" = none). */
   flatMortals: string;
-  /** Count one CP re-roll, where it helps most. */
+  /** Count one CP re-roll by the attacker, the defender or both, where it helps them most. */
   cpReroll: boolean;
+  defenderCpReroll: boolean;
 }
 
 export const NO_SITUATION: Situation = {
@@ -394,6 +395,7 @@ export function defaultForm(): MathhammerForm {
     situation: DEFAULT_SITUATION,
     flatMortals: '',
     cpReroll: false,
+    defenderCpReroll: false,
   };
 }
 

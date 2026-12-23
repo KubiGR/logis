@@ -28,7 +28,12 @@ function ShareCard({ form, calculation, result }: ShareProps) {
   const applied = [
     ...appliedModifiers(form),
     ...(calculation.commandReroll
-      ? [`CP re-roll: ${commandRerollLabel(calculation, calculation.commandReroll)}`]
+      ? [`Attacker CP re-roll: ${commandRerollLabel(calculation, calculation.commandReroll)}`]
+      : []),
+    ...(calculation.defenderCommandReroll
+      ? [
+          `Defender CP re-roll: ${commandRerollLabel(calculation, calculation.defenderCommandReroll)}`,
+        ]
       : []),
   ];
   // The unit's own switches are listed once, under Modifiers applied, not on every weapon.

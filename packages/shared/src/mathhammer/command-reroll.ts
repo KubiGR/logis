@@ -1,5 +1,5 @@
 import { diceShape } from './dice';
-import type { Calculation, CommandReroll } from './types';
+import type { Calculation, CommandReroll, DefenderReroll } from './types';
 
 /**
  * Where one CP re-roll could go: each weapon's rolls that are made with dice, may be re-rolled and
@@ -21,3 +21,7 @@ export function commandRerollOptions({ weapons, situation }: Calculation): Comma
     return rolls.filter(([, open]) => open).map(([roll]) => ({ weapon, roll }));
   });
 }
+
+/** Where the defender's CP re-roll could go: a failed save against any weapon that attacks. */
+export const defenderRerollOptions = ({ weapons }: Calculation): DefenderReroll[] =>
+  weapons.flatMap((w, weapon) => (w.models > 0 ? [{ weapon, roll: 'save' as const }] : []));
