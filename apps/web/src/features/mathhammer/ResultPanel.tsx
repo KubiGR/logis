@@ -68,21 +68,25 @@ export type Outcome =
       best: Record<string, string>;
       /** With a CP re-roll: what each use of it adds (the result counts the best). */
       commandReroll?: CommandRerollGains;
+      /** The same for the defender's, on top of the attacker's. */
+      defenderCommandReroll?: CommandRerollGains;
     }
   | { error: string };
+
+type CpRerolls = Pick<MathhammerForm, 'cpReroll' | 'defenderCpReroll'>;
 
 /** Averages, the chance of each number of models slain or more, and the allocation used. */
 export function ResultPanel({
   outcome,
   form,
-  cpReroll,
-  onCpReroll,
+  cpRerolls,
+  onCpRerolls,
 }: {
   outcome: Outcome;
   /** The page's form, for the shared image. */
   form: MathhammerForm;
-  cpReroll: boolean;
-  onCpReroll: (on: boolean) => void;
+  cpRerolls: CpRerolls;
+  onCpRerolls: (next: CpRerolls) => void;
 }) {
   if ('error' in outcome) {
     return (
@@ -106,9 +110,20 @@ export function ResultPanel({
           <ShareResult form={form} calculation={outcome.calculation} result={result} />
         </Group>
         <CommandRerollPanel
-          checked={cpReroll}
-          onChange={onCpReroll}
+          side="attacker"
+          checked={cpRerolls.cpReroll}
+          onChange={(cpReroll) => {
+            onCpRerolls({ ...cpRerolls, cpReroll });
+          }}
           rerolls={outcome.commandReroll}
+        />
+        <CommandRerollPanel
+          side="defender"
+          checked={cpRerolls.defenderCpReroll}
+          onChange={(defenderCpReroll) => {
+            onCpRerolls({ ...cpRerolls, defenderCpReroll });
+          }}
+          rerolls={outcome.defenderCommandReroll}
         />
         <Group gap="xl" align="flex-start">
           <Stat

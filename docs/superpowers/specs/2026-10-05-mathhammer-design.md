@@ -141,12 +141,14 @@ roll ignores modifiers that make it worse, other than the attack's own AP).
   whole number in the breakdown is its contribution to the running median.
 - Chances: models slain "at least N" (bar chart and table), wounds dealt, wiping the unit, the
   leader slain (attached units).
-- **Use a CP re-roll:** counts one Command Re-roll by the attacker in the whole result, on the
-  weapon and roll where it slays most (then wounds most), and lists the average gain of every use:
-  one failed hit, one failed wound, the lowest attacks die when below average, or the first damage
-  roll that should take more wounds off its model. It adds to the unit's own "re-roll one die", never
-  re-rolls a die twice, and isn't spent once the target is gone. Rapid Fire's extra dice and the
-  defender's saves aren't covered.
+- **Attacker uses a CP re-roll:** counts one Command Re-roll in the whole result, on the weapon and
+  roll where it slays most (then wounds most), and lists the average gain of every use: one failed
+  hit, one failed wound, the lowest attacks die when below average, or the first damage roll that
+  should take more wounds off its model. It adds to the unit's own "re-roll one die", never re-rolls
+  a die twice, and isn't spent once the target is gone. Rapid Fire's extra dice aren't covered.
+- **Defender uses a CP re-roll:** the same for the defender, who rolls the lowest failed save against
+  one weapon again, where that saves most models (then wounds). Each side may use one; with both on,
+  the attacker's use is chosen first and the defender's gains are on top of it.
 - The allocation order used ("Nob group last").
 - **Pin** keeps a result card (with a one-line description of its setup) to compare; pins last
   while the page is open.

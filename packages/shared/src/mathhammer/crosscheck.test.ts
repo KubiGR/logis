@@ -361,6 +361,31 @@ const SCENARIOS: [string, Calculation][] = [
       commandReroll: { weapon: 1, roll },
     }),
   ]),
+  ...(
+    [
+      ['critical AP', { critAp: 2, critDamage: 1 }],
+      ['Devastating Wounds', { devastatingWounds: true }],
+    ] as const
+  ).map(([name, mods]): [string, Calculation] => [
+    `CP re-rolls by both sides, attached leader with a better save, ${name}`,
+    calc({
+      weapons: [
+        weapon({ models: 4, attacks: '2', ap: -1 }),
+        weapon({ models: 4, attacks: '2', strength: 6, ap: -1, damage: 'D3', mods }),
+        weapon({ models: 2, attacks: '1', strength: 8 }),
+      ],
+      defender: defender({
+        attached: true,
+        groups: [
+          group({ models: 3, wounds: 2, save: 5 }),
+          group({ models: 1, wounds: 2, save: 4 }),
+          group({ models: 1, wounds: 4, save: 2, invuln: 4, character: true }),
+        ],
+      }),
+      commandReroll: { weapon: 1, roll: 'wound' },
+      defenderCommandReroll: { weapon: 1, roll: 'save' },
+    }),
+  ]),
 ];
 
 const gap = (a: number[], b: number[]) => {

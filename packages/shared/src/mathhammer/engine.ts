@@ -16,6 +16,7 @@ import {
   createSpace,
   hitStep,
   repeat,
+  rerolledSaves,
   startState,
   type Space,
   type Tagged,
@@ -67,6 +68,8 @@ interface OneOffs {
   hit: boolean;
   wound: boolean;
   command: CommandReroll['roll'] | null;
+  /** The defender's CP re-roll of a failed save. */
+  save: boolean;
 }
 
 interface WeaponSetup {
@@ -232,6 +235,12 @@ interface Prepared {
   entries: { rolls: number; later: number; q: number }[];
 }
 
+/** What a weapon did to one kind of target it met, with the chance of meeting it. */
+interface Part extends Prepared {
+  mass: number;
+  saveReroll: boolean;
+}
+
 function resolveWeapon(
   space: Space,
   vector: Vector,
@@ -243,7 +252,7 @@ function resolveWeapon(
 ): {
   vector: Vector;
   wasted: number;
-  parts: { mass: number; setup: WeaponSetup; averages: PoolAverages }[];
+  parts: Part[];
 } {
   const { defender, situation } = calculation;
   const allocation: Allocation = { groups: defender.groups, priority, precision: weapon.precision };
@@ -270,7 +279,7 @@ function resolveWeapon(
     addTo(part.vector, id, p);
   }
   let wasted = 0;
-  const used: { mass: number; setup: WeaponSetup; averages: PoolAverages }[] = [];
+  const used: Part[] = [];
   for (const part of parts.values()) {
     let ready = prepared.get(part.key);
     if (ready === undefined) {
@@ -291,7 +300,7 @@ function resolveWeapon(
     const { setup, averages, entries } = ready;
     let mass = 0;
     for (const p of part.vector.values()) mass += p;
-    used.push({ mass, setup, averages });
+    used.push({ mass, setup, averages, entries, saveReroll: oneDie.save });
     // Each pool's save faces class by class from the lowest; the first class pass shares its
     // steps between counts, since they all start from this part's states.
     const pass = (from: Tagged | null, profile: SaveProfile): Tagged => {
@@ -310,15 +319,43 @@ function resolveWeapon(
       }
       return tags ?? startPass(part.vector, entries, () => [], 0).tagged;
     };
+    /** The same with the defender's CP re-roll, told apart by whether a failed save spent it. */
+    const passRerolling = (from: Tagged, profile: SaveProfile) => {
+      const classes = faceClasses(defender.groups, profile).map((c) => ({
+        step: hitStep(space, allocation, profile.damage, c.hurts, weapon),
+        chance: c.chance,
+      }));
+      const result = rerolledSaves(from, classes);
+      wasted += result.wasted;
+      return result;
+    };
+    const merged = (...all: Tagged[]): Tagged => {
+      const out: Tagged = new Map();
+      for (const tag of all.flatMap((t) => [...t.values()]))
+        for (const [id, p] of tag.vector) addTagged(out, 0, tag.later, id, p);
+      return out;
+    };
+    /** From critical wounds saved (normal ones kept for later) to the normal wounds' saves. */
+    const turned = (from: Tagged): Tagged => {
+      const out: Tagged = new Map();
+      for (const tag of from.values())
+        for (const [id, p] of tag.vector) addTagged(out, tag.later, 0, id, p);
+      return out;
+    };
     let tagged: Tagged;
-    if (setup.critical === null) tagged = pass(null, setup.normal);
+    if (oneDie.save) {
+      const start = startPass(part.vector, entries, () => [], 0).tagged;
+      const first = passRerolling(start, setup.critical ?? setup.normal);
+      if (setup.critical === null) tagged = merged(first.used, first.unused);
+      else {
+        const second = passRerolling(turned(first.unused), setup.normal);
+        const spent = first.used.size > 0 ? pass(turned(first.used), setup.normal) : first.used;
+        tagged = merged(spent, second.used, second.unused);
+      }
+    } else if (setup.critical === null) tagged = pass(null, setup.normal);
     else {
       // Better-AP critical wounds are saved first (the attacker's choice), then normal wounds.
-      const swapped: Tagged = new Map();
-      for (const tag of pass(null, setup.critical).values()) {
-        for (const [id, p] of tag.vector) addTagged(swapped, tag.later, 0, id, p);
-      }
-      tagged = pass(swapped, setup.normal);
+      tagged = pass(turned(pass(null, setup.critical)), setup.normal);
     }
     const mortal =
       setup.devastating === null
@@ -377,6 +414,26 @@ function volleyAtNothing(
   return through(a.wounds, setup.normal);
 }
 
+/** How many wounds the defender's CP re-roll saves on average. */
+function rescued(
+  setup: WeaponSetup,
+  entries: Prepared['entries'],
+  fail: (profile: SaveProfile) => number,
+): number {
+  const normal = fail(setup.normal);
+  return entries.reduce((sum, { rolls, later, q }) => {
+    // With better-AP critical wounds, those are saved first: `later` counts the normal ones.
+    if (setup.critical === null) return sum + q * (1 - (1 - normal) ** rolls) * (1 - normal);
+    const critical = fail(setup.critical);
+    const noCritical = (1 - critical) ** rolls;
+    return (
+      sum +
+      q * (1 - noCritical) * (1 - critical) +
+      q * noCritical * (1 - (1 - normal) ** later) * (1 - normal)
+    );
+  }, 0);
+}
+
 /**
  * A weapon's averages before saves for a whole volley: over the games where it has something to
  * shoot at (a target the weapons before it wiped out takes no attacks), from each kind of target
@@ -386,7 +443,7 @@ function stepOf(
   weapon: Weapon,
   defender: Defender,
   priority: number[],
-  parts: { mass: number; setup: WeaponSetup; averages: PoolAverages }[],
+  parts: Part[],
 ): Omit<WeaponStep, 'damage' | 'wasted' | 'slain' | 'slainMedian'> {
   const first = defender.groups[priority[0] ?? 0];
   const fail = (profile: SaveProfile) => (first === undefined ? 1 : failChance(first, profile));
@@ -405,7 +462,8 @@ function stepOf(
     unsaved: 0,
     unsavedExact: true,
   };
-  for (const { mass, setup, averages: a } of parts) {
+  for (const { mass, setup, averages: a, entries, saveReroll } of parts) {
+    if (saveReroll) step.unsaved -= mass * rescued(setup, entries, fail);
     step.attacks += mass * a.attacks;
     step.hits += mass * a.hits;
     step.critHits += mass * a.critHits;
@@ -563,11 +621,12 @@ export function calculate(calculation: Calculation): CalculationResult {
   let woundOneDie = true;
   for (const [index, weapon] of calculation.weapons.entries()) {
     if (weapon.models <= 0) continue;
-    const { commandReroll } = calculation;
+    const { commandReroll, defenderCommandReroll } = calculation;
     const oneDie: OneOffs = {
       hit: hitOneDie && weapon.mods.hitRerollOneDie,
       wound: woundOneDie && weapon.mods.woundRerollOneDie,
       command: commandReroll?.weapon === index ? commandReroll.roll : null,
+      save: defenderCommandReroll?.weapon === index,
     };
     if (oneDie.hit) hitOneDie = false;
     if (oneDie.wound) woundOneDie = false;
@@ -577,7 +636,7 @@ export function calculate(calculation: Calculation): CalculationResult {
       priority: number[];
       vector: Vector;
       wasted: number;
-      parts: { mass: number; setup: WeaponSetup; averages: PoolAverages }[];
+      parts: Part[];
       score: [number, number];
     } | null = null;
     // Invulnerable saves that only work against the other kind of attack don't count for this one.

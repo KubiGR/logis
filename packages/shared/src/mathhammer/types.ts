@@ -128,6 +128,15 @@ export interface CommandReroll {
   roll: 'attacks' | 'hit' | 'wound' | 'damage';
 }
 
+/**
+ * The defender's Command Re-roll: against one weapon (its index), the lowest save roll that fails is
+ * rolled again.
+ */
+export interface DefenderReroll {
+  weapon: number;
+  roll: 'save';
+}
+
 export interface Calculation {
   weapons: Weapon[];
   defender: Defender;
@@ -136,6 +145,7 @@ export interface Calculation {
   flatMortals: string | null;
   /** The attacker's CP re-roll, on top of any re-rolls the weapons have. */
   commandReroll?: CommandReroll | null;
+  defenderCommandReroll?: DefenderReroll | null;
 }
 
 /** One weapon's average step by step (after the weapons before it), or the flat mortal wounds. */
