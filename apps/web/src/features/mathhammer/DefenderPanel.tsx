@@ -9,7 +9,6 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { useState } from 'react';
 import { Panel } from '../../components/Panel';
 import { AttachmentAbilities } from './AttachmentAbilities';
 import { defenderFrom, defenderFromList } from './datasheet-form';
@@ -26,7 +25,8 @@ import {
 } from './form-state';
 import { Check, CheckGrid, changedProps, InvulnAgainstSelect, Num } from './inputs';
 import inputClasses from './inputs.module.css';
-import { hasSavedList, ListPicker } from './ListPicker';
+import { hasSavedList, ListPicker, PickSource } from './ListPicker';
+import { useRemembered } from './remembered';
 import { UnitPicker } from './UnitPicker';
 
 function GroupEditor({
@@ -203,7 +203,7 @@ export function DefenderPanel({
   defender: DefenderForm;
   onChange: (next: DefenderForm) => void;
 }) {
-  const [from, setFrom] = useState<'unit' | 'list'>(() =>
+  const [from, setFrom] = useRemembered('source:Defender', PickSource, () =>
     hasSavedList('Defender') ? 'list' : 'unit',
   );
   const set = (patch: Partial<DefenderForm>) => {

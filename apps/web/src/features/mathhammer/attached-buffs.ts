@@ -125,7 +125,7 @@ function modelBuff(rule: string): DefenceBuff | null {
   return invuln ? { kind: 'value', fields: ['invuln'], value: Number(invuln[1]) } : null;
 }
 
-function effectOf(source: string): Effect | null {
+export function effectOf(source: string): Effect | null {
   const text = source
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')

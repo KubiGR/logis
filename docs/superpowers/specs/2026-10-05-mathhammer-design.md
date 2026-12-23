@@ -71,6 +71,13 @@ Checked against 39k.pro's core rules text on 2026-10-05.
 
 A **Mathhammer** page (header link, after Top lists).
 
+### Remembered setup
+
+The whole setup (attacking units, weapons, switches, defender, situation, CP re-rolls), the lists
+read and what is chosen in the pickers are kept in the browser and come back on the next visit. A
+kept setup that no longer fits the page's form is dropped. **Start over** returns to the starting
+setup, can be undone until something is changed, and keeps the pasted lists.
+
 ### Attacker
 
 - Faction, unit, model count (default: the unit's smallest size; any size the datasheet allows).

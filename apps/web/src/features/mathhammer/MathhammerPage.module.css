@@ -5,7 +5,13 @@
 
 @media (max-width: 600px) {
   .stepNav {
-    padding-bottom: 140px;
+    padding-bottom: 190px;
+  }
+
+  /* Under Back and Next, which fill the row. */
+  .startOver {
+    order: 1;
+    margin-inline: auto;
   }
 }
 

@@ -1,14 +1,16 @@
 import { Button, Group, Stack, Tabs, useMatches } from '@mantine/core';
 import { PageTitle } from '../../components/Scoreboard';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AttackerPanel } from './AttackerPanel';
 import { DefenderPanel } from './DefenderPanel';
 import { calculateForm } from './best';
 import { withCommandReroll } from './command-reroll';
-import { defaultForm } from './form-state';
+import { defaultForm, type MathhammerForm } from './form-state';
+import { forgetPicks } from './remembered';
 import { ResultPanel, type Outcome } from './ResultPanel';
 import { ResultSummary } from './ResultSummary';
 import classes from './MathhammerPage.module.css';
+import { forgetSetup, readSetup, saveSetup } from './saved-setup';
 import { SituationPanel } from './SituationPanel';
 
 type Step = 'attacker' | 'defender' | 'result';
@@ -24,10 +26,17 @@ function toTop() {
   if (window.scrollY > 0) window.scrollTo({ top: 0 });
 }
 
-/** Exact chances for one unit's attacks into one target (11th edition). */
+/**
+ * Exact chances for one unit's attacks into one target (11th edition). The setup is kept in this
+ * browser and comes back on the next visit, until "Start over".
+ */
 export function MathhammerPage() {
-  const [initialForm] = useState(defaultForm);
+  // The starting setup, which isn't worth keeping.
+  const [fresh, setFresh] = useState(defaultForm);
+  const [initialForm] = useState(() => readSetup() ?? fresh);
   const [form, setForm] = useState(initialForm);
+  // What "Start over" cleared, until something is changed.
+  const [cleared, setCleared] = useState<MathhammerForm | null>(null);
   // Typing stays quick while a big calculation catches up.
   const settled = useDeferredValue(form);
   const outcome = useMemo<Outcome>(() => {
@@ -36,6 +45,18 @@ export function MathhammerPage() {
     return settled.defenderCpReroll ? withCommandReroll(attacker, 'defender') : attacker;
   }, [settled]);
   const [step, setStep] = useState<Step>('attacker');
+  useEffect(() => {
+    if (settled === fresh) forgetSetup();
+    else saveSetup(settled);
+  }, [settled, fresh]);
+  const startOver = () => {
+    const next = defaultForm();
+    forgetPicks();
+    setCleared(form);
+    setFresh(next);
+    setForm(next);
+  };
+  const undo = form === fresh ? cleared : null;
 
   const attacker = (
     <Stack gap="lg">
@@ -95,7 +116,8 @@ export function MathhammerPage() {
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <div className={classes.stepBody}>
+        {/* Starting over also empties the pickers. */}
+        <div className={classes.stepBody} key={fresh.unitKey}>
           <Tabs.Panel value="attacker">{attacker}</Tabs.Panel>
           <Tabs.Panel value="defender">{defender}</Tabs.Panel>
           <Tabs.Panel value="result">{result}</Tabs.Panel>
@@ -111,6 +133,26 @@ export function MathhammerPage() {
               </Button>
             ) : (
               <span />
+            )}
+            {undo === null ? (
+              <Button
+                variant="subtle"
+                className={classes.startOver}
+                disabled={form === fresh}
+                onClick={startOver}
+              >
+                Start over
+              </Button>
+            ) : (
+              <Button
+                variant="subtle"
+                className={classes.startOver}
+                onClick={() => {
+                  setForm(undo);
+                }}
+              >
+                Undo start over
+              </Button>
             )}
             {next && (
               <Button

@@ -26,6 +26,11 @@ const goTo = (step: 'Attacker' | 'Defender' | 'Result') => {
 /** The result's headline, pinned under the attacker and defender steps. */
 const summary = () => screen.getByRole('region', { name: 'Result summary' });
 
+afterEach(() => {
+  // The setup and lists are remembered in the browser; each test starts without them.
+  localStorage.clear();
+});
+
 describe('MathhammerPage', () => {
   it('shows the result of the starting setup', () => {
     renderWithProviders(<MathhammerPage />);
@@ -264,14 +269,37 @@ describe('percent', () => {
 describe('picking units', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    // A list read is remembered in the browser; each test starts without one.
-    localStorage.clear();
   });
 
   const choose = async (label: string, option: string) => {
     fireEvent.click(await screen.findByRole('combobox', { name: label }));
     fireEvent.click(await screen.findByRole('option', { name: option }));
   };
+
+  it('remembers the datasheet picked for a side, but not for another attacking unit', async () => {
+    stubFetchRoutes({
+      'GET /api/mathhammer/factions': {
+        factions: [{ faction: 'Space Marines (Astartes)', units: 1 }],
+      },
+      'GET /api/mathhammer/units': {
+        faction: 'Space Marines (Astartes)',
+        datasheets: [INTERCESSORS],
+      },
+    });
+    const visit = renderWithProviders(<UnitPicker label="Attacker" fills="a" onPick={vi.fn()} />);
+    await choose('Attacker faction', 'Space Marines (Astartes)');
+    await choose('Attacker unit', 'Intercessor Squad');
+    visit.unmount();
+    const again = renderWithProviders(<UnitPicker label="Attacker" fills="a" onPick={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Attacker unit' })).toHaveValue(
+        'Intercessor Squad',
+      );
+    });
+    again.unmount();
+    renderWithProviders(<UnitPicker label="Attacker" fills="b" onPick={vi.fn()} />);
+    expect(await screen.findByRole('combobox', { name: 'Attacker faction' })).toHaveValue('');
+  });
 
   it('distinguishes chapter variants while selecting the matching datasheet ID', async () => {
     const impulsor = { ...INTERCESSORS, id: 'impulsor', name: 'Impulsor' };
@@ -456,6 +484,47 @@ describe('picking units', () => {
     ).toBeChecked();
   });
 
+  it('remembers the unit, its list, edits and settings on the next visit', async () => {
+    stubFetchRoutes(listRoutes);
+    const visit = renderWithProviders(<MathhammerPage />);
+    await pasteAndUse('Attacker');
+    await screen.findByText('From datasheet: Intercessor Squad + Captain');
+    fireEvent.change(weapon().getByLabelText('Weapons'), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Plunging fire/ }));
+    goTo('Defender');
+    fireEvent.change(screen.getByLabelText('T'), { target: { value: '9' } });
+    visit.unmount();
+
+    renderWithProviders(<MathhammerPage />);
+    expect(screen.getByText('From datasheet: Intercessor Squad + Captain')).toBeInTheDocument();
+    expect(weapon().getByLabelText('Weapons')).toHaveValue('9');
+    expect(screen.getByRole('checkbox', { name: /^Plunging fire/ })).toBeChecked();
+    expect(await screen.findByRole('combobox', { name: 'Attacker list unit' })).toHaveValue(
+      'Intercessor Squad ×5 + Captain',
+    );
+    goTo('Defender');
+    expect(screen.getByLabelText('T')).toHaveValue('9');
+  });
+
+  it('starts over on request, which can be undone, and keeps the pasted list', async () => {
+    stubFetchRoutes(listRoutes);
+    const visit = renderWithProviders(<MathhammerPage />);
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled();
+    await pasteAndUse('Attacker');
+    await screen.findByText('From datasheet: Intercessor Squad + Captain');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.queryByText(/^From datasheet/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo start over' }));
+    expect(screen.getByText('From datasheet: Intercessor Squad + Captain')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    visit.unmount();
+
+    renderWithProviders(<MathhammerPage />);
+    expect(screen.queryByText(/^From datasheet/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Attacker list' })).toHaveValue('list');
+    expect(await screen.findByRole('combobox', { name: 'Attacker list unit' })).toHaveValue('');
+  });
+
   it('says when the unit data hasn’t been read', async () => {
     stubFetchRoutes({
       'GET /api/mathhammer/factions': () =>
@@ -475,10 +544,6 @@ describe('picking units', () => {
 });
 
 describe('MathhammerPage steps', () => {
-  afterEach(() => {
-    localStorage.clear();
-  });
-
   it('starts on the attacker, one step at a time', () => {
     renderWithProviders(<MathhammerPage />);
     expect(screen.getByRole('tab', { name: /Attacker/, selected: true })).toBeInTheDocument();

@@ -180,6 +180,19 @@ const nextKey = () => {
   return `row-${String(counter)}`;
 };
 
+/** Starts new keys after the ones in a form that came back from an earlier visit. */
+export function claimKeys(form: MathhammerForm): void {
+  const rows = [
+    form.unitKey,
+    ...form.defender.groups.map((g) => g.key),
+    ...attackingUnits(form).flatMap((u) => [u.key, ...u.weapons.map((w) => w.key)]),
+  ];
+  for (const key of rows) {
+    const used = Number(/^row-(\d+)$/.exec(key)?.[1] ?? 0);
+    counter = Math.max(counter, used);
+  }
+}
+
 export const newWeapon = (): WeaponRow => ({
   key: nextKey(),
   name: 'Weapon',
