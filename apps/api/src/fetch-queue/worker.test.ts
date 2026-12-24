@@ -22,7 +22,7 @@ import { findPlayerList, findPlayersMissingLists } from '../repo/lists';
 import { storedPairingsSummary } from '../repo/pairings';
 import { upsertPlayers } from '../repo/participants';
 import { trackEvent } from '../repo/service-trackers';
-import { drainQueue, sampleSource, silentLogger, sourceWith } from '../test/helpers';
+import { drainQueue, sampleSource, silentLogger, soon, sourceWith } from '../test/helpers';
 import { FetchQueueWorker } from './worker';
 import { yafkaPairingsNotifier } from './yafka-pairings-notifier';
 
@@ -48,7 +48,7 @@ function withGetList(getList: TournamentSource['getList']): TournamentSource {
 
 function worker(
   src: TournamentSource = source,
-  now = () => new Date(),
+  now = soon,
   loginRejected?: () => Promise<boolean>,
 ) {
   return new FetchQueueWorker({
@@ -81,6 +81,7 @@ describe('FetchQueueWorker', () => {
         source,
         logger: silentLogger,
         intervalMs: 5000,
+        now: soon,
         onPairingsSaved: async (id) => {
           const rows = await db.select().from(games).where(eq(games.eventId, id));
           storedRounds.push(...rows.map((row) => row.round));
@@ -380,7 +381,7 @@ describe('FetchQueueWorker', () => {
   it('puts rows interrupted by a restart back in the queue on start', async () => {
     await enqueueLists(db, EVENT, [ada], 0);
     // A previous process claimed the row, then stopped before finishing it.
-    await claimNextJob(db, new Date(Date.now() + 1000));
+    await claimNextJob(db, soon());
     expect((await queueTotals(db)).fetching).toBe(1);
 
     const restarted = worker();
@@ -422,7 +423,7 @@ describe('FetchQueueWorker', () => {
     const claimSpy = vi
       .spyOn(fetchQueueRepo, 'claimNextJob')
       .mockRejectedValueOnce(new Error('boom'));
-    const w = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 20 });
+    const w = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 20, now: soon });
     try {
       await w.start();
       // The interval fires, the claim rejects, and start()'s setInterval callback must not let

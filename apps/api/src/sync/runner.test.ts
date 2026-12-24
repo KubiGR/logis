@@ -8,11 +8,16 @@ import { events, fetchQueue, games, players, teams } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { NotFoundError } from '../errors';
 import { getEventDetail } from '../event-detail';
-import { FetchQueueWorker } from '../fetch-queue/worker';
 import { findEvent, searchEvents, setEventBlocked, upsertEventSummaries } from '../repo/events';
 import { listEventPlayers } from '../repo/participants';
 import { getSyncRun } from '../repo/sync-runs';
-import { ALL_EVENTS, sampleSource, silentLogger, sourceWith } from '../test/helpers';
+import {
+  ALL_EVENTS,
+  sampleSource,
+  silentLogger,
+  sourceWith,
+  testFetchQueue,
+} from '../test/helpers';
 import { SyncRunner } from './runner';
 
 let db: Db;
@@ -182,7 +187,7 @@ describe('SyncRunner', () => {
     expect(
       await db.select({ round: fetchQueue.round }).from(fetchQueue).orderBy(fetchQueue.round),
     ).toEqual([{ round: 1 }, { round: 2 }]);
-    const worker = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 200 });
+    const worker = testFetchQueue(db, source);
     expect(await worker.tick()).toBe('fetched');
     expect(await worker.tick()).toBe('fetched');
     expect(await listEventPlayers(db, 'live')).toEqual(
@@ -292,7 +297,7 @@ describe('SyncRunner', () => {
       (await db.select({ round: fetchQueue.round }).from(fetchQueue)).map(({ round }) => round),
     ).toContain(4.5);
 
-    const worker = new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 200 });
+    const worker = testFetchQueue(db, source);
     while ((await worker.tick()) === 'fetched');
     expect(asked).toContain(4.5);
     expect(
