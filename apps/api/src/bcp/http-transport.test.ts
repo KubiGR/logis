@@ -163,4 +163,17 @@ describe('HttpTransport', () => {
     ).rejects.toBeInstanceOf(BcpAuthError);
     expect(auth.refresh).toHaveBeenCalledTimes(1);
   });
+
+  it('does not blame the login when BCP forbids one resource', async () => {
+    const auth = {
+      getAccessToken: () => Promise.resolve('tok'),
+      refresh: vi.fn(() => Promise.resolve()),
+    };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(json({}, { status: 403 }));
+
+    await expect(settle(makeTransport(fetchMock, auth).get({ path: '/v1/x' }))).rejects.toEqual(
+      new BcpAuthError('BCP refused access to /v1/x (HTTP 403).'),
+    );
+    expect(auth.refresh).not.toHaveBeenCalled();
+  });
 });

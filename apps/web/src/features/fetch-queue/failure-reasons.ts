@@ -19,8 +19,10 @@ const REASONS: Record<string, FailureReason> = {
       'BCP sent data in a shape the app doesn’t know. Retrying won’t help until the app is updated.',
   },
   BCP_AUTH: {
-    label: 'Login refused',
-    explanation: 'BCP refused the login for these. Check the BCP login in Settings, then retry.',
+    // A rejected login pauses the queue instead, so these failed with a login that seemed fine.
+    label: 'Access refused',
+    explanation:
+      'BCP wouldn’t share these, though the app’s BCP login still looks valid. They may be private or limited to certain accounts. Retry later, or check whether you can open them on BCP.',
   },
   NOT_FOUND: {
     label: 'Not found',
