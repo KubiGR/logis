@@ -96,6 +96,15 @@ describe('QueuePage', () => {
     );
   });
 
+  it('explains refused access without blaming the login', async () => {
+    stubFetchRoutes(
+      routes(details({ failures: [{ code: 'BCP_AUTH', final: false, count: 1, jobs: [] }] })),
+    );
+    renderWithRouter(<QueuePage />);
+    expect(await screen.findByRole('button', { name: /^Access refused · 1/ })).toBeInTheDocument();
+    expect(screen.getByText(/login still looks valid/)).toBeInTheDocument();
+  });
+
   it('retries one reason, but never the final "no list on BCP"', async () => {
     const fetchMock = stubFetchRoutes(routes());
     renderWithRouter(<QueuePage />);

@@ -133,6 +133,7 @@ function FailureGroup({ failure }: { failure: Failure }) {
           <Button
             size="xs"
             variant="light"
+            flex="none"
             aria-label={`Retry ${label}`}
             loading={retry.isPending}
             onClick={() => {

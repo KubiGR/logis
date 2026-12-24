@@ -101,8 +101,10 @@ export class HttpTransport implements BcpTransport {
         continue;
       }
       if (response.status === 401 || response.status === 403) {
+        // A 403 is about this one resource; only a 401 says the login itself is the problem.
+        const advice = response.status === 401 ? ' Check the BCP login in Settings.' : '';
         throw new BcpAuthError(
-          `BCP refused access to ${request.path} (HTTP ${response.status}). Check the BCP login in Settings.`,
+          `BCP refused access to ${request.path} (HTTP ${response.status}).${advice}`,
         );
       }
       if (response.status === 404) {

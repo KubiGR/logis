@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-24-queue-access-refused',
+    date: '2026-12-24',
+    title: 'Clearer refused fetches in the queue',
+    body: 'When BCP won’t share a list, the Queue page now says so instead of blaming your login. The Retry button is no longer cut off.',
+  },
+  {
     id: '2026-12-24-mathhammer-no-leader-buffs',
     date: '2026-12-24',
     title: 'Mathhammer no longer applies leader abilities',
