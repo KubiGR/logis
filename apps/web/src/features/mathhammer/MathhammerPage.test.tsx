@@ -2,7 +2,7 @@ import { calculate, type MathhammerList } from '@bcp/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubFetchRoutes } from '../../test/render';
-import { CAPTAIN, INTERCESSORS, KNIGHT } from './unit-fixtures';
+import { BENEFICTUS, CAPTAIN, INTERCESSORS, KNIGHT } from './unit-fixtures';
 import { defaultForm, newWeapon, toCalculation } from './form-state';
 import { MathhammerPage } from './MathhammerPage';
 import { UnitPicker } from './UnitPicker';
@@ -366,6 +366,29 @@ describe('picking units', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     const captain = within(screen.getByRole('group', { name: 'Weapon 3' }));
     expect(captain.getByLabelText('Weapon')).toHaveValue('Captain: Master-crafted power weapon');
+  });
+
+  it('shows the values of the profile Best chose, also after trying another by hand', async () => {
+    stubFetchRoutes({
+      'GET /api/mathhammer/factions': { factions: [{ faction: 'Genestealer Cults', units: 1 }] },
+      'GET /api/mathhammer/units': { faction: 'Genestealer Cults', datasheets: [BENEFICTUS] },
+    });
+    renderWithProviders(<MathhammerPage />);
+    await choose('Attacker faction', 'Genestealer Cults');
+    await choose('Attacker unit', 'Benefictus');
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    // Two attacks beat one, all else being equal.
+    expect(await weapon().findByText('Best here: focused witchfire')).toBeInTheDocument();
+    expect(weapon().getByLabelText('Attacks')).toHaveValue('2');
+    expect(weapon().getByLabelText('Attacks')).not.toHaveAttribute('data-changed');
+
+    await choose('Profile', 'witchfire');
+    expect(weapon().getByLabelText('Attacks')).toHaveValue('1');
+    await choose('Profile', 'focused witchfire');
+    await choose('Profile', 'Best');
+    expect(weapon().getByLabelText('Attacks')).toHaveValue('2');
+    expect(weapon().getByLabelText('Attacks')).not.toHaveAttribute('data-changed');
+    expect(weapon().queryByRole('button', { name: 'Reset' })).toBeNull();
   });
 
   const sheetRoutes = {

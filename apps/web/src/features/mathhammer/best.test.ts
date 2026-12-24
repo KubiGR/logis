@@ -54,6 +54,17 @@ describe('calculateForm', () => {
       'Heavy shot',
     );
   });
+
+  it('names the only profile a Best weapon can use in this phase', () => {
+    const form = setup(10, 1, 7);
+    const spear = {
+      ...newWeapon(),
+      profile: 'best' as const,
+      profiles: [profile({ name: 'Thrown' }), profile({ name: 'Thrust', melee: true })],
+    };
+    const result = calculateForm({ ...form, phase: 'fighting', weapons: [spear] });
+    expect('best' in result && result.best[spear.key]).toBe('Thrust');
+  });
 });
 
 describe('bestPhase', () => {

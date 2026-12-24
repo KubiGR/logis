@@ -119,6 +119,7 @@ export function Check({
   original,
   from,
   boxed = false,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
@@ -128,12 +129,14 @@ export function Check({
   from?: string;
   /** In its own box, as in a CheckGrid (for a checkbox among other fields). */
   boxed?: boolean;
+  disabled?: boolean;
 }) {
   const box = (
     <Checkbox
       size="xs"
       label={label}
       checked={checked}
+      disabled={disabled}
       {...changedProps(original, from)}
       onChange={(event) => {
         onChange(event.currentTarget.checked);
