@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('fetch a team event’s pairings, read the standings and open a team', async ({ page }) => {
   await page.goto('/?size=all&from=2026-01-01&to=2026-12-31');
   const fetchButton = page.getByRole('button', { name: 'Fetch', exact: true });
-  const event = page.getByRole('button', { name: 'Sample Team Open' });
+  const event = page.getByRole('link', { name: 'Sample Team Open' });
   // Another spec may already have fetched this range from the same server.
   await expect(event.or(fetchButton)).toBeVisible({ timeout: 20_000 });
   if (await fetchButton.isVisible()) await fetchButton.click();
@@ -16,19 +16,24 @@ test('fetch a team event’s pairings, read the standings and open a team', asyn
   await page.getByRole('checkbox', { name: 'Select Charlie Wing' }).check();
   await page.getByRole('button', { name: 'Fetch lists' }).click();
   await page.getByRole('menuitem', { name: /^Selected teams \(1 team ·/ }).click();
-  const eveRow = page.getByRole('row', { name: /Eve Evans/ });
-  await expect(eveRow.getByText('Fetched', { exact: true })).toBeVisible({ timeout: 20_000 });
+  const eveCard = page.getByRole('article').filter({ hasText: 'Eve Evans' });
+  await expect(eveCard.getByRole('link', { name: 'Fetched', exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
 
   await page.getByRole('tab', { name: 'Standings' }).click();
   await page.getByRole('button', { name: 'Fetch pairings' }).click();
   // The fetch queue (200 ms per job in e2e) fetches both rounds; the tab refreshes itself.
-  const alpha = page.getByRole('link', { name: 'Alpha Squad' });
+  const alpha = page
+    .getByRole('list', { name: 'Standings' })
+    .getByRole('link', { name: 'Alpha Squad' });
   await expect(alpha).toBeVisible({ timeout: 20_000 });
 
   await alpha.click();
   await expect(page.getByRole('heading', { name: 'Alpha Squad' })).toBeVisible();
-  // The team's per-player table (Ada Archer also appears in the Matches section above it).
-  await expect(page.getByRole('table').getByText('Ada Archer')).toBeVisible();
+  // The team's own players (Ada Archer also appears in the Matches section below).
+  const teamPlayers = page.getByRole('region', { name: 'Players' });
+  await expect(teamPlayers.getByText('Ada Archer')).toBeVisible();
 
   // Back to the event's Matchups tab: the sample event's rounds only give each faction pair a
   // couple of games, below the default `minGames` of 3, so it's lowered to 1 first.
@@ -41,11 +46,11 @@ test('fetch a team event’s pairings, read the standings and open a team', asyn
   await cell.click();
   await expect(page.getByRole('dialog').getByText('Ada Archer')).toBeVisible();
 
-  // The Meta page counts the sample event's players by faction, and its team section appears
+  // Meta's Armies view counts the sample event's players by faction; its team section appears
   // once the teams have placings.
   await page.keyboard.press('Escape');
-  await page.goto('/analysis/meta?from=2026-01-01&to=2026-12-31');
+  await page.goto('/analysis/meta?view=armies&from=2026-01-01&to=2026-12-31');
   await expect(page.getByRole('heading', { name: 'Meta' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Space Marines players/ })).toBeVisible();
-  await expect(page.getByText('What top teams bring')).toBeVisible();
+  await expect(page.getByText('What top teams bring', { exact: true })).toBeVisible();
 });
