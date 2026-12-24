@@ -2,8 +2,6 @@ import { Button, CloseButton, Group, Input, SegmentedControl, Stack, Text } from
 import { useState } from 'react';
 import { Panel } from '../../components/Panel';
 import { bestPhase } from './best';
-import { attackBuffs } from './attached-buffs';
-import { AttachmentAbilities } from './AttachmentAbilities';
 import { attackerFrom, attackerFromList } from './datasheet-form';
 import {
   addUnit,
@@ -44,7 +42,6 @@ export function AttackerPanel({
   // Weapons that sit out stay hidden behind one line per reason, unless asked for.
   const [showIdle, setShowIdle] = useState(false);
   const units = attackingUnits(form);
-  const buffs = attackBuffs(form.attachmentAbilities);
   const idle = new Map<string, string[]>();
   for (const weapon of form.weapons) {
     const why = sitsOut(form, weapon);
@@ -188,7 +185,6 @@ export function AttackerPanel({
           {form.source !== null && (
             <Text size="xs" c="dimmed">{`From datasheet: ${form.source}`}</Text>
           )}
-          <AttachmentAbilities abilities={form.attachmentAbilities} side="attack" />
         </Stack>
         {idle.size > 0 && (
           <Group gap="xs" align="center">
@@ -214,7 +210,6 @@ export function AttackerPanel({
               key={weapon.key}
               index={index}
               weapon={weapon}
-              buffs={buffs}
               count={form.weapons.length}
               unit={form.unit}
               bestName={best[weapon.key] ?? null}

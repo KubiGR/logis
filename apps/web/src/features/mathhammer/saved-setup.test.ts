@@ -13,28 +13,34 @@ describe('the remembered setup', () => {
 
   const picked = () => {
     const form = defaultForm();
-    // An ability whose effect is read from its text, on both sides.
-    const captain = {
-      ...CAPTAIN,
-      abilities: [
-        {
-          name: 'Rites of Battle',
-          text: 'While this model is leading a unit, weapons equipped by models in that unit have the [LETHAL HITS] ability.',
-        },
-      ],
-    };
     return addUnit({
       ...form,
-      ...attackerFrom(INTERCESSORS, 0, [captain]),
-      defender: defenderFrom(INTERCESSORS, 0, [captain], form.defender),
+      ...attackerFrom(INTERCESSORS, 0, [CAPTAIN]),
+      defender: defenderFrom(INTERCESSORS, 0, [CAPTAIN], form.defender),
       flatMortals: 'D3',
       cpReroll: true,
     });
   };
 
-  it('comes back as it was, with every unit, switch and ability', () => {
+  it('comes back as it was, with every unit and switch', () => {
     const form = picked();
     saveSetup(form);
+    expect(readSetup()).toEqual(form);
+  });
+
+  it('comes back without the leader abilities an earlier version kept', () => {
+    const form = picked();
+    const attachmentAbilities = [
+      { character: 'Captain', name: 'Rites', text: 'While…', effect: null },
+    ];
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        ...form,
+        attachmentAbilities,
+        defender: { ...form.defender, attachmentAbilities, attachmentHitModifier: -1 },
+      }),
+    );
     expect(readSetup()).toEqual(form);
   });
 

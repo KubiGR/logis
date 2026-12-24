@@ -1,6 +1,5 @@
 import { UnitProfileSchema, type Situation, type WeaponMods } from '@bcp/shared';
 import { z } from 'zod';
-import { effectOf } from './attached-buffs';
 import { claimKeys, type MathhammerForm } from './form-state';
 import { forget, readRemembered, remember } from './remembered';
 
@@ -100,19 +99,9 @@ const DefenderStats = z.object({
   halveDamage: z.boolean(),
 });
 
-/** An ability is read from its text again, as this version of the page understands it. */
-const Abilities = z
-  .array(
-    z
-      .object({ character: z.string(), name: z.string(), text: z.string() })
-      .transform((ability) => ({ ...ability, effect: effectOf(ability.text) })),
-  )
-  .optional();
-
 const Unit = z.object({
   key: z.string(),
   source: z.string().nullable(),
-  attachmentAbilities: Abilities,
   weapons: z.array(Weapon),
   unit: Mods,
 });
@@ -139,19 +128,15 @@ const Setup: z.ZodType<MathhammerForm> = Unit.omit({ key: true })
     phase: z.enum(['shooting', 'fighting']),
     defender: DefenderStats.extend({
       source: z.string().nullable(),
-      attachmentAbilities: Abilities,
       groups: z.array(
         GroupStats.extend({
           key: z.string(),
-          attachmentInvuln: nullable.optional(),
           original: GroupStats.nullable(),
         }),
       ),
       hitModifier: z.number(),
       woundModifier: z.number(),
       damageNote: z.string().nullable(),
-      attachmentHitModifier: z.number().optional(),
-      attachmentWoundModifier: z.number().optional(),
       savePenaltiesIgnored: z.boolean(),
       original: DefenderStats.nullable(),
     }),

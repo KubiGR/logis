@@ -10,7 +10,6 @@ import {
   TextInput,
 } from '@mantine/core';
 import { Panel } from '../../components/Panel';
-import { AttachmentAbilities } from './AttachmentAbilities';
 import { defenderFrom, defenderFromList } from './datasheet-form';
 import {
   defenderChanges,
@@ -247,7 +246,6 @@ export function DefenderPanel({
         {defender.source !== null && (
           <Text size="xs" c="dimmed">{`From datasheet: ${defender.source}`}</Text>
         )}
-        <AttachmentAbilities abilities={defender.attachmentAbilities} side="defence" />
         {defender.damageNote !== null && (
           <Text size="xs" c="dimmed">
             {defender.damageNote}

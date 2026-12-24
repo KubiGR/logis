@@ -5,7 +5,6 @@ import type {
   UnitProfile,
   UnitWeapon,
 } from '@bcp/shared';
-import { attachmentAbilities, defenceBuffs, type AttachmentAbility } from './attached-buffs';
 import {
   keywordBoxes,
   newGroup,
@@ -166,10 +165,6 @@ function optionRows(unit: UnitDatasheet, prefix: string): WeaponRow[] {
     }));
 }
 
-function attackerSetup(source: string, weapons: WeaponRow[], characters: UnitDatasheet[]) {
-  return { source, weapons, attachmentAbilities: attachmentAbilities(characters) };
-}
-
 /** Fill the attacker from the datasheet, including every attached character. */
 export function attackerFrom(sheet: UnitDatasheet, sizeIndex: number, attached: UnitDatasheet[]) {
   const rows = [
@@ -180,11 +175,10 @@ export function attackerFrom(sheet: UnitDatasheet, sizeIndex: number, attached: 
       ...optionRows(character, `${character.name}: `),
     ]),
   ];
-  return attackerSetup(
-    [sheet.name, ...attached.map((unit) => unit.name)].join(' + '),
-    rows,
-    attached,
-  );
+  return {
+    source: [sheet.name, ...attached.map((unit) => unit.name)].join(' + '),
+    weapons: rows,
+  };
 }
 
 /** The best of these Feel No Pain values; null when none. */
@@ -195,7 +189,7 @@ const bestFnp = (values: (number | null | undefined)[]) => {
 
 /**
  * Model rows of a unit: kinds with the same profile are one row (one allocation group).
- * `shared` contains the restricted Feel No Pain values that cover the whole attached unit.
+ * `shared` has the restricted Feel No Pain values an attached character gets from the unit.
  */
 function groupsOf(
   unit: UnitDatasheet,
@@ -245,6 +239,14 @@ const reductionText = (r: NonNullable<UnitDatasheet['damageReduction']>) =>
     .filter(Boolean)
     .join(', ');
 
+const LEADING = /^While (?:this model|the bearer) is (?:leading|attached to) a unit\b/i;
+
+/** The unit's damage reduction, unless it's a buff the model gives only to a unit it leads. */
+function ownReduction(unit: UnitDatasheet): UnitDatasheet['damageReduction'] {
+  const text = unit.abilities.find((a) => a.name === unit.damageReduction?.ability)?.text ?? '';
+  return LEADING.test(text.replace(/<[^>]*>|\*\*|__/g, '').trim()) ? null : unit.damageReduction;
+}
+
 /**
  * The defender's damage switches from the unit's own ability (Necrodermis: Damage −1); an attached
  * character's protects only that model, so it is named but not ticked.
@@ -252,31 +254,16 @@ const reductionText = (r: NonNullable<UnitDatasheet['damageReduction']>) =>
 function damageFrom(
   sheet: UnitDatasheet,
   characters: UnitDatasheet[],
-  abilities: AttachmentAbility[],
 ): Pick<DefenderForm, 'damageReduction' | 'halveDamage' | 'damageNote'> {
-  const isAttachedGrant = (ability: AttachmentAbility) =>
-    ability.effect !== null &&
-    'defence' in ability.effect &&
-    ability.effect.defence.kind === 'damage';
-  const reduction = sheet.damageReduction;
-  const own =
-    reduction &&
-    attachmentAbilities([sheet]).some(
-      (ability) => ability.name === reduction.ability && isAttachedGrant(ability),
-    )
-      ? null
-      : reduction;
-  const grants = abilities.filter(isAttachedGrant);
+  const own = ownReduction(sheet);
   const notes = [
     ...(own === null ? [] : [`${capitalised(reductionText(own))}: ${own.ability}`]),
-    ...characters.flatMap((c) =>
-      c.damageReduction === null ||
-      grants.some((grant) => grant.name === c.damageReduction?.ability)
+    ...characters.flatMap((c) => {
+      const reduction = ownReduction(c);
+      return reduction === null
         ? []
-        : [
-            `${c.name} only: ${c.damageReduction.ability} (${reductionText(c.damageReduction)}), not ticked`,
-          ],
-    ),
+        : [`${c.name} only: ${reduction.ability} (${reductionText(reduction)}), not ticked`];
+    }),
   ];
   return {
     damageReduction: own?.minus ?? 0,
@@ -297,49 +284,24 @@ function defenderSetup(
 ): DefenderForm {
   const attached = characters.map((character) => character.sheet);
   const all = [sheet, ...attached];
-  const abilities = attachmentAbilities(attached);
-  const buffs = defenceBuffs(abilities);
-  const damage = damageFrom(sheet, attached, abilities);
-  const sharedFnp = (field: 'fnpPsychic' | 'fnpMortal') =>
-    bestFnp([
-      buffs[field],
-      ...all.map((unit) => {
-        const rule = unit[field];
-        return rule?.wholeUnit ? rule.value : null;
-      }),
-    ]);
-  const shared = { fnpPsychic: sharedFnp('fnpPsychic'), fnpMortal: sharedFnp('fnpMortal') };
-  const groups = [
-    ...groupsOf(sheet, howMany, false, shared),
-    ...characters.flatMap((character) => groupsOf(character.sheet, character.counts, true, shared)),
-  ];
+  // The unit's own rule covers the characters with it; theirs aren't given to the unit.
+  const shared = {
+    fnpPsychic: sheet.fnpPsychic?.wholeUnit ? sheet.fnpPsychic.value : null,
+    fnpMortal: sheet.fnpMortal?.wholeUnit ? sheet.fnpMortal.value : null,
+  };
   return withDefenderOriginal({
     ...previous,
     source,
-    attachmentAbilities: abilities,
-    groups: groups.map((group) => {
-      // Keep a better phase-specific save and use the granted one in the other phase.
-      const keepRestricted =
-        buffs.invuln !== null &&
-        group.invuln !== null &&
-        group.invulnAgainst !== 'all' &&
-        group.invuln < buffs.invuln;
-      return withGroupOriginal({
-        ...group,
-        fnp: bestFnp([group.fnp, buffs.fnp]),
-        invuln: keepRestricted ? group.invuln : bestFnp([group.invuln, buffs.invuln]),
-        invulnAgainst: buffs.invuln === null || keepRestricted ? group.invulnAgainst : 'all',
-        ...(keepRestricted ? { attachmentInvuln: buffs.invuln } : {}),
-      });
-    }),
+    groups: [
+      ...groupsOf(sheet, howMany, false),
+      ...characters.flatMap((character) =>
+        groupsOf(character.sheet, character.counts, true, shared),
+      ),
+    ],
     keywords: [...new Set(all.flatMap((unit) => unit.keywords))].join(', '),
     attached: attached.length > 0,
-    stealth: buffs.stealth || all.every((unit) => unit.stealth),
-    ...damage,
-    damageReduction: damage.damageReduction + buffs.damageReduction,
-    halveDamage: damage.halveDamage || buffs.halveDamage,
-    attachmentHitModifier: buffs.hitModifier,
-    attachmentWoundModifier: buffs.woundModifier,
+    stealth: all.every((unit) => unit.stealth),
+    ...damageFrom(sheet, attached),
   });
 }
 
@@ -394,11 +356,12 @@ export function attackerFromList(list: MathhammerList, index: number) {
       rowsOf(c.sheet, listCarry(c.sheet, c.unit.groups), `${c.unit.name}: `),
     ),
   ];
-  return attackerSetup(
-    [unit.name, ...attachedTo(list, index).map((i) => list.units[i]?.name ?? '')].join(' + '),
-    rows,
-    characters.map((c) => c.sheet),
-  );
+  return {
+    source: [unit.name, ...attachedTo(list, index).map((i) => list.units[i]?.name ?? '')].join(
+      ' + ',
+    ),
+    weapons: rows,
+  };
 }
 
 /** How many models of each kind a list unit's groups have. */

@@ -11,7 +11,6 @@ import {
 import { Check, CheckGrid, changedProps, DiceInput, Num } from './inputs';
 import inputClasses from './inputs.module.css';
 import { useState } from 'react';
-import { withGrantedKeywords, type AttackBuff } from './attached-buffs';
 import { SwitchesEditor } from './SwitchesEditor';
 import classes from './WeaponEditor.module.css';
 
@@ -46,7 +45,6 @@ const KEYWORD_FIELDS = new Set<string>([
 export function WeaponEditor({
   index,
   weapon,
-  buffs = [],
   count,
   unit,
   bestName,
@@ -58,7 +56,6 @@ export function WeaponEditor({
 }: {
   index: number;
   weapon: WeaponRow;
-  buffs?: AttackBuff[];
   count: number;
   /** The unit's switches, the starting point for the weapon's own. */
   unit: WeaponMods;
@@ -78,10 +75,7 @@ export function WeaponEditor({
   const bestProfile = picked ? w.profiles.find((profile) => profile.name === bestName) : undefined;
   // The values the calculation uses: the chosen profile's with Best, else the row's own.
   const stats = bestProfile === undefined ? w : withProfile(w, bestProfile);
-  const keywordNames =
-    picked && bestProfile === undefined
-      ? []
-      : withGrantedKeywords(stats.keywordNames, buffs, stats.melee);
+  const keywordNames = picked && bestProfile === undefined ? [] : stats.keywordNames;
   // A datasheet weapon whose keywords are as the datasheet has them folds its keyword boxes away.
   const keywordsChanged = weaponChanges(w).some((field) => KEYWORD_FIELDS.has(field));
   const [openKeywords, setOpenKeywords] = useState(false);
