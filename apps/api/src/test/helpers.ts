@@ -53,12 +53,18 @@ export async function settle<T>(promise: Promise<T>): Promise<T> {
   throw result.error;
 }
 
+/**
+ * The clock for tests that claim jobs they just queued: a minute ahead, so a job is due even if the
+ * system clock stepped back since (WSL's can jump by most of a minute).
+ */
+export const soon = () => new Date(Date.now() + 60_000);
+
 /** A worker for tests: never started, driven by tick() (or drainQueue). */
 export function testFetchQueue(
   db: Db,
   source: TournamentSource = sampleSource(),
 ): FetchQueueWorker {
-  return new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 5000 });
+  return new FetchQueueWorker({ db, source, logger: silentLogger, intervalMs: 5000, now: soon });
 }
 
 /** Ticks until nothing is left to claim (or the worker pauses). */

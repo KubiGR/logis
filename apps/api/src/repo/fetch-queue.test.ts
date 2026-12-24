@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db/client';
 import { events, fetchQueue } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
-import { sampleSource, silentLogger } from '../test/helpers';
+import { sampleSource, silentLogger, soon } from '../test/helpers';
 import { syncEvent } from '../sync/jobs';
 import { syncRoundPairings } from '../sync/round-pairings';
 import { setEventBlocked, upsertEventDetail, upsertEventSummaries } from './events';
@@ -49,9 +49,6 @@ beforeEach(async () => {
 const ada = { playerId: 'PL-ADA', listId: 'LS-ADA' };
 const ben = { playerId: 'PL-BEN', listId: 'LS-BEN' };
 const cara = { playerId: 'PL-CARA', listId: 'LS-CARA' };
-// A generous buffer over "now" for claimNextJob: computed fresh per call so it stays valid
-// even when the full suite (not just this file) is slow to reach a given assertion.
-const soon = () => new Date(Date.now() + 60_000);
 
 describe('fetch queue repository', () => {
   describe('queue details', () => {
@@ -396,9 +393,9 @@ describe('pairings jobs', () => {
   });
 
   it('counts totals by kind and an event’s pairings jobs', async () => {
-    await enqueueLists(db, EVENT, [ada, ben], 0);
+    await enqueueLists(db, EVENT, [ada, ben], 1);
     await enqueueEventPairings(db, EVENT, { rounds: [1, 2], priority: 0 });
-    const firstClaimed = await claim(); // Ada's list: queued first
+    const firstClaimed = await claim(); // a list: they have the higher priority
     await markJobFailed(db, firstClaimed.id, 'x', 'INTERNAL');
     const totals = await queueTotals(db);
     expect(totals.byKind['pairings-round']).toEqual({ queued: 2, fetching: 0, failed: 0 });
