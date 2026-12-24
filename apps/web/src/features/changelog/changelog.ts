@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-24-mathhammer-best-profile-values',
+    date: '2026-12-24',
+    title: 'Best shows the right profile’s values',
+    body: 'In Mathhammer, a weapon set to Best now shows the attacks, strength and other values of the profile it chose. The results were already right.',
+  },
+  {
     id: '2026-12-23-mathhammer-remembers',
     date: '2026-12-23',
     title: 'Mathhammer remembers your setup',

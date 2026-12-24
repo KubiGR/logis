@@ -5,6 +5,7 @@ import {
   originalText,
   resetWeapon,
   weaponChanges,
+  withProfile,
   type WeaponRow,
 } from './form-state';
 import { Check, CheckGrid, changedProps, DiceInput, Num } from './inputs';
@@ -75,14 +76,12 @@ export function WeaponEditor({
   // With Best, the profile is chosen for the target: its values aren't typed.
   const picked = w.profile === 'best';
   const bestProfile = picked ? w.profiles.find((profile) => profile.name === bestName) : undefined;
+  // The values the calculation uses: the chosen profile's with Best, else the row's own.
+  const stats = bestProfile === undefined ? w : withProfile(w, bestProfile);
   const keywordNames =
     picked && bestProfile === undefined
       ? []
-      : withGrantedKeywords(
-          bestProfile?.keywords ?? w.keywordNames,
-          buffs,
-          bestProfile?.melee ?? w.melee,
-        );
+      : withGrantedKeywords(stats.keywordNames, buffs, stats.melee);
   // A datasheet weapon whose keywords are as the datasheet has them folds its keyword boxes away.
   const keywordsChanged = weaponChanges(w).some((field) => KEYWORD_FIELDS.has(field));
   const [openKeywords, setOpenKeywords] = useState(false);
@@ -156,16 +155,16 @@ export function WeaponEditor({
             original={originalText(w, 'attacks')}
             label="Attacks"
             disabled={picked}
-            value={w.attacks}
+            value={stats.attacks}
             onChange={(v) => {
               onChange({ attacks: v });
             }}
           />
           <Num
             original={originalText(w, 'skill')}
-            label={w.melee ? 'WS' : 'BS'}
+            label={stats.melee ? 'WS' : 'BS'}
             disabled={picked}
-            value={w.skill}
+            value={stats.skill}
             min={2}
             max={6}
             nullable
@@ -177,7 +176,7 @@ export function WeaponEditor({
             original={originalText(w, 'strength')}
             label="S"
             disabled={picked}
-            value={w.strength}
+            value={stats.strength}
             min={1}
             onChange={(v) => {
               onChange({ strength: v ?? 1 });
@@ -187,7 +186,7 @@ export function WeaponEditor({
             original={originalText(w, 'ap')}
             label="AP"
             disabled={picked}
-            value={w.ap}
+            value={stats.ap}
             min={-6}
             max={0}
             onChange={(v) => {
@@ -198,7 +197,7 @@ export function WeaponEditor({
             original={originalText(w, 'damage')}
             label="D"
             disabled={picked}
-            value={w.damage}
+            value={stats.damage}
             onChange={(v) => {
               onChange({ damage: v });
             }}
@@ -207,7 +206,8 @@ export function WeaponEditor({
             original={originalText(w, 'melee')}
             label="Melee"
             boxed
-            checked={w.melee}
+            disabled={picked}
+            checked={stats.melee}
             onChange={(v) => {
               onChange({ melee: v });
             }}

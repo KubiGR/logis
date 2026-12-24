@@ -321,9 +321,22 @@ export const withDefenderOriginal = (defender: DefenderForm): DefenderForm => ({
 const differs = <T, K extends keyof T>(row: T, original: Pick<T, K> | null, keys: readonly K[]) =>
   original === null ? [] : keys.filter((k) => row[k] !== original[k]);
 
+/** The fields a profile gives. A Best row's own values for these aren't used, whatever they are. */
+const PROFILE_FIELDS = new Set<WeaponField>([
+  'melee',
+  'attacks',
+  'skill',
+  'strength',
+  'ap',
+  'damage',
+]);
+
+/** Whether the field is unused in this row, as Best takes it from the profile it chooses. */
+const fromBest = (row: WeaponRow, field: WeaponField) => choosing(row) && PROFILE_FIELDS.has(field);
+
 /** The fields changed since the datasheet filled the row (none for a row added by hand). */
 export const weaponChanges = (row: WeaponRow): WeaponField[] =>
-  differs(row, row.original, WEAPON_FIELDS);
+  differs(row, row.original, WEAPON_FIELDS).filter((field) => !fromBest(row, field));
 export const groupChanges = (row: GroupRow): GroupField[] =>
   differs(row, row.original, GROUP_FIELDS);
 export const defenderChanges = (defender: DefenderForm): DefenderField[] =>
@@ -345,6 +358,7 @@ function shown(value: string | number | boolean | null, row?: WeaponRow): string
 /** What the datasheet had in a changed weapon field, for the hint; null when unchanged. */
 export function originalText(row: WeaponRow, field: WeaponField): string | null {
   if (row.original === null || row[field] === row.original[field]) return null;
+  if (fromBest(row, field)) return null;
   return shown(row.original[field], field === 'profile' ? row : undefined);
 }
 export function groupOriginalText(row: GroupRow, field: GroupField): string | null {
@@ -529,6 +543,18 @@ export function sitsOut(form: MathhammerForm, row: WeaponRow): string | null {
   return others ? 'Not used: the models fire their other guns' : null;
 }
 
+/** The row with a profile's values in place of its own. */
+export const withProfile = (row: WeaponRow, p: UnitProfile): WeaponRow => ({
+  ...row,
+  melee: p.melee,
+  attacks: p.attacks,
+  skill: p.skill,
+  strength: p.strength ?? row.strength,
+  ap: p.ap,
+  damage: p.damage,
+  keywordNames: p.keywords,
+});
+
 /**
  * A row's profile values: its own fields, or for 'best' the profile being tried (only profiles
  * usable in this phase; the first of them unless `chosen` names another).
@@ -542,17 +568,7 @@ function statsOf(
   const usable = phaseProfiles(row, phase);
   const index = chosen !== undefined && usable.includes(chosen) ? chosen : usable[0];
   const p = index === undefined ? undefined : row.profiles[index];
-  if (p === undefined) return row;
-  return {
-    ...row,
-    melee: p.melee,
-    attacks: p.attacks,
-    skill: p.skill,
-    strength: p.strength ?? row.strength,
-    ap: p.ap,
-    damage: p.damage,
-    keywordNames: p.keywords,
-  };
+  return p === undefined ? row : withProfile(row, p);
 }
 
 const merge = (typed: WeaponKeywords, read: WeaponKeywords, grant = false): WeaponKeywords => {

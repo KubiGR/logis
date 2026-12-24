@@ -38,13 +38,14 @@ export const better = (a: [number, number], b: [number, number]) =>
  * overkill against this target (then most wounds). `best` names the profiles chosen.
  */
 export function calculateForm(form: MathhammerForm): Outcome {
-  // Weapons with a choice in this phase: Best rows that attack (any unit's), with 2+ profiles.
-  const open = attackingRows(form).filter(
-    (w) => w.profile === 'best' && phaseProfiles(w, form.phase).length > 1,
+  const bestRows = attackingRows(form).filter(
+    (w) => w.profile === 'best' && phaseProfiles(w, form.phase).length > 0,
   );
+  // Those with a choice in this phase; the others use their only profile for it.
+  const open = bestRows.filter((w) => phaseProfiles(w, form.phase).length > 1);
   const names = (chosen: Record<string, number>) =>
     Object.fromEntries(
-      open.map((w) => [
+      bestRows.map((w) => [
         w.key,
         w.profiles[chosen[w.key] ?? phaseProfiles(w, form.phase)[0] ?? 0]?.name ?? '',
       ]),
