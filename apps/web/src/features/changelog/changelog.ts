@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-24-mathhammer-no-leader-buffs',
+    date: '2026-12-24',
+    title: 'Mathhammer no longer applies leader abilities',
+    body: 'Attached characters still add their weapons and models, but not buffs for the unit. Set those with the switches. Pick your units again if a leader’s buff was already filled in.',
+  },
+  {
     id: '2026-12-24-mathhammer-best-profile-values',
     date: '2026-12-24',
     title: 'Best shows the right profile’s values',

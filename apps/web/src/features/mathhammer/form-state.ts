@@ -14,14 +14,6 @@ import {
   keywordFields,
 } from '@bcp/shared';
 
-import {
-  attackBuffs,
-  withAttackModifiers,
-  withGrantedKeywords,
-  strongerDice,
-  type AttachmentAbility,
-} from './attached-buffs';
-
 /** The attacks an invulnerable save can work against, as the picker names them. */
 export const INVULN_AGAINST: { value: InvulnAgainst; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -85,8 +77,6 @@ export interface GroupRow {
   save: number;
   invuln: number | null;
   invulnAgainst: InvulnAgainst;
-  /** A weaker, all-phase save from an attachment. */
-  attachmentInvuln?: number | null;
   wounds: number;
   fnp: number | null;
   /** Feel No Pain against psychic attacks only. */
@@ -101,7 +91,6 @@ export interface GroupRow {
 export interface DefenderForm {
   /** The datasheet it was filled from, for the "from datasheet" line; null when typed. */
   source: string | null;
-  attachmentAbilities?: AttachmentAbility[];
   groups: GroupRow[];
   /** Comma-separated, for Anti-X. */
   keywords: string;
@@ -113,8 +102,6 @@ export interface DefenderForm {
   halveDamage: boolean;
   /** Where a picked datasheet's damage reduction came from (shown, never calculated). */
   damageNote: string | null;
-  attachmentHitModifier?: number;
-  attachmentWoundModifier?: number;
   savePenaltiesIgnored: boolean;
   /** The switches the datasheet (or the starting setup) filled in. */
   original: DefenderOriginal | null;
@@ -125,7 +112,6 @@ export interface AttackingUnit {
   key: string;
   /** The datasheet it was filled from; null when typed. */
   source: string | null;
-  attachmentAbilities?: AttachmentAbility[];
   weapons: WeaponRow[];
   unit: WeaponMods;
 }
@@ -139,7 +125,6 @@ export interface MathhammerForm {
   active: number;
   /** The datasheet the attacker was filled from; null when typed. */
   source: string | null;
-  attachmentAbilities?: AttachmentAbility[];
   /** Shooting counts ranged weapons, Fighting melee ones. */
   phase: 'shooting' | 'fighting';
   weapons: WeaponRow[];
@@ -431,7 +416,6 @@ export function attackingUnits(form: MathhammerForm): AttackingUnit[] {
   const editing: AttackingUnit = {
     key: form.unitKey,
     source: form.source,
-    attachmentAbilities: form.attachmentAbilities,
     weapons: form.weapons,
     unit: form.unit,
   };
@@ -452,7 +436,6 @@ function editing(form: MathhammerForm, units: AttackingUnit[], index: number): M
     others: units.filter((_, i) => i !== index),
     active: index,
     source: chosen.source,
-    attachmentAbilities: chosen.attachmentAbilities,
     weapons: chosen.weapons,
     unit: chosen.unit,
   };
@@ -571,15 +554,11 @@ function statsOf(
   return p === undefined ? row : withProfile(row, p);
 }
 
-const merge = (typed: WeaponKeywords, read: WeaponKeywords, grant = false): WeaponKeywords => {
-  const dice = (own: string | null, fromRule: string | null) =>
-    grant ? strongerDice(own, fromRule) : (own ?? fromRule);
-  const number = (own: number | null, fromRule: number | null) =>
-    grant && own !== null && fromRule !== null ? Math.max(own, fromRule) : (own ?? fromRule);
+const merge = (typed: WeaponKeywords, read: WeaponKeywords): WeaponKeywords => {
   return {
     torrent: typed.torrent || read.torrent,
     lethalHits: typed.lethalHits || read.lethalHits,
-    sustainedHits: dice(typed.sustainedHits, read.sustainedHits),
+    sustainedHits: typed.sustainedHits ?? read.sustainedHits,
     devastatingWounds: typed.devastatingWounds || read.devastatingWounds,
     twinLinked: typed.twinLinked || read.twinLinked,
     heavy: typed.heavy || read.heavy,
@@ -589,10 +568,10 @@ const merge = (typed: WeaponKeywords, read: WeaponKeywords, grant = false): Weap
     indirectFire: typed.indirectFire || read.indirectFire,
     psychic: typed.psychic || read.psychic,
     anti: [...typed.anti, ...read.anti],
-    rapidFire: dice(typed.rapidFire, read.rapidFire),
-    blast: number(typed.blast, read.blast),
-    cleave: number(typed.cleave, read.cleave),
-    melta: number(typed.melta, read.melta),
+    rapidFire: typed.rapidFire ?? read.rapidFire,
+    blast: typed.blast ?? read.blast,
+    cleave: typed.cleave ?? read.cleave,
+    melta: typed.melta ?? read.melta,
   };
 };
 
@@ -645,7 +624,6 @@ export function toCalculation(
   };
   const units = attackingUnits(form);
   const weapons = units.flatMap((attacker, unitIndex) => {
-    const buffs = attackBuffs(attacker.attachmentAbilities);
     return attacker.weapons
       .filter((typed) => sitsOut(asUnit(form, attacker), typed) === null)
       .map((typed) => {
@@ -658,7 +636,7 @@ export function toCalculation(
         const anti = parseAnti(row.anti);
         if (anti === null)
           problems.push(`${row.name}: can’t read Anti “${row.anti}” (write e.g. INFANTRY 4+)`);
-        const intrinsic = merge(
+        const keywords = merge(
           {
             torrent: row.torrent,
             lethalHits: row.lethalHits,
@@ -684,15 +662,6 @@ export function toCalculation(
             targetKeywords,
           ),
         );
-        const granted = readKeywords(withGrantedKeywords([], buffs, row.melee), targetKeywords);
-        const mods = withAttackModifiers(
-          row.own ?? attacker.unit,
-          buffs,
-          row.melee,
-          form.situation.charged,
-        );
-        if (granted.sustainedHits !== null)
-          granted.sustainedHits = strongerDice(mods.sustainedHits, granted.sustainedHits);
         return buildWeapon(
           {
             // With several units, each weapon is named after its unit too.
@@ -705,8 +674,8 @@ export function toCalculation(
             ap: row.ap,
             damage: row.damage,
           },
-          merge(intrinsic, granted, true),
-          mods,
+          keywords,
+          row.own ?? attacker.unit,
         );
       });
   });
@@ -723,19 +692,12 @@ export function toCalculation(
     calculation: {
       weapons,
       defender: {
-        groups: d.groups.map(({ key: _key, original: _original, attachmentInvuln, ...group }) => {
-          const applies =
-            group.invulnAgainst === 'all' ||
-            (group.invulnAgainst === 'melee') === (form.phase === 'fighting');
-          return !applies && attachmentInvuln !== null && attachmentInvuln !== undefined
-            ? { ...group, invuln: attachmentInvuln, invulnAgainst: 'all' as const }
-            : group;
-        }),
+        groups: d.groups.map(({ key: _key, original: _original, ...group }) => group),
         keywords: targetKeywords,
         attached: d.attached,
         stealth: d.stealth,
-        hitModifier: d.hitModifier + (d.attachmentHitModifier ?? 0),
-        woundModifier: d.woundModifier + (d.attachmentWoundModifier ?? 0),
+        hitModifier: d.hitModifier,
+        woundModifier: d.woundModifier,
         damageReduction: d.damageReduction,
         halveDamage: d.halveDamage,
         savePenaltiesIgnored: d.savePenaltiesIgnored,
