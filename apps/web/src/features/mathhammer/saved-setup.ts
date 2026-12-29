@@ -133,11 +133,15 @@ const Setup: z.ZodType<MathhammerForm> = Unit.omit({ key: true })
         stealth: z.boolean(),
         hitModifier: z.number(),
         woundModifier: z.number(),
+        woundPenaltyIfStronger: z.boolean().default(false),
         halveDamage: z.boolean(),
         savePenaltiesIgnored: z.boolean(),
         damageReduction: z.number(),
+        toughness: z.number().default(0),
         invuln: nullable,
         fnp: nullable,
+        fnpPsychic: nullable.default(null),
+        fnpMortal: nullable.default(null),
       })
       .default(NO_COMMON_SWITCHES),
     defender: DefenderStats.extend({
@@ -150,6 +154,7 @@ const Setup: z.ZodType<MathhammerForm> = Unit.omit({ key: true })
       ),
       hitModifier: z.number(),
       woundModifier: z.number(),
+      woundPenaltyIfStronger: z.boolean().default(false),
       damageNote: z.string().nullable(),
       savePenaltiesIgnored: z.boolean(),
       original: DefenderStats.nullable(),

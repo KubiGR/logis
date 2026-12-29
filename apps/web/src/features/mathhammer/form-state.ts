@@ -100,6 +100,8 @@ export interface DefenderForm {
   stealth: boolean;
   hitModifier: number;
   woundModifier: number;
+  /** -1 to be wounded by attacks stronger than its Toughness. */
+  woundPenaltyIfStronger: boolean;
   damageReduction: number;
   halveDamage: boolean;
   /** Where a picked datasheet's damage reduction came from (shown, never calculated). */
@@ -115,23 +117,32 @@ export interface CommonSwitches extends Pick<
   | 'stealth'
   | 'hitModifier'
   | 'woundModifier'
+  | 'woundPenaltyIfStronger'
   | 'halveDamage'
   | 'savePenaltiesIgnored'
   | 'damageReduction'
 > {
+  /** Added to each target's Toughness. */
+  toughness: number;
   invuln: number | null;
   fnp: number | null;
+  fnpPsychic: number | null;
+  fnpMortal: number | null;
 }
 
 export const NO_COMMON_SWITCHES: CommonSwitches = {
   stealth: false,
   hitModifier: 0,
   woundModifier: 0,
+  woundPenaltyIfStronger: false,
   halveDamage: false,
   savePenaltiesIgnored: false,
   damageReduction: 0,
+  toughness: 0,
   invuln: null,
   fnp: null,
+  fnpPsychic: null,
+  fnpMortal: null,
 };
 
 /** One attacking unit: its weapons and its switches. */
@@ -426,6 +437,7 @@ export function defaultForm(): MathhammerForm {
       stealth: false,
       hitModifier: 0,
       woundModifier: 0,
+      woundPenaltyIfStronger: false,
       damageReduction: 0,
       halveDamage: false,
       damageNote: null,
@@ -459,6 +471,7 @@ export const startingDefender = (d: DefenderForm): boolean =>
   defenderChanges(d).length === 0 &&
   d.hitModifier === 0 &&
   d.woundModifier === 0 &&
+  !d.woundPenaltyIfStronger &&
   !d.savePenaltiesIgnored;
 
 /** Every attacking unit, in the order they attack (the one being edited from the form). */
@@ -791,6 +804,7 @@ export function toCalculation(
         stealth: d.stealth,
         hitModifier: d.hitModifier,
         woundModifier: d.woundModifier,
+        woundPenaltyIfStronger: d.woundPenaltyIfStronger,
         damageReduction: d.damageReduction,
         halveDamage: d.halveDamage,
         savePenaltiesIgnored: d.savePenaltiesIgnored,

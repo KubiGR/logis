@@ -44,6 +44,7 @@ function target(
       stealth: false,
       hitModifier: 0,
       woundModifier: 0,
+      woundPenaltyIfStronger: false,
       damageReduction: 0,
       halveDamage: false,
       damageNote: null,
@@ -128,6 +129,7 @@ export function withCommonSwitches(
     stealth: defender.stealth || s.stealth,
     hitModifier: Math.min(defender.hitModifier, s.hitModifier),
     woundModifier: Math.min(defender.woundModifier, s.woundModifier),
+    woundPenaltyIfStronger: defender.woundPenaltyIfStronger || s.woundPenaltyIfStronger,
     halveDamage: defender.halveDamage || s.halveDamage,
     savePenaltiesIgnored: defender.savePenaltiesIgnored || s.savePenaltiesIgnored,
     damageReduction: Math.max(defender.damageReduction, s.damageReduction),
@@ -136,7 +138,10 @@ export function withCommonSwitches(
       const own = g.invulnAgainst === 'all' || g.invulnAgainst === attacks ? g.invuln : null;
       return {
         ...g,
+        toughness: g.toughness + s.toughness,
         fnp: better(g.fnp, s.fnp),
+        fnpPsychic: better(g.fnpPsychic, s.fnpPsychic),
+        fnpMortal: better(g.fnpMortal, s.fnpMortal),
         ...(s.invuln === null ? {} : { invuln: better(own, s.invuln), invulnAgainst: 'all' }),
       };
     }),

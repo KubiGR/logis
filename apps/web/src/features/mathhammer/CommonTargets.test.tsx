@@ -166,7 +166,7 @@ describe('switches for the common targets', () => {
       expect(cells('Guardsmen')[1]).toBe(guardsmen(1 / 2, 5 / 6));
     });
     expect(cells('Rhino')[1]).toBe(`${(10 * (1 / 2) * (1 / 6) * (1 / 2)).toFixed(2)} of 10`);
-    expect(screen.getByText('Every target: -1 to be hit')).toBeInTheDocument();
+    expect(screen.getByText('Every target: In cover · -1 to be hit')).toBeInTheDocument();
   });
 
   it('never make a target’s own protection worse, nor count it twice', async () => {
@@ -182,6 +182,58 @@ describe('switches for the common targets', () => {
     // C'tan keep their 4+ invulnerable save and Feel No Pain 5+.
     const ctan = 10 * (2 / 3) * (1 / 6) * (1 / 2) * (2 / 3);
     expect(cells('C’tan')[1]).toBe(`${ctan.toFixed(2)} of 16`);
+  });
+
+  it('have Armour of Contempt, the same one as beside the attacker', async () => {
+    start();
+    const contempt = () => screen.getByRole('checkbox', { name: /^Armour of Contempt/ });
+    fireEvent.click(contempt());
+    goTo('Attacker');
+    expect(contempt()).toBeChecked();
+    goTo('Result');
+    // AP -1 becomes AP 0: a 5+ save.
+    await waitFor(() => {
+      expect(cells('Guardsmen')[1]).toBe(guardsmen(2 / 3, 2 / 3));
+    });
+    expect(screen.getByText('Every target: In cover · Armour of Contempt')).toBeInTheDocument();
+    goTo('Defender');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset switches' }));
+    expect(contempt()).not.toBeChecked();
+  });
+
+  it('make only stronger attacks wound less, and raise Toughness', async () => {
+    start();
+    fireEvent.click(screen.getByRole('checkbox', { name: '-1 to be wounded if S > T' }));
+    goTo('Result');
+    // S4 against T3: wounds on 4+ instead of 3+. Against a T9 Rhino nothing changes.
+    await waitFor(() => {
+      expect(cells('Guardsmen')[1]).toBe(`${(10 * (2 / 3) * (1 / 2) * (5 / 6)).toFixed(2)} of 10`);
+    });
+    expect(cells('Rhino')[1]).toBe(`${(10 * (2 / 3) * (1 / 6) * (1 / 2)).toFixed(2)} of 10`);
+    goTo('Defender');
+    fireEvent.change(screen.getByLabelText('T +'), { target: { value: '1' } });
+    goTo('Result');
+    // T4: as strong as S4, so wounded on 4+ with no penalty.
+    await waitFor(() => {
+      expect(
+        screen.getByText('Every target: In cover · Toughness +1 · -1 to be wounded if S > T'),
+      ).toBeInTheDocument();
+    });
+    expect(cells('Guardsmen')[1]).toBe(`${(10 * (2 / 3) * (1 / 2) * (5 / 6)).toFixed(2)} of 10`);
+  });
+
+  it('protect from mortal wounds', async () => {
+    renderWithProviders(<MathhammerPage />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Fighting' }));
+    fireEvent.change(screen.getByLabelText('Mortal wounds'), { target: { value: '2' } });
+    goTo('Defender');
+    fireEvent.change(screen.getByLabelText('FNP vs mortal wounds'), { target: { value: '4' } });
+    goTo('Result');
+    await waitFor(() => {
+      expect(cells('Knight')[1]).toBe('1.00 of 26');
+    });
+    // C'tan's own Feel No Pain 5+ gives way to the better one.
+    expect(cells('C’tan')[1]).toBe('1.00 of 16');
   });
 
   it('are kept apart from the one defender’s, remembered, and reset together', () => {

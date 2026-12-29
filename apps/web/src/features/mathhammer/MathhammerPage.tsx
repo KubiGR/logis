@@ -94,17 +94,16 @@ export function MathhammerPage() {
     <Stack gap="lg">
       <TargetChoice form={form} onChange={setForm} />
       {form.against === 'common' ? (
-        <CommonSwitchesPanel
-          switches={form.commonSwitches}
-          onChange={(commonSwitches) => {
-            setForm({ ...form, commonSwitches });
-          }}
-        />
+        <CommonSwitchesPanel form={form} onChange={setForm} />
       ) : (
         <DefenderPanel
           defender={form.defender}
+          situation={form.situation}
           onChange={(defender) => {
             setForm({ ...form, defender });
+          }}
+          onSituation={(situation) => {
+            setForm({ ...form, situation });
           }}
         />
       )}

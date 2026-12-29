@@ -153,9 +153,15 @@ function setUp(
   const hitReroll: Reroll = hitRerolls ? m.hitReroll : 'none';
 
   // Wound roll.
-  const need = woundNeeded(Math.max(1, weapon.strength + m.strengthModifier), toughness);
+  const strength = Math.max(1, weapon.strength + m.strengthModifier);
+  const need = woundNeeded(strength, toughness);
   const woundModifier = capModifier(
-    [m.woundModifier, weapon.lance && situation.charged ? 1 : 0, defender.woundModifier],
+    [
+      m.woundModifier,
+      weapon.lance && situation.charged ? 1 : 0,
+      defender.woundModifier,
+      defender.woundPenaltyIfStronger === true && strength > toughness ? -1 : 0,
+    ],
     m.woundIgnorePenalties,
   );
   const keywords = new Set(defender.keywords.map((k) => k.toUpperCase()));

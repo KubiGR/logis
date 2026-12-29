@@ -95,8 +95,11 @@ setup, can be undone until something is changed, and keeps the pasted lists.
   while the common targets are faced. The Defender tab, the result's title and the pinned summary
   name what is faced.
 - **Switches for the common targets** apply to all of them and are kept apart from the defender's:
-  the defender switches below, an invulnerable save, Feel No Pain and Damage −X. A target's own
-  save or rule stays where it is better, and the two never add up. The result names them.
+  the defender switches below, an invulnerable save, Feel No Pain (all, psychic, mortal wounds),
+  Damage −X and extra Toughness. A target's own save or rule stays where it is better, and the two
+  never add up (extra Toughness aside). The result names them.
+- **Cover and Armour of Contempt** are also among the target's switches, for both choices; they are
+  the situation's own boxes, so ticking one place ticks the other.
 - Faction, unit, model count, optional leader (same rules as the attacker).
 - Shown: T (attached: bodyguard's highest), Sv, InSv, W per group, keywords.
 - Applied automatically from the datasheet: invulnerable saves; core abilities **Feel No Pain X+**
@@ -142,9 +145,10 @@ keywords switch their own on; anything set by hand wins.
 - **Other:** flat mortal wounds per unit activation (fixed or dice); Rapid Fire X; Blast (X);
   Cleave X.
 
-Defender switches: −1 to hit; −1 to wound; −X damage (min 1) or halve damage; Feel No Pain X+
-(overrides the datasheet's); invulnerable save override; **save penalties ignored** (the save
-roll ignores modifiers that make it worse, other than the attack's own AP).
+Defender switches: −1 to hit; −1 to wound; −1 to wound only for attacks stronger than its
+Toughness; −X damage (min 1) or halve damage; Feel No Pain X+ (overrides the datasheet's);
+invulnerable save override; **save penalties ignored** (the save roll ignores modifiers that make it
+worse, other than the attack's own AP).
 
 ### Result
 

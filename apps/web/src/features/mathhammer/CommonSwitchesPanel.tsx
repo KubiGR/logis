@@ -1,22 +1,47 @@
 import { Button, Group, Stack, Text } from '@mantine/core';
 import { Panel } from '../../components/Panel';
 import { COMMON_TARGETS } from './common-targets';
-import { NO_COMMON_SWITCHES, type CommonSwitches } from './form-state';
+import {
+  DEFAULT_SITUATION,
+  NO_COMMON_SWITCHES,
+  type CommonSwitches,
+  type MathhammerForm,
+} from './form-state';
 import { Num } from './inputs';
-import { commonSwitchLabels } from './share-summary';
 import { TargetSwitches } from './TargetSwitches';
 
 /** What protects every common target, on top of its own rules. */
 export function CommonSwitchesPanel({
-  switches,
+  form,
   onChange,
 }: {
-  switches: CommonSwitches;
-  onChange: (next: CommonSwitches) => void;
+  form: MathhammerForm;
+  onChange: (next: MathhammerForm) => void;
 }) {
+  const { commonSwitches: switches, situation } = form;
   const set = (patch: Partial<CommonSwitches>) => {
-    onChange({ ...switches, ...patch });
+    onChange({ ...form, commonSwitches: { ...switches, ...patch } });
   };
+  const { cover, armourOfContempt } = DEFAULT_SITUATION;
+  const changed =
+    situation.cover !== cover ||
+    situation.armourOfContempt !== armourOfContempt ||
+    (Object.keys(NO_COMMON_SWITCHES) as (keyof CommonSwitches)[]).some(
+      (key) => switches[key] !== NO_COMMON_SWITCHES[key],
+    );
+  const fnp = (label: string, key: 'fnp' | 'fnpPsychic' | 'fnpMortal', w?: number) => (
+    <Num
+      label={label}
+      value={switches[key]}
+      min={2}
+      max={6}
+      w={w}
+      nullable
+      onChange={(v) => {
+        set({ [key]: v });
+      }}
+    />
+  );
   return (
     <Panel title="Common targets">
       <Stack gap="md">
@@ -27,19 +52,38 @@ export function CommonSwitchesPanel({
             own, it keeps that one.
           </Text>
           <Button
-            disabled={commonSwitchLabels(switches).length === 0}
+            disabled={!changed}
             size="compact-xs"
             variant="subtle"
             color="yellow"
             onClick={() => {
-              onChange(NO_COMMON_SWITCHES);
+              onChange({
+                ...form,
+                commonSwitches: NO_COMMON_SWITCHES,
+                situation: { ...situation, cover, armourOfContempt },
+              });
             }}
           >
             Reset switches
           </Button>
         </Group>
-        <TargetSwitches value={switches} onChange={set} />
+        <TargetSwitches
+          value={switches}
+          situation={situation}
+          onChange={set}
+          onSituation={(next) => {
+            onChange({ ...form, situation: next });
+          }}
+        />
         <Group gap="xs" align="flex-end">
+          <Num
+            label="T +"
+            value={switches.toughness}
+            min={0}
+            onChange={(v) => {
+              set({ toughness: v ?? 0 });
+            }}
+          />
           <Num
             label="InSv"
             value={switches.invuln}
@@ -50,16 +94,9 @@ export function CommonSwitchesPanel({
               set({ invuln });
             }}
           />
-          <Num
-            label="FNP"
-            value={switches.fnp}
-            min={2}
-            max={6}
-            nullable
-            onChange={(fnp) => {
-              set({ fnp });
-            }}
-          />
+          {fnp('FNP', 'fnp')}
+          {fnp('FNP psy', 'fnpPsychic')}
+          {fnp('FNP vs mortal wounds', 'fnpMortal', 136)}
           <Num
             label="Damage -"
             value={switches.damageReduction}

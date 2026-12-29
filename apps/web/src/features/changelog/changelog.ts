@@ -17,7 +17,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     id: '2026-12-29-mathhammer-common-target-switches',
     date: '2026-12-29',
     title: 'Switches for common targets in Mathhammer',
-    body: 'Give every common target -1 to be hit, Stealth, Feel No Pain and more. Two cards now switch between the common targets and one defender, and the page always says which you’re facing.',
+    body: 'Give every common target Armour of Contempt, -1 to be hit or wounded, Feel No Pain, more Toughness and more. Two cards now switch between the common targets and one defender, and the page always says which you’re facing.',
   },
   {
     id: '2026-12-29-mathhammer-common-targets',

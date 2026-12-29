@@ -32,6 +32,8 @@ export interface Defender {
   stealth: boolean;
   hitModifier: number;
   woundModifier: number;
+  /** -1 to wound for attacks whose Strength is greater than the Toughness; missing: no. */
+  woundPenaltyIfStronger?: boolean;
   /** Subtract this from each attack's Damage (min 1). */
   damageReduction: number;
   halveDamage: boolean;

@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
+import type { Situation } from '@bcp/shared';
 import { Panel } from '../../components/Panel';
 import { defenderFrom, defenderFromList } from './datasheet-form';
 import {
@@ -198,10 +199,14 @@ function GroupEditor({
 /** The one defender: its kinds of model (a leader is a Character), keywords and switches. */
 export function DefenderPanel({
   defender,
+  situation,
   onChange,
+  onSituation,
 }: {
   defender: DefenderForm;
+  situation: Situation;
   onChange: (next: DefenderForm) => void;
+  onSituation: (next: Situation) => void;
 }) {
   const [from, setFrom] = useRemembered('source:Defender', PickSource, () =>
     hasSavedList('Defender') ? 'list' : 'unit',
@@ -307,6 +312,8 @@ export function DefenderPanel({
           </Button>
         </Group>
         <TargetSwitches
+          situation={situation}
+          onSituation={onSituation}
           value={defender}
           original={(field) => defenderOriginalText(defender, field)}
           onChange={set}

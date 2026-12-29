@@ -8,6 +8,19 @@ import type { Calculation } from './types';
 /** Mixed setups covering every rule; the exact engine must agree with 200,000 rolled games. */
 const SCENARIOS: [string, Calculation][] = [
   [
+    '-1 to wound for the stronger of two weapons',
+    calc({
+      weapons: [
+        weapon({ models: 5, attacks: '2', strength: 8, ap: -2, damage: '2' }),
+        weapon({ models: 5, attacks: '2', strength: 4, ap: -1 }),
+      ],
+      defender: defender({
+        groups: [group({ models: 5, toughness: 5, wounds: 2 })],
+        woundPenaltyIfStronger: true,
+      }),
+    }),
+  ],
+  [
     'bolters into boyz',
     calc({
       weapons: [weapon({ models: 10, attacks: '2', ap: -1 })],

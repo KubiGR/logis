@@ -5,7 +5,7 @@ import classes from './CommonTargetsPanel.module.css';
 import type { CommonTarget } from './common-targets';
 import { attackingRows, type MathhammerForm } from './form-state';
 import { percent } from './ResultPanel';
-import { commonSwitchLabels } from './share-summary';
+import { commonTargetLabels } from './share-summary';
 
 /** "10 Cadian Shock Troops · T3 · Sv 5+ · W1"; the example is left out when it's the name. */
 function profileOf({ name, example, models, defender }: CommonTarget): string {
@@ -51,7 +51,7 @@ export function CommonTargetsPanel({
     );
   }
   const { results } = outcome;
-  const switches = commonSwitchLabels(form.commonSwitches);
+  const switches = commonTargetLabels(form);
   // Weapons whose best profile depends on the target: named on each target's row.
   const same = commonBest(results);
   const varying = attackingRows(form).filter(
@@ -66,7 +66,7 @@ export function CommonTargetsPanel({
     <Panel title="Against common targets">
       <Stack gap="sm">
         <Text size="xs" c="dimmed">
-          Averages against typical targets, all in the situation set for the attacker.
+          Averages against typical targets, all in the same situation.
           {(form.cpReroll || form.defenderCpReroll) && ' CP re-rolls aren’t counted here.'}
         </Text>
         {switches.length > 0 && <Text size="xs">{`Every target: ${switches.join(' · ')}`}</Text>}
