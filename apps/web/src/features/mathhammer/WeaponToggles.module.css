@@ -1,0 +1,8 @@
+/* Weapon names are longer than other checkboxes' labels: wider boxes, and names that wrap. */
+.weapons > div {
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+}
+
+.weapons > div > div {
+  white-space: normal;
+}

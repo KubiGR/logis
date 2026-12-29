@@ -23,6 +23,14 @@ const weapon = () => within(screen.getByRole('group', { name: 'Weapon 1' }));
 const goTo = (step: 'Attacker' | 'Defender' | 'Result') => {
   fireEvent.click(screen.getByRole('tab', { name: new RegExp(step) }));
 };
+/** The page facing one defender (the ten Boyz it starts from) instead of the common targets. */
+const renderFacingOne = () => {
+  const visit = renderWithProviders(<MathhammerPage />);
+  goTo('Defender');
+  fireEvent.click(screen.getByRole('button', { name: 'Enter a target by hand' }));
+  goTo('Attacker');
+  return visit;
+};
 /** The result's headline, pinned under the attacker and defender steps. */
 const summary = () => screen.getByRole('region', { name: 'Result summary' });
 
@@ -32,15 +40,15 @@ afterEach(() => {
 });
 
 describe('MathhammerPage', () => {
-  it('shows the result of the starting setup', () => {
-    renderWithProviders(<MathhammerPage />);
+  it('shows the result against the defender it starts from', () => {
+    renderFacingOne();
     goTo('Result');
     expect(screen.getByLabelText('Models slain')).toHaveTextContent(expectedSlain(() => undefined));
     expect(screen.getByRole('table', { name: 'Models slain, at least' })).toBeInTheDocument();
   });
 
   it('leads with the median, a whole number of models, with the average and the most likely', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     const read = toCalculation(defaultForm());
     if (!('calculation' in read)) throw new Error(read.error);
@@ -64,7 +72,7 @@ describe('MathhammerPage', () => {
   });
 
   it('counts a CP re-roll where it helps most and shows what each use gains', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     expect(screen.queryByRole('table', { name: 'Attacker CP re-roll gains' })).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Attacker uses a CP re-roll' }));
@@ -90,7 +98,7 @@ describe('MathhammerPage', () => {
   });
 
   it('counts the defender’s CP re-roll of a failed save, alone or on top of the attacker’s', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Defender uses a CP re-roll' }));
     // Each shot gets through 2/3 × 1/3 × 5/6 of the time; one that does is saved on a 6.
@@ -111,7 +119,7 @@ describe('MathhammerPage', () => {
   });
 
   it('says when a CP re-roll adds nothing', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     fireEvent.change(weapon().getByLabelText('Weapons'), { target: { value: '0' } });
     goTo('Result');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Attacker uses a CP re-roll' }));
@@ -119,20 +127,20 @@ describe('MathhammerPage', () => {
   });
 
   it('offers to share the result as an image', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(screen.getByTestId('share-card')).toBeInTheDocument();
   });
 
   it('charts the chance of each total of damage dealt', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     expect(screen.getByRole('img', { name: /^Damage dealt: / })).toBeInTheDocument();
   });
 
   it('leaves out totals of models slain with less than a 1% chance', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     const table = within(screen.getByRole('table', { name: 'Models slain, at least' }));
     expect(table.queryByText('<1%')).toBeNull();
@@ -141,7 +149,7 @@ describe('MathhammerPage', () => {
   });
 
   it('applies the defender’s mortal-wound Feel No Pain setting to flat mortal wounds', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     fireEvent.change(screen.getByLabelText('Mortal wounds'), { target: { value: '2' } });
     goTo('Defender');
     fireEvent.change(screen.getByLabelText('FNP vs mortal wounds'), { target: { value: '4' } });
@@ -151,14 +159,14 @@ describe('MathhammerPage', () => {
   });
 
   it('shows each weapon step by step under the result', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Result');
     const steps = within(screen.getByRole('table', { name: 'Step by step' }));
     expect(steps.getAllByRole('rowheader').length).toBeGreaterThan(0);
   });
 
   it('combines a second attacking unit into one result against the same target', async () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     fireEvent.click(screen.getByRole('button', { name: 'Add attacking unit' }));
     expect(screen.getByRole('button', { name: 'Unit 2' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.change(weapon().getByLabelText('Attacks'), { target: { value: '2' } });
@@ -179,7 +187,7 @@ describe('MathhammerPage', () => {
   });
 
   it('recalculates when a weapon changes', async () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     fireEvent.change(weapon().getByLabelText('Attacks'), { target: { value: '4' } });
     const want = expectedSlain((form) => {
       const first = form.weapons[0];
@@ -191,7 +199,7 @@ describe('MathhammerPage', () => {
   });
 
   it('waits for a number while a minus sign is typed', async () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     const ap = weapon().getByLabelText('AP');
     fireEvent.change(ap, { target: { value: '-' } });
     expect(ap).toHaveValue('-');
@@ -209,7 +217,7 @@ describe('MathhammerPage', () => {
   });
 
   it('keeps typed numbers within the field’s limits', async () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Defender');
     const models = within(screen.getByRole('group', { name: 'Models 1' }));
     fireEvent.change(models.getByLabelText('Sv'), { target: { value: '1' } });
@@ -223,7 +231,7 @@ describe('MathhammerPage', () => {
   });
 
   it('applies the situation (the target starts in cover; unticking it removes cover)', async () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     fireEvent.click(screen.getByLabelText('In cover (-1 BS for ranged)'));
     const want = expectedSlain((form) => {
       form.situation = { ...form.situation, cover: false };
@@ -243,7 +251,7 @@ describe('MathhammerPage', () => {
   });
 
   it('shows the leader’s chance once a Character is added', async () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Defender');
     fireEvent.click(screen.getByRole('button', { name: 'Add models' }));
     fireEvent.click(
@@ -349,7 +357,7 @@ describe('picking units', () => {
         datasheets: [CAPTAIN, INTERCESSORS],
       },
     });
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     await choose('Attacker faction', 'Space Marines (Astartes)');
     await choose('Attacker unit', 'Intercessor Squad');
     await choose('Attached characters', 'Captain');
@@ -478,7 +486,7 @@ describe('picking units', () => {
 
   it('fills the attacker from a pasted list unit, its attached character’s weapons included', async () => {
     stubFetchRoutes(listRoutes);
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     await pasteAndUse('Attacker');
     expect(
       await screen.findByText('From datasheet: Intercessor Squad + Captain'),
@@ -509,7 +517,7 @@ describe('picking units', () => {
 
   it('remembers the unit, its list, edits and settings on the next visit', async () => {
     stubFetchRoutes(listRoutes);
-    const visit = renderWithProviders(<MathhammerPage />);
+    const visit = renderFacingOne();
     await pasteAndUse('Attacker');
     await screen.findByText('From datasheet: Intercessor Squad + Captain');
     fireEvent.change(weapon().getByLabelText('Weapons'), { target: { value: '9' } });
@@ -576,7 +584,7 @@ describe('MathhammerPage steps', () => {
   });
 
   it('walks attacker, defender, result with Next and back again', () => {
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     fireEvent.click(screen.getByRole('button', { name: /Next: Defender/ }));
     expect(screen.getByRole('group', { name: 'Models 1' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Weapon 1' })).toBeNull();

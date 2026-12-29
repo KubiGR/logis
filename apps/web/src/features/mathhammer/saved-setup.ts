@@ -1,6 +1,6 @@
 import { UnitProfileSchema, type Situation, type WeaponMods } from '@bcp/shared';
 import { z } from 'zod';
-import { claimKeys, type MathhammerForm } from './form-state';
+import { claimKeys, startingDefender, type MathhammerForm } from './form-state';
 import { forget, readRemembered, remember } from './remembered';
 
 const KEY = 'setup';
@@ -74,6 +74,7 @@ const Weapon = WeaponStats.extend({
   owner: z.string(),
   original: WeaponStats.nullable(),
   option: z.boolean(),
+  off: z.boolean().default(false),
 });
 
 /** What a datasheet fills in on a kind of model. */
@@ -126,6 +127,7 @@ const Setup: z.ZodType<MathhammerForm> = Unit.omit({ key: true })
     others: z.array(Unit),
     active: z.number().int().min(0),
     phase: z.enum(['shooting', 'fighting']),
+    against: z.enum(['common', 'defender']).optional(),
     defender: DefenderStats.extend({
       source: z.string().nullable(),
       groups: z.array(
@@ -145,7 +147,12 @@ const Setup: z.ZodType<MathhammerForm> = Unit.omit({ key: true })
     cpReroll: z.boolean(),
     defenderCpReroll: z.boolean(),
   })
-  .refine((form) => form.active <= form.others.length);
+  .refine((form) => form.active <= form.others.length)
+  // Kept before there were common targets: a defender that was set stays the target.
+  .transform((form) => ({
+    ...form,
+    against: form.against ?? (startingDefender(form.defender) ? 'common' : 'defender'),
+  }));
 
 /** The setup last worked on in this browser; null when there is none to go back to. */
 export function readSetup(): MathhammerForm | null {

@@ -1,5 +1,7 @@
 import type { WeaponStep } from '@bcp/shared';
 import { Button, Text } from '@mantine/core';
+import type { ReactNode } from 'react';
+import type { CommonOutcome } from './best';
 import { signedGain } from './command-reroll';
 import { WastedDamageHint } from './WastedDamageHint';
 import classes from './ResultSummary.module.css';
@@ -32,36 +34,71 @@ function stats(outcome: Exclude<Outcome, { error: string }>): [string, string][]
   ];
 }
 
-/**
- * The result in one line, pinned to the bottom of the screen while the full result is out of
- * view: the averages from attacks to models slain, the chance to wipe the unit (and its leader).
- */
-export function ResultSummary({ outcome, onShow }: { outcome: Outcome; onShow: () => void }) {
+/** The bar pinned to the bottom of the screen: what stops the calculation, or its numbers. */
+function SummaryBar({
+  error,
+  onShow,
+  children,
+}: {
+  error: string | null;
+  onShow: () => void;
+  children: ReactNode;
+}) {
   return (
     <section aria-label="Result summary" className={classes.bar}>
       <div className={classes.row}>
-        {'error' in outcome ? (
-          <Text size="sm" c="red.4">{`Can’t calculate: ${outcome.error}`}</Text>
+        {error === null ? (
+          <div className={`numeric ${classes.stats}`}>{children}</div>
         ) : (
-          <div className={`numeric ${classes.stats}`}>
-            {stats(outcome).map(([label, value]) => (
-              <Text
-                size="sm"
-                key={label}
-                className={label.endsWith('CP re-roll') ? classes.wide : undefined}
-              >
-                <span className={classes.label}>
-                  {label === 'Wasted' ? <WastedDamageHint>{label}</WastedDamageHint> : label}
-                </span>{' '}
-                {value}
-              </Text>
-            ))}
-          </div>
+          <Text size="sm" c="red.4">{`Can’t calculate: ${error}`}</Text>
         )}
         <Button size="xs" variant="light" onClick={onShow} className={classes.show}>
           Full result
         </Button>
       </div>
     </section>
+  );
+}
+
+/** The same bar against the common targets: the average share of each one destroyed. */
+export function CommonSummary({ outcome, onShow }: { outcome: CommonOutcome; onShow: () => void }) {
+  const error = 'error' in outcome ? outcome.error : null;
+  return (
+    <SummaryBar error={error} onShow={onShow}>
+      <Text size="sm" className={`${classes.label} ${classes.wide}`}>
+        Destroyed on average
+      </Text>
+      {'results' in outcome &&
+        outcome.results.map(({ target, destroyed }) => (
+          <Text size="sm" key={target.id}>
+            <span className={classes.label}>{target.name}</span> {percent(destroyed)}
+          </Text>
+        ))}
+    </SummaryBar>
+  );
+}
+
+/**
+ * The result in one line, pinned to the bottom of the screen while the full result is out of
+ * view: the averages from attacks to models slain, the chance to wipe the unit (and its leader).
+ */
+export function ResultSummary({ outcome, onShow }: { outcome: Outcome; onShow: () => void }) {
+  const error = 'error' in outcome ? outcome.error : null;
+  return (
+    <SummaryBar error={error} onShow={onShow}>
+      {'result' in outcome &&
+        stats(outcome).map(([label, value]) => (
+          <Text
+            size="sm"
+            key={label}
+            className={label.endsWith('CP re-roll') ? classes.wide : undefined}
+          >
+            <span className={classes.label}>
+              {label === 'Wasted' ? <WastedDamageHint>{label}</WastedDamageHint> : label}
+            </span>{' '}
+            {value}
+          </Text>
+        ))}
+    </SummaryBar>
   );
 }

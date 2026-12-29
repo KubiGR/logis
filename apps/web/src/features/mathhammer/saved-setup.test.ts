@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { attackerFrom, defenderFrom } from './datasheet-form';
-import { addUnit, attackingUnits, defaultForm, newWeapon } from './form-state';
+import { addUnit, attackingUnits, defaultForm, newWeapon, type MathhammerForm } from './form-state';
 import { forgetSetup, readSetup, saveSetup } from './saved-setup';
 import { CAPTAIN, INTERCESSORS } from './unit-fixtures';
 
@@ -42,6 +42,25 @@ describe('the remembered setup', () => {
       }),
     );
     expect(readSetup()).toEqual(form);
+  });
+
+  it('comes back from before common targets: facing them only when no defender was set', () => {
+    const old = (form: MathhammerForm) => {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify(form, (key, value: unknown) =>
+          key === 'against' || key === 'off' ? undefined : value,
+        ),
+      );
+      return readSetup();
+    };
+    const form = { ...defaultForm(), flatMortals: 'D3' };
+    expect(old(form)).toEqual({ ...form, against: 'common' });
+    expect(old(picked())?.against).toBe('defender');
+    const typed = form.defender.groups.map((g) => ({ ...g, toughness: 9 }));
+    expect(old({ ...form, defender: { ...form.defender, groups: typed } })?.against).toBe(
+      'defender',
+    );
   });
 
   it('is null when nothing was kept, it was forgotten, or it doesn’t fit', () => {

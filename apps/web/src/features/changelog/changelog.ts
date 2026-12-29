@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-29-mathhammer-common-targets',
+    date: '2026-12-29',
+    title: 'Mathhammer against common targets',
+    body: 'With no defender chosen, see how your unit does against Guardsmen, MEQ, TEQ, a Rhino, a greater daemon, a C’tan and more. Turn weapons on and off beside the result.',
+  },
+  {
     id: '2026-12-24-queue-access-refused',
     date: '2026-12-24',
     title: 'Clearer refused fetches in the queue',
