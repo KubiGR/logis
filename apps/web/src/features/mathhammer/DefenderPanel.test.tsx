@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubFetchRoutes } from '../../test/render';
 import { defenderFrom } from './datasheet-form';
-import { defaultForm, newGroup, type DefenderForm } from './form-state';
+import { DEFAULT_SITUATION, defaultForm, newGroup, type DefenderForm } from './form-state';
 import { DefenderPanel } from './DefenderPanel';
 import { INTERCESSORS } from './unit-fixtures';
 
@@ -11,9 +11,9 @@ const panel = (defender: DefenderForm, onChange = vi.fn()) => {
   renderWithProviders(
     <DefenderPanel
       defender={defender}
-      against="defender"
+      situation={DEFAULT_SITUATION}
       onChange={onChange}
-      onAgainst={vi.fn()}
+      onSituation={vi.fn()}
     />,
   );
 };
@@ -77,9 +77,9 @@ describe('DefenderPanel with a remembered list', () => {
     renderWithProviders(
       <DefenderPanel
         defender={defaultForm().defender}
-        against="defender"
+        situation={DEFAULT_SITUATION}
         onChange={vi.fn()}
-        onAgainst={vi.fn()}
+        onSituation={vi.fn()}
       />,
     );
     expect(screen.getByRole('textbox', { name: 'Defender list' })).toHaveValue('my list');

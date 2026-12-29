@@ -14,10 +14,12 @@ import {
   originalText,
   unitLabel,
   weaponChanges,
+  type CommonSwitches,
   type MathhammerForm,
 } from './form-state';
 
 const REROLL: Record<string, string> = { ones: '1s', failures: 'fails', fish: 'non-criticals' };
+const STRONGER = '-1 to be wounded if S > T';
 const signed = (n: number) => (n > 0 ? `+${String(n)}` : String(n));
 
 /** The switches that differ from the defaults, as short labels. */
@@ -108,6 +110,7 @@ export function defenderSummary(d: Defender): { models: string[]; tags: string[]
       ...(d.stealth ? ['Stealth'] : []),
       ...(d.hitModifier !== 0 ? [`${signed(d.hitModifier)} to be hit`] : []),
       ...(d.woundModifier !== 0 ? [`${signed(d.woundModifier)} to be wounded`] : []),
+      ...(d.woundPenaltyIfStronger === true ? [STRONGER] : []),
       ...(d.halveDamage ? ['Halve damage'] : []),
       ...(d.damageReduction > 0 ? [`Damage −${String(d.damageReduction)}`] : []),
       ...(d.savePenaltiesIgnored ? ['Save penalties ignored'] : []),
@@ -115,6 +118,28 @@ export function defenderSummary(d: Defender): { models: string[]; tags: string[]
     ],
   };
 }
+
+/** What holds for every common target, as labels: the situation's cover and AP, the switches. */
+export const commonTargetLabels = ({ commonSwitches, situation }: MathhammerForm): string[] => [
+  ...(situation.cover ? ['In cover'] : []),
+  ...(situation.armourOfContempt ? [SITUATION_LABELS.armourOfContempt] : []),
+  ...commonSwitchLabels(commonSwitches),
+];
+
+const commonSwitchLabels = (s: CommonSwitches): string[] => [
+  ...(s.toughness > 0 ? [`Toughness +${String(s.toughness)}`] : []),
+  ...(s.stealth ? ['Stealth'] : []),
+  ...(s.hitModifier !== 0 ? [`${signed(s.hitModifier)} to be hit`] : []),
+  ...(s.woundModifier !== 0 ? [`${signed(s.woundModifier)} to be wounded`] : []),
+  ...(s.woundPenaltyIfStronger ? [STRONGER] : []),
+  ...(s.halveDamage ? ['Halve damage'] : []),
+  ...(s.damageReduction > 0 ? [`Damage −${String(s.damageReduction)}`] : []),
+  ...(s.savePenaltiesIgnored ? ['Save penalties ignored'] : []),
+  ...(s.invuln === null ? [] : [`${String(s.invuln)}++`]),
+  ...(s.fnp === null ? [] : [`FNP ${String(s.fnp)}+`]),
+  ...(s.fnpPsychic === null ? [] : [`FNP ${String(s.fnpPsychic)}+ vs psychic`]),
+  ...(s.fnpMortal === null ? [] : [`FNP ${String(s.fnpMortal)}+ vs mortal wounds`]),
+];
 
 const SITUATION_LABELS: Record<keyof Situation, string> = {
   movedOver3: 'Moved more than 3"',

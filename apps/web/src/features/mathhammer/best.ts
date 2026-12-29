@@ -1,5 +1,5 @@
 import { calculate } from '@bcp/shared';
-import { COMMON_TARGETS, type CommonTarget } from './common-targets';
+import { COMMON_TARGETS, withCommonSwitches, type CommonTarget } from './common-targets';
 import { attackingRows, phaseProfiles, toCalculation, type MathhammerForm } from './form-state';
 import type { Outcome } from './ResultPanel';
 
@@ -104,7 +104,8 @@ export type CommonOutcome = { results: CommonResult[] } | { error: string };
 export function calculateCommon(form: MathhammerForm): CommonOutcome {
   const results: CommonResult[] = [];
   for (const target of COMMON_TARGETS) {
-    const outcome = calculateForm({ ...form, defender: target.defender });
+    const defender = withCommonSwitches(target, form.commonSwitches, form.phase);
+    const outcome = calculateForm({ ...form, defender });
     if ('error' in outcome) return outcome;
     const destroyed = outcome.result.averages.woundsDealt / target.wounds;
     results.push({ target, outcome, destroyed });

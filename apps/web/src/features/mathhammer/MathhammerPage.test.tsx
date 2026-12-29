@@ -27,7 +27,7 @@ const goTo = (step: 'Attacker' | 'Defender' | 'Result') => {
 const renderFacingOne = () => {
   const visit = renderWithProviders(<MathhammerPage />);
   goTo('Defender');
-  fireEvent.click(screen.getByRole('button', { name: 'Enter a target by hand' }));
+  fireEvent.click(screen.getByRole('radio', { name: /^One defender/ }));
   goTo('Attacker');
   return visit;
 };
@@ -501,7 +501,7 @@ describe('picking units', () => {
 
   it('fills the defender from a pasted list unit, the character as its own row', async () => {
     stubFetchRoutes(listRoutes);
-    renderWithProviders(<MathhammerPage />);
+    renderFacingOne();
     goTo('Defender');
     await pasteAndUse('Defender');
     expect(

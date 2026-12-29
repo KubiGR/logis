@@ -35,3 +35,21 @@
 .steps .step {
   justify-content: flex-start;
 }
+
+/* What is faced, under the Defender step's name. */
+.facing {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+  color: var(--mantine-color-dimmed);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .facing {
+    max-width: 96px;
+  }
+}

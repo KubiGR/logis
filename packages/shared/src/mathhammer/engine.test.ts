@@ -64,6 +64,18 @@ describe('calculate', () => {
     ).toBeCloseTo(6 * (4 / 6) * (4 / 6));
   });
 
+  it('-1 to wound for stronger attacks leaves those as strong as its Toughness alone', () => {
+    const guarded = { ...crowd, woundPenaltyIfStronger: true };
+    const dealt = (strength: number, more = {}) =>
+      wounds({ weapons: [weapon({ models: 6, strength })], defender: { ...guarded, ...more } });
+    // Against T4: S4 still wounds on 4+; S5 on 4+ instead of 3+; S8 on 3+ instead of 2+.
+    expect(dealt(4)).toBeCloseTo(6 * (4 / 6) * (3 / 6));
+    expect(dealt(5)).toBeCloseTo(6 * (4 / 6) * (3 / 6));
+    expect(dealt(8)).toBeCloseTo(6 * (4 / 6) * (4 / 6));
+    // With another -1 to wound it is still only -1.
+    expect(dealt(5, { woundModifier: -1 })).toBeCloseTo(6 * (4 / 6) * (3 / 6));
+  });
+
   it('snap shooting hits only on 6s, without criticals or re-rolls', () => {
     const gun = weapon({ models: 6, mods: { sustainedHits: '1', hitReroll: 'failures' } });
     expect(wounds({ weapons: [gun], situation: at({ snapShooting: true }) })).toBeCloseTo(0.5);

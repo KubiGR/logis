@@ -288,7 +288,12 @@ export function simulate(
                   ? 6
                   : 5;
         const woundMod = cap(
-          [m.woundModifier, weapon.lance && situation.charged ? 1 : 0, defender.woundModifier],
+          [
+            m.woundModifier,
+            weapon.lance && situation.charged ? 1 : 0,
+            defender.woundModifier,
+            defender.woundPenaltyIfStronger === true && strength > sv ? -1 : 0,
+          ],
           m.woundIgnorePenalties,
         );
         const kws = new Set(defender.keywords.map((k) => k.toUpperCase()));
