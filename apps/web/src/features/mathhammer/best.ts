@@ -1,4 +1,5 @@
 import { calculate } from '@bcp/shared';
+import { COMMON_TARGETS, type CommonTarget } from './common-targets';
 import { attackingRows, phaseProfiles, toCalculation, type MathhammerForm } from './form-state';
 import type { Outcome } from './ResultPanel';
 
@@ -90,6 +91,35 @@ export function calculateForm(form: MathhammerForm): Outcome {
   return { ...final.outcome, best: names(chosen) };
 }
 
+/** What the attacking units do to one common target. */
+export interface CommonResult {
+  target: CommonTarget;
+  outcome: Extract<Outcome, { result: unknown }>;
+  /** The average share of the target's wounds lost, 0 to 1. */
+  destroyed: number;
+}
+export type CommonOutcome = { results: CommonResult[] } | { error: string };
+
+/** The form's attackers against every common target, each weapon's Best chosen for each of them. */
+export function calculateCommon(form: MathhammerForm): CommonOutcome {
+  const results: CommonResult[] = [];
+  for (const target of COMMON_TARGETS) {
+    const outcome = calculateForm({ ...form, defender: target.defender });
+    if ('error' in outcome) return outcome;
+    const destroyed = outcome.result.averages.woundsDealt / target.wounds;
+    results.push({ target, outcome, destroyed });
+  }
+  return { results };
+}
+
+/** The profiles Best chose by weapon row key, for the weapons where it's the same everywhere. */
+export function commonBest(results: CommonResult[]): Record<string, string> {
+  const [first, ...rest] = results.map((r) => r.outcome.best);
+  return Object.fromEntries(
+    Object.entries(first ?? {}).filter(([key, name]) => rest.every((best) => best[key] === name)),
+  );
+}
+
 type Phase = MathhammerForm['phase'];
 
 /** Averages closer than this are the same. */
@@ -97,13 +127,19 @@ const TIE = 1e-4;
 
 /**
  * The phase in which the form's attacking units do most to the target: Fighting when they have
- * only melee weapons or their melee slays more (then wounds more), else Shooting.
+ * only melee weapons or their melee slays more (then wounds more), else Shooting. Against the
+ * common targets, the phase that destroys the larger share of them.
  */
 export function bestPhase(form: MathhammerForm): Phase {
   const armed = (phase: Phase) => attackingRows({ ...form, phase }).length > 0;
   if (!armed('fighting')) return armed('shooting') ? 'shooting' : form.phase;
   if (!armed('shooting')) return 'fighting';
   const score = (phase: Phase): [number, number] | null => {
+    if (form.against === 'common') {
+      const common = calculateCommon({ ...form, phase });
+      if ('error' in common) return null;
+      return [common.results.reduce((sum, r) => sum + r.destroyed, 0), 0];
+    }
     const outcome = calculateForm({ ...form, phase });
     if ('error' in outcome) return null;
     return [outcome.result.averages.modelsSlain, outcome.result.averages.woundsDealt];

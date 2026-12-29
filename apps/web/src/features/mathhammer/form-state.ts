@@ -66,6 +66,8 @@ export interface WeaponRow {
   original: WeaponOriginal | null;
   /** A wargear option the datasheet offers instead of its default: 0 models until chosen. */
   option: boolean;
+  /** Turned off: it keeps its values but doesn't attack. */
+  off: boolean;
 }
 
 /** One kind of model in the target. */
@@ -130,6 +132,9 @@ export interface MathhammerForm {
   weapons: WeaponRow[];
   /** The attacking unit's switches, for all its weapons. */
   unit: WeaponMods;
+  /** What it attacks: the common targets until a defender is chosen or typed, then that one. */
+  against: 'common' | 'defender';
+  /** The one defender; kept while facing the common targets, to go back to. */
   defender: DefenderForm;
   situation: Situation;
   /** Mortal wounds after all weapons ("" = none). */
@@ -211,6 +216,7 @@ export const newWeapon = (): WeaponRow => ({
   owner: '',
   original: null,
   option: false,
+  off: false,
 });
 
 export const newGroup = (): GroupRow => ({
@@ -382,6 +388,7 @@ export function defaultForm(): MathhammerForm {
       }),
     ],
     unit: DEFAULT_MODS,
+    against: 'common',
     defender: {
       source: null,
       groups: [
@@ -410,6 +417,17 @@ export function defaultForm(): MathhammerForm {
     defenderCpReroll: false,
   };
 }
+
+/** Whether the defender is still the one every setup starts with. */
+export const startingDefender = (d: DefenderForm): boolean =>
+  d.source === null &&
+  d.groups.length === 1 &&
+  d.groups.every((g) => g.original?.name === 'Boyz' && groupChanges(g).length === 0) &&
+  d.original !== null &&
+  defenderChanges(d).length === 0 &&
+  d.hitModifier === 0 &&
+  d.woundModifier === 0 &&
+  !d.savePenaltiesIgnored;
 
 /** Every attacking unit, in the order they attack (the one being edited from the form). */
 export function attackingUnits(form: MathhammerForm): AttackingUnit[] {
@@ -481,6 +499,46 @@ export const attackingRows = (form: MathhammerForm): WeaponRow[] =>
     u.weapons.filter((row) => sitsOut(asUnit(form, u), row) === null),
   );
 
+/** A weapon that could attack this phase, and whether (or why not) it does. */
+export interface PhaseWeapon {
+  row: WeaponRow;
+  /** Whether it counts in the result. */
+  on: boolean;
+  /** Why it can't be turned on by itself; null when it can. */
+  blocked: string | null;
+}
+
+/** Each attacking unit's weapons for this phase, on or off. */
+export const phaseWeapons = (
+  form: MathhammerForm,
+): { unit: AttackingUnit; weapons: PhaseWeapon[] }[] =>
+  attackingUnits(form).map((unit) => ({
+    unit,
+    weapons: unit.weapons
+      .filter((row) => fits(row, form.phase))
+      .map((row) => {
+        const why = sitsOut(asUnit(form, unit), row);
+        return {
+          row,
+          on: why === null && row.models > 0,
+          blocked: row.off || row.models === 0 ? null : why,
+        };
+      }),
+  }));
+
+/** The form with a weapon turned on or off; one the unit has none of is taken once. */
+export function turnWeapon(form: MathhammerForm, key: string, on: boolean): MathhammerForm {
+  const turn = (weapons: WeaponRow[]) =>
+    weapons.map((w) =>
+      w.key === key ? { ...w, off: !on, models: on ? Math.max(1, w.models) : w.models } : w,
+    );
+  return {
+    ...form,
+    weapons: turn(form.weapons),
+    others: form.others.map((unit) => ({ ...unit, weapons: turn(unit.weapons) })),
+  };
+}
+
 const optional = (text: string) => (text.trim() === '' ? null : text.trim());
 
 /** The form as an engine calculation, or what can't be read in it. */
@@ -507,19 +565,22 @@ const closeQuarters = (row: WeaponRow) =>
 
 /**
  * Why a weapon sits out this phase, or null when it attacks: Shooting uses ranged weapons and
- * Fighting melee ones; a datasheet's close-quarters weapons (pistols) sit out while the same unit
- * has other ranged weapons, as each model fires one or the other.
+ * Fighting melee ones; one turned off doesn't attack; a datasheet's close-quarters weapons
+ * (pistols) sit out while the same unit has other ranged weapons, as each model fires one or the
+ * other.
  */
 export function sitsOut(form: MathhammerForm, row: WeaponRow): string | null {
   if (!fits(row, form.phase)) {
     return form.phase === 'fighting' ? 'Not used when fighting' : 'Not used when shooting';
   }
+  if (row.off) return 'Turned off';
   if (form.phase === 'fighting' || !closeQuarters(row)) return null;
   const others = form.weapons.some(
     (w) =>
       w !== row &&
       w.owner === row.owner &&
       w.models > 0 &&
+      !w.off &&
       fits(w, 'shooting') &&
       !closeQuarters(w),
   );

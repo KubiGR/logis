@@ -92,6 +92,17 @@ describe('sitsOut', () => {
     expect(sitsOut(pistolsOnly, pistol)).toBeNull();
   });
 
+  it('a weapon turned off sits out, and pistols fire once the other guns are off', () => {
+    const off = { ...rifle, off: true };
+    const without = { ...form, weapons: [off, pistol, fists] };
+    expect(sitsOut(without, off)).toBe('Turned off');
+    expect(sitsOut(without, pistol)).toBeNull();
+    const read = toCalculation(without);
+    expect('calculation' in read && read.calculation.weapons.map((w) => w.name)).toEqual([
+      'Bolt pistol',
+    ]);
+  });
+
   it('pistols sit out only for their own unit’s other guns', () => {
     const squadPistol = { ...pistol, owner: 'Assault Intercessors' };
     const captainGun = { ...rifle, owner: 'Captain' };

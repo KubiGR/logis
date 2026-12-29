@@ -3,15 +3,17 @@ import { PageTitle } from '../../components/Scoreboard';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { AttackerPanel } from './AttackerPanel';
 import { DefenderPanel } from './DefenderPanel';
-import { calculateForm } from './best';
+import { calculateCommon, calculateForm, commonBest } from './best';
 import { withCommandReroll } from './command-reroll';
+import { CommonTargetsPanel } from './CommonTargetsPanel';
 import { defaultForm, type MathhammerForm } from './form-state';
 import { forgetPicks } from './remembered';
 import { ResultPanel, type Outcome } from './ResultPanel';
-import { ResultSummary } from './ResultSummary';
+import { CommonSummary, ResultSummary } from './ResultSummary';
 import classes from './MathhammerPage.module.css';
 import { forgetSetup, readSetup, saveSetup } from './saved-setup';
 import { SituationPanel } from './SituationPanel';
+import { WeaponToggles } from './WeaponToggles';
 
 type Step = 'attacker' | 'defender' | 'result';
 
@@ -27,8 +29,9 @@ function toTop() {
 }
 
 /**
- * Exact chances for one unit's attacks into one target (11th edition). The setup is kept in this
- * browser and comes back on the next visit, until "Start over".
+ * Exact chances for one unit's attacks into one target (11th edition), or into the common targets
+ * until a defender is chosen. The setup is kept in this browser and comes back on the next visit,
+ * until "Start over".
  */
 export function MathhammerPage() {
   // The starting setup, which isn't worth keeping.
@@ -39,7 +42,12 @@ export function MathhammerPage() {
   const [cleared, setCleared] = useState<MathhammerForm | null>(null);
   // Typing stays quick while a big calculation catches up.
   const settled = useDeferredValue(form);
-  const outcome = useMemo<Outcome>(() => {
+  const common = useMemo(
+    () => (settled.against === 'common' ? calculateCommon(settled) : null),
+    [settled],
+  );
+  const outcome = useMemo<Outcome | null>(() => {
+    if (settled.against === 'common') return null;
     const plain = calculateForm(settled);
     const attacker = settled.cpReroll ? withCommandReroll(plain, 'attacker') : plain;
     return settled.defenderCpReroll ? withCommandReroll(attacker, 'defender') : attacker;
@@ -58,9 +66,20 @@ export function MathhammerPage() {
   };
   const undo = form === fresh ? cleared : null;
 
+  const best =
+    common !== null && 'results' in common
+      ? commonBest(common.results)
+      : outcome !== null && 'best' in outcome
+        ? outcome.best
+        : {};
+  const showResult = () => {
+    setStep('result');
+    toTop();
+  };
+
   const attacker = (
     <Stack gap="lg">
-      <AttackerPanel form={form} best={'best' in outcome ? outcome.best : {}} onChange={setForm} />
+      <AttackerPanel form={form} best={best} onChange={setForm} />
       <SituationPanel
         situation={form.situation}
         onChange={(situation) => {
@@ -72,22 +91,33 @@ export function MathhammerPage() {
   const defender = (
     <DefenderPanel
       defender={form.defender}
+      against={form.against}
       onChange={(defender) => {
-        setForm({ ...form, defender });
+        // Choosing or typing a target faces it.
+        setForm({ ...form, defender, against: 'defender' });
+      }}
+      onAgainst={(against) => {
+        setForm({ ...form, against });
       }}
     />
   );
   const result = (
-    <div role="region" aria-label="Full result">
-      <ResultPanel
-        outcome={outcome}
-        form={settled}
-        cpRerolls={{ cpReroll: form.cpReroll, defenderCpReroll: form.defenderCpReroll }}
-        onCpRerolls={(cpRerolls) => {
-          setForm({ ...form, ...cpRerolls });
-        }}
-      />
-    </div>
+    <Stack gap="lg">
+      <WeaponToggles form={form} onChange={setForm} />
+      <div role="region" aria-label="Full result">
+        {common !== null && <CommonTargetsPanel outcome={common} form={settled} />}
+        {outcome !== null && (
+          <ResultPanel
+            outcome={outcome}
+            form={settled}
+            cpRerolls={{ cpReroll: form.cpReroll, defenderCpReroll: form.defenderCpReroll }}
+            onCpRerolls={(cpRerolls) => {
+              setForm({ ...form, ...cpRerolls });
+            }}
+          />
+        )}
+      </div>
+    </Stack>
   );
   const stepAt = STEPS.findIndex((s) => s.value === step);
   const back = STEPS[stepAt - 1];
@@ -168,14 +198,11 @@ export function MathhammerPage() {
         </div>
       </Tabs>
       {/* Away from the result, its headline numbers stay at the bottom. */}
-      {step !== 'result' && (
-        <ResultSummary
-          outcome={outcome}
-          onShow={() => {
-            setStep('result');
-            toTop();
-          }}
-        />
+      {step !== 'result' && common !== null && (
+        <CommonSummary outcome={common} onShow={showResult} />
+      )}
+      {step !== 'result' && outcome !== null && (
+        <ResultSummary outcome={outcome} onShow={showResult} />
       )}
     </Stack>
   );

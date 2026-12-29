@@ -63,8 +63,8 @@ export function WeaponEditor({
   bestName: string | null;
   /** Why the weapon doesn't attack in this phase; null when it does. */
   sitsOut: string | null;
-  /** The defender's keywords, to say which datasheet keywords apply. */
-  targetKeywords: string[];
+  /** The defender's keywords, to say which datasheet keywords apply; null for many targets. */
+  targetKeywords: string[] | null;
   onChange: (patch: Partial<WeaponRow>) => void;
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
@@ -75,6 +75,8 @@ export function WeaponEditor({
   const bestProfile = picked ? w.profiles.find((profile) => profile.name === bestName) : undefined;
   // The values the calculation uses: the chosen profile's with Best, else the row's own.
   const stats = bestProfile === undefined ? w : withProfile(w, bestProfile);
+  // Many targets can each have their own best profile: no one's values are shown as the ones used.
+  const varies = picked && targetKeywords === null && sitsOut === null && bestProfile === undefined;
   const keywordNames = picked && bestProfile === undefined ? [] : stats.keywordNames;
   // A datasheet weapon whose keywords are as the datasheet has them folds its keyword boxes away.
   const keywordsChanged = weaponChanges(w).some((field) => KEYWORD_FIELDS.has(field));
@@ -126,9 +128,22 @@ export function WeaponEditor({
           </Button>
         </Group>
         {sitsOut !== null && (
-          <Text size="xs" c="dimmed">
-            {sitsOut}
-          </Text>
+          <Group gap="xs">
+            <Text size="xs" c="dimmed">
+              {sitsOut}
+            </Text>
+            {w.off && (
+              <Button
+                size="compact-xs"
+                variant="subtle"
+                onClick={() => {
+                  onChange({ off: false });
+                }}
+              >
+                Turn on
+              </Button>
+            )}
+          </Group>
         )}
         {w.option && w.models === 0 && (
           <Text size="xs" c="dimmed">
@@ -149,7 +164,7 @@ export function WeaponEditor({
             original={originalText(w, 'attacks')}
             label="Attacks"
             disabled={picked}
-            value={stats.attacks}
+            value={varies ? '' : stats.attacks}
             onChange={(v) => {
               onChange({ attacks: v });
             }}
@@ -158,7 +173,7 @@ export function WeaponEditor({
             original={originalText(w, 'skill')}
             label={stats.melee ? 'WS' : 'BS'}
             disabled={picked}
-            value={stats.skill}
+            value={varies ? null : stats.skill}
             min={2}
             max={6}
             nullable
@@ -170,7 +185,7 @@ export function WeaponEditor({
             original={originalText(w, 'strength')}
             label="S"
             disabled={picked}
-            value={stats.strength}
+            value={varies ? null : stats.strength}
             min={1}
             onChange={(v) => {
               onChange({ strength: v ?? 1 });
@@ -180,7 +195,7 @@ export function WeaponEditor({
             original={originalText(w, 'ap')}
             label="AP"
             disabled={picked}
-            value={stats.ap}
+            value={varies ? null : stats.ap}
             min={-6}
             max={0}
             onChange={(v) => {
@@ -191,7 +206,7 @@ export function WeaponEditor({
             original={originalText(w, 'damage')}
             label="D"
             disabled={picked}
-            value={stats.damage}
+            value={varies ? '' : stats.damage}
             onChange={(v) => {
               onChange({ damage: v });
             }}
@@ -291,6 +306,11 @@ export function WeaponEditor({
                 });
               }}
             />
+            {varies && (
+              <Text size="xs" c="dimmed">
+                Best differs by target: see the result
+              </Text>
+            )}
             {picked && bestName !== null && (
               <Text size="xs" c="dimmed">{`Best here: ${bestName}`}</Text>
             )}
@@ -302,7 +322,7 @@ export function WeaponEditor({
             c="dimmed"
           >{`${w.profiles.length === 0 || picked ? 'Profile keywords' : 'From datasheet'}: ${keywordNames
             .map((name) => {
-              const effect = keywordEffect(name, targetKeywords);
+              const effect = targetKeywords === null ? null : keywordEffect(name, targetKeywords);
               return effect === 'applies'
                 ? `${name} ✓`
                 : effect === 'not here'

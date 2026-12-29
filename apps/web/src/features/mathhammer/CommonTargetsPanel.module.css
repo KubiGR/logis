@@ -1,0 +1,42 @@
+.target {
+  text-align: left;
+}
+
+.destroyed {
+  width: 26%;
+  min-width: 88px;
+}
+
+/* The average share of the target's wounds lost. */
+.track {
+  height: 5px;
+  margin-top: 4px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-6);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-neon-5);
+}
+
+@media (max-width: 600px) {
+  .table {
+    font-size: var(--mantine-font-size-xs);
+  }
+
+  .table :is(th, td) {
+    padding-inline: 4px;
+  }
+
+  .destroyed {
+    width: auto;
+    min-width: 56px;
+  }
+
+  .total {
+    display: none;
+  }
+}

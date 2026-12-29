@@ -16,6 +16,7 @@ import {
   type WeaponRow,
 } from './form-state';
 import { DiceInput } from './inputs';
+import { PhaseControl } from './PhaseControl';
 import { hasSavedList, ListPicker, PickSource } from './ListPicker';
 import { useRemembered } from './remembered';
 import { SwitchesEditor } from './SwitchesEditor';
@@ -32,7 +33,7 @@ export function AttackerPanel({
   onChange,
 }: {
   form: MathhammerForm;
-  /** Profile names Best chose, by weapon row key. */
+  /** Profile names Best chose, by weapon row key (those that hold for every common target). */
   best: Record<string, string>;
   onChange: (next: MathhammerForm) => void;
 }) {
@@ -77,17 +78,11 @@ export function AttackerPanel({
           description="Shooting uses ranged weapons, fighting melee ones"
         >
           <Group gap="sm" mt={4}>
-            <SegmentedControl
-              size="xs"
-              aria-label="Phase"
-              data={[
-                { value: 'shooting', label: 'Shooting' },
-                { value: 'fighting', label: 'Fighting' },
-              ]}
-              value={form.phase}
+            <PhaseControl
+              phase={form.phase}
               onChange={(phase) => {
                 setPicked(null);
-                onChange({ ...form, phase: phase === 'fighting' ? 'fighting' : 'shooting' });
+                onChange({ ...form, phase });
               }}
             />
             {picked !== null && (
@@ -214,7 +209,7 @@ export function AttackerPanel({
               unit={form.unit}
               bestName={best[weapon.key] ?? null}
               sitsOut={sitsOut(form, weapon)}
-              targetKeywords={targetKeywordsOf(form.defender)}
+              targetKeywords={form.against === 'common' ? null : targetKeywordsOf(form.defender)}
               onChange={(patch) => {
                 setWeapons(
                   form.weapons.map((w) => (w.key === weapon.key ? { ...w, ...patch } : w)),
