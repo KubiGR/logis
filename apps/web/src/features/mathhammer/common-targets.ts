@@ -1,4 +1,10 @@
-import { newGroup, type DefenderForm, type GroupRow } from './form-state';
+import {
+  newGroup,
+  type CommonSwitches,
+  type DefenderForm,
+  type GroupRow,
+  type MathhammerForm,
+} from './form-state';
 
 /** A typical target of its kind, to compare a unit's damage without choosing a defender. */
 export interface CommonTarget {
@@ -105,3 +111,34 @@ export const COMMON_TARGETS: readonly CommonTarget[] = [
     'VEHICLE, WALKER, TITANIC, TOWERING, CHARACTER',
   ),
 ];
+
+/** The better of two saves (the lower); null when there is neither. */
+const better = (a: number | null, b: number | null) =>
+  a === null ? b : b === null ? a : Math.min(a, b);
+
+/** A common target with the switches for all of them: the better counts, never both. */
+export function withCommonSwitches(
+  { defender }: CommonTarget,
+  s: CommonSwitches,
+  phase: MathhammerForm['phase'],
+): DefenderForm {
+  const attacks = phase === 'fighting' ? 'melee' : 'ranged';
+  return {
+    ...defender,
+    stealth: defender.stealth || s.stealth,
+    hitModifier: Math.min(defender.hitModifier, s.hitModifier),
+    woundModifier: Math.min(defender.woundModifier, s.woundModifier),
+    halveDamage: defender.halveDamage || s.halveDamage,
+    savePenaltiesIgnored: defender.savePenaltiesIgnored || s.savePenaltiesIgnored,
+    damageReduction: Math.max(defender.damageReduction, s.damageReduction),
+    groups: defender.groups.map((g) => {
+      // An invulnerable save against other attacks doesn't count here.
+      const own = g.invulnAgainst === 'all' || g.invulnAgainst === attacks ? g.invuln : null;
+      return {
+        ...g,
+        fnp: better(g.fnp, s.fnp),
+        ...(s.invuln === null ? {} : { invuln: better(own, s.invuln), invulnAgainst: 'all' }),
+      };
+    }),
+  };
+}

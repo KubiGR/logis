@@ -1,0 +1,30 @@
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-xs);
+}
+
+.choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-7);
+}
+
+.choice[data-checked] {
+  border-color: var(--mantine-color-neon-5);
+  background: color-mix(in srgb, var(--mantine-color-neon-9) 30%, var(--mantine-color-dark-7));
+}
+
+.dot {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.text {
+  min-width: 0;
+}

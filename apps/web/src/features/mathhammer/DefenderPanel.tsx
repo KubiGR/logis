@@ -10,7 +10,6 @@ import {
   TextInput,
 } from '@mantine/core';
 import { Panel } from '../../components/Panel';
-import { COMMON_TARGETS } from './common-targets';
 import { defenderFrom, defenderFromList } from './datasheet-form';
 import {
   defenderChanges,
@@ -22,12 +21,12 @@ import {
   resetGroup,
   type DefenderForm,
   type GroupRow,
-  type MathhammerForm,
 } from './form-state';
-import { Check, CheckGrid, changedProps, InvulnAgainstSelect, Num } from './inputs';
+import { Check, changedProps, InvulnAgainstSelect, Num } from './inputs';
 import inputClasses from './inputs.module.css';
 import { hasSavedList, ListPicker, PickSource } from './ListPicker';
 import { useRemembered } from './remembered';
+import { TargetSwitches } from './TargetSwitches';
 import { UnitPicker } from './UnitPicker';
 
 function GroupEditor({
@@ -196,20 +195,13 @@ function GroupEditor({
   );
 }
 
-/**
- * The target: its kinds of model (a leader is a Character), keywords and switches. Until one is
- * chosen or typed the attackers face the common targets, and only the pickers show.
- */
+/** The one defender: its kinds of model (a leader is a Character), keywords and switches. */
 export function DefenderPanel({
   defender,
-  against,
   onChange,
-  onAgainst,
 }: {
   defender: DefenderForm;
-  against: MathhammerForm['against'];
   onChange: (next: DefenderForm) => void;
-  onAgainst: (next: MathhammerForm['against']) => void;
 }) {
   const [from, setFrom] = useRemembered('source:Defender', PickSource, () =>
     hasSavedList('Defender') ? 'list' : 'unit',
@@ -220,23 +212,6 @@ export function DefenderPanel({
   return (
     <Panel title="Defender">
       <Stack gap="md">
-        {against === 'common' ? (
-          <Text size="sm">
-            {`No defender chosen: the result shows ${COMMON_TARGETS.map((t) => t.name).join(', ')}. Choose one to see that target in full.`}
-          </Text>
-        ) : (
-          <Group>
-            <Button
-              size="xs"
-              variant="default"
-              onClick={() => {
-                onAgainst('common');
-              }}
-            >
-              Show common targets instead
-            </Button>
-          </Group>
-        )}
         <Input.Wrapper label="Fill the target from">
           <div>
             <SegmentedControl
@@ -269,143 +244,92 @@ export function DefenderPanel({
             }}
           />
         )}
-        {against === 'common' ? (
-          <Group>
-            <Button
-              size="xs"
-              variant="light"
-              onClick={() => {
-                onAgainst('defender');
-              }}
-            >
-              {defender.source === null ? 'Enter a target by hand' : `Back to ${defender.source}`}
-            </Button>
-          </Group>
-        ) : (
-          <>
-            {defender.source !== null && (
-              <Text size="xs" c="dimmed">{`From datasheet: ${defender.source}`}</Text>
-            )}
-            {defender.damageNote !== null && (
-              <Text size="xs" c="dimmed">
-                {defender.damageNote}
-              </Text>
-            )}
-            <Text size="xs" c="dimmed">
-              One row per kind of model; a leader is its own row with Character ticked. Sv 7 means
-              no save.
-            </Text>
-            {defender.groups.map((group, index) => (
-              <GroupEditor
-                key={group.key}
-                index={index}
-                group={group}
-                onChange={(patch) => {
-                  set({
-                    groups: defender.groups.map((g) =>
-                      g.key === group.key ? { ...g, ...patch } : g,
-                    ),
-                  });
-                }}
-                onRemove={() => {
-                  set({ groups: defender.groups.filter((g) => g.key !== group.key) });
-                }}
-              />
-            ))}
-            <Group>
-              <Button
-                size="xs"
-                variant="light"
-                onClick={() => {
-                  set({ groups: [...defender.groups, newGroup()] });
-                }}
-              >
-                Add models
-              </Button>
-            </Group>
-            <TextInput
-              classNames={{ input: inputClasses.field }}
-              {...changedProps(defenderOriginalText(defender, 'keywords'))}
-              size="xs"
-              label="Keywords"
-              description="For Anti-X, e.g. INFANTRY, ORKS"
-              value={defender.keywords}
-              onChange={(event) => {
-                set({ keywords: event.currentTarget.value });
-              }}
-            />
-            <Group>
-              <Button
-                disabled={defenderChanges(defender).length === 0}
-                size="compact-xs"
-                variant="subtle"
-                color="yellow"
-                onClick={() => {
-                  onChange(resetDefender(defender));
-                }}
-              >
-                Reset switches
-              </Button>
-            </Group>
-            <CheckGrid>
-              <Check
-                original={defenderOriginalText(defender, 'attached')}
-                label="Attached unit"
-                checked={defender.attached}
-                onChange={(v) => {
-                  set({ attached: v });
-                }}
-              />
-              <Check
-                original={defenderOriginalText(defender, 'stealth')}
-                label="Stealth"
-                checked={defender.stealth}
-                onChange={(v) => {
-                  set({ stealth: v });
-                }}
-              />
-              <Check
-                label="-1 to be hit"
-                checked={defender.hitModifier < 0}
-                onChange={(v) => {
-                  set({ hitModifier: v ? -1 : 0 });
-                }}
-              />
-              <Check
-                label="-1 to be wounded"
-                checked={defender.woundModifier < 0}
-                onChange={(v) => {
-                  set({ woundModifier: v ? -1 : 0 });
-                }}
-              />
-              <Check
-                original={defenderOriginalText(defender, 'halveDamage')}
-                label="Halve damage"
-                checked={defender.halveDamage}
-                onChange={(v) => {
-                  set({ halveDamage: v });
-                }}
-              />
-              <Check
-                label="Save penalties ignored"
-                checked={defender.savePenaltiesIgnored}
-                onChange={(v) => {
-                  set({ savePenaltiesIgnored: v });
-                }}
-              />
-            </CheckGrid>
-            <Num
-              original={defenderOriginalText(defender, 'damageReduction')}
-              label="Damage -"
-              value={defender.damageReduction}
-              min={0}
-              w={80}
-              onChange={(v) => {
-                set({ damageReduction: v ?? 0 });
-              }}
-            />
-          </>
+        {defender.source !== null && (
+          <Text size="xs" c="dimmed">{`From datasheet: ${defender.source}`}</Text>
         )}
+        {defender.damageNote !== null && (
+          <Text size="xs" c="dimmed">
+            {defender.damageNote}
+          </Text>
+        )}
+        <Text size="xs" c="dimmed">
+          One row per kind of model; a leader is its own row with Character ticked. Sv 7 means no
+          save.
+        </Text>
+        {defender.groups.map((group, index) => (
+          <GroupEditor
+            key={group.key}
+            index={index}
+            group={group}
+            onChange={(patch) => {
+              set({
+                groups: defender.groups.map((g) => (g.key === group.key ? { ...g, ...patch } : g)),
+              });
+            }}
+            onRemove={() => {
+              set({ groups: defender.groups.filter((g) => g.key !== group.key) });
+            }}
+          />
+        ))}
+        <Group>
+          <Button
+            size="xs"
+            variant="light"
+            onClick={() => {
+              set({ groups: [...defender.groups, newGroup()] });
+            }}
+          >
+            Add models
+          </Button>
+        </Group>
+        <TextInput
+          classNames={{ input: inputClasses.field }}
+          {...changedProps(defenderOriginalText(defender, 'keywords'))}
+          size="xs"
+          label="Keywords"
+          description="For Anti-X, e.g. INFANTRY, ORKS"
+          value={defender.keywords}
+          onChange={(event) => {
+            set({ keywords: event.currentTarget.value });
+          }}
+        />
+        <Group>
+          <Button
+            disabled={defenderChanges(defender).length === 0}
+            size="compact-xs"
+            variant="subtle"
+            color="yellow"
+            onClick={() => {
+              onChange(resetDefender(defender));
+            }}
+          >
+            Reset switches
+          </Button>
+        </Group>
+        <TargetSwitches
+          value={defender}
+          original={(field) => defenderOriginalText(defender, field)}
+          onChange={set}
+        >
+          <Check
+            original={defenderOriginalText(defender, 'attached')}
+            label="Attached unit"
+            checked={defender.attached}
+            onChange={(v) => {
+              set({ attached: v });
+            }}
+          />
+        </TargetSwitches>
+        <Num
+          original={defenderOriginalText(defender, 'damageReduction')}
+          label="Damage -"
+          value={defender.damageReduction}
+          min={0}
+          w={80}
+          onChange={(v) => {
+            set({ damageReduction: v ?? 0 });
+          }}
+        />
       </Stack>
     </Panel>
   );

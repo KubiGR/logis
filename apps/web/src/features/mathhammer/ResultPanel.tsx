@@ -7,7 +7,7 @@ import type { CommandRerollGains } from './command-reroll';
 import { CommandRerollPanel } from './CommandRerollPanel';
 import { DamageChart } from './DamageChart';
 import { expected } from './expected';
-import type { MathhammerForm } from './form-state';
+import { defenderName, type MathhammerForm } from './form-state';
 import { ModelsSlainHint } from './ModelsSlainHint';
 import { MonteCarloCheck } from './MonteCarloCheck';
 import { ShareResult } from './ShareResult';
@@ -90,7 +90,7 @@ export function ResultPanel({
 }) {
   if ('error' in outcome) {
     return (
-      <Panel title="Result">
+      <Panel title={`Against ${defenderName(form.defender)}`}>
         <Alert color="red" title="Can’t calculate">
           {outcome.error}
         </Alert>
@@ -104,7 +104,7 @@ export function ResultPanel({
     .filter((p) => p >= 0.005);
   const order = result.orders[0];
   return (
-    <Panel title="Result">
+    <Panel title={`Against ${defenderName(form.defender)}`}>
       <Stack gap="md">
         <Group justify="flex-end">
           <ShareResult form={form} calculation={outcome.calculation} result={result} />

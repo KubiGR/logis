@@ -65,8 +65,8 @@ export function CommonSummary({ outcome, onShow }: { outcome: CommonOutcome; onS
   const error = 'error' in outcome ? outcome.error : null;
   return (
     <SummaryBar error={error} onShow={onShow}>
-      <Text size="sm" className={`${classes.label} ${classes.wide}`}>
-        Destroyed on average
+      <Text size="sm" className={`${classes.target} ${classes.wide}`}>
+        Common targets destroyed
       </Text>
       {'results' in outcome &&
         outcome.results.map(({ target, destroyed }) => (
@@ -82,10 +82,22 @@ export function CommonSummary({ outcome, onShow }: { outcome: CommonOutcome; onS
  * The result in one line, pinned to the bottom of the screen while the full result is out of
  * view: the averages from attacks to models slain, the chance to wipe the unit (and its leader).
  */
-export function ResultSummary({ outcome, onShow }: { outcome: Outcome; onShow: () => void }) {
+export function ResultSummary({
+  outcome,
+  target,
+  onShow,
+}: {
+  outcome: Outcome;
+  /** The defender's name. */
+  target: string;
+  onShow: () => void;
+}) {
   const error = 'error' in outcome ? outcome.error : null;
   return (
     <SummaryBar error={error} onShow={onShow}>
+      <Text size="sm" className={`${classes.target} ${classes.wide}`}>
+        {`Against ${target}`}
+      </Text>
       {'result' in outcome &&
         stats(outcome).map(([label, value]) => (
           <Text

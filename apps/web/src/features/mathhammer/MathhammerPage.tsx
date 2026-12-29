@@ -5,14 +5,16 @@ import { AttackerPanel } from './AttackerPanel';
 import { DefenderPanel } from './DefenderPanel';
 import { calculateCommon, calculateForm, commonBest } from './best';
 import { withCommandReroll } from './command-reroll';
+import { CommonSwitchesPanel } from './CommonSwitchesPanel';
 import { CommonTargetsPanel } from './CommonTargetsPanel';
-import { defaultForm, type MathhammerForm } from './form-state';
+import { defaultForm, defenderName, type MathhammerForm } from './form-state';
 import { forgetPicks } from './remembered';
 import { ResultPanel, type Outcome } from './ResultPanel';
 import { CommonSummary, ResultSummary } from './ResultSummary';
 import classes from './MathhammerPage.module.css';
 import { forgetSetup, readSetup, saveSetup } from './saved-setup';
 import { SituationPanel } from './SituationPanel';
+import { TargetChoice } from './TargetChoice';
 import { WeaponToggles } from './WeaponToggles';
 
 type Step = 'attacker' | 'defender' | 'result';
@@ -89,20 +91,28 @@ export function MathhammerPage() {
     </Stack>
   );
   const defender = (
-    <DefenderPanel
-      defender={form.defender}
-      against={form.against}
-      onChange={(defender) => {
-        // Choosing or typing a target faces it.
-        setForm({ ...form, defender, against: 'defender' });
-      }}
-      onAgainst={(against) => {
-        setForm({ ...form, against });
-      }}
-    />
+    <Stack gap="lg">
+      <TargetChoice form={form} onChange={setForm} />
+      {form.against === 'common' ? (
+        <CommonSwitchesPanel
+          switches={form.commonSwitches}
+          onChange={(commonSwitches) => {
+            setForm({ ...form, commonSwitches });
+          }}
+        />
+      ) : (
+        <DefenderPanel
+          defender={form.defender}
+          onChange={(defender) => {
+            setForm({ ...form, defender });
+          }}
+        />
+      )}
+    </Stack>
   );
   const result = (
     <Stack gap="lg">
+      <TargetChoice form={form} onChange={setForm} />
       <WeaponToggles form={form} onChange={setForm} />
       <div role="region" aria-label="Full result">
         {common !== null && <CommonTargetsPanel outcome={common} form={settled} />}
@@ -143,6 +153,14 @@ export function MathhammerPage() {
           {STEPS.map((s, i) => (
             <Tabs.Tab key={s.value} value={s.value}>
               {`${String(i + 1)}. ${s.label}`}
+              {s.value === 'defender' && (
+                <>
+                  {' '}
+                  <span className={classes.facing}>
+                    {form.against === 'common' ? 'Common targets' : defenderName(form.defender)}
+                  </span>
+                </>
+              )}
             </Tabs.Tab>
           ))}
         </Tabs.List>
@@ -202,7 +220,11 @@ export function MathhammerPage() {
         <CommonSummary outcome={common} onShow={showResult} />
       )}
       {step !== 'result' && outcome !== null && (
-        <ResultSummary outcome={outcome} onShow={showResult} />
+        <ResultSummary
+          outcome={outcome}
+          target={defenderName(settled.defender)}
+          onShow={showResult}
+        />
       )}
     </Stack>
   );

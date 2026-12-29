@@ -1,6 +1,6 @@
 import { UnitProfileSchema, type Situation, type WeaponMods } from '@bcp/shared';
 import { z } from 'zod';
-import { claimKeys, startingDefender, type MathhammerForm } from './form-state';
+import { claimKeys, NO_COMMON_SWITCHES, startingDefender, type MathhammerForm } from './form-state';
 import { forget, readRemembered, remember } from './remembered';
 
 const KEY = 'setup';
@@ -128,6 +128,18 @@ const Setup: z.ZodType<MathhammerForm> = Unit.omit({ key: true })
     active: z.number().int().min(0),
     phase: z.enum(['shooting', 'fighting']),
     against: z.enum(['common', 'defender']).optional(),
+    commonSwitches: z
+      .object({
+        stealth: z.boolean(),
+        hitModifier: z.number(),
+        woundModifier: z.number(),
+        halveDamage: z.boolean(),
+        savePenaltiesIgnored: z.boolean(),
+        damageReduction: z.number(),
+        invuln: nullable,
+        fnp: nullable,
+      })
+      .default(NO_COMMON_SWITCHES),
     defender: DefenderStats.extend({
       source: z.string().nullable(),
       groups: z.array(

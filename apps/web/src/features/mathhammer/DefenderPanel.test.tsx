@@ -8,14 +8,7 @@ import { INTERCESSORS } from './unit-fixtures';
 
 const panel = (defender: DefenderForm, onChange = vi.fn()) => {
   stubFetchRoutes({ 'GET /api/mathhammer/factions': { factions: [] } });
-  renderWithProviders(
-    <DefenderPanel
-      defender={defender}
-      against="defender"
-      onChange={onChange}
-      onAgainst={vi.fn()}
-    />,
-  );
+  renderWithProviders(<DefenderPanel defender={defender} onChange={onChange} />);
 };
 
 describe('DefenderPanel changes from the datasheet', () => {
@@ -74,14 +67,7 @@ describe('DefenderPanel with a remembered list', () => {
     stubFetchRoutes({
       'POST /api/mathhammer/list': { army: null, units: [], datasheets: [] },
     });
-    renderWithProviders(
-      <DefenderPanel
-        defender={defaultForm().defender}
-        against="defender"
-        onChange={vi.fn()}
-        onAgainst={vi.fn()}
-      />,
-    );
+    renderWithProviders(<DefenderPanel defender={defaultForm().defender} onChange={vi.fn()} />);
     expect(screen.getByRole('textbox', { name: 'Defender list' })).toHaveValue('my list');
     expect(await screen.findByText('This list couldn’t be fully read')).toBeInTheDocument();
     localStorage.clear();

@@ -13,6 +13,10 @@ const cells = (target: string) =>
   within(targets().getByRole('row', { name: new RegExp(`^${target}`) }))
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
+/** Faces the common targets or the one defender, on the defender and result steps. */
+const face = (choice: 'Common targets' | 'One defender') => {
+  fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${choice}`) }));
+};
 const toggle = (name: RegExp) => screen.getByRole('checkbox', { name });
 const choose = async (label: string, option: string) => {
   fireEvent.click(await screen.findByRole('combobox', { name: label }));
@@ -84,27 +88,40 @@ describe('Mathhammer with no defender chosen', () => {
     expect(summary).toHaveTextContent(/Rhino 6%/);
   });
 
-  it('gives way to one defender, picked or typed, and comes back on request', async () => {
+  it('gives way to one defender and back, saying which is faced', async () => {
     stubFetchRoutes(routes);
     renderWithProviders(<MathhammerPage />);
     goTo('Defender');
+    expect(screen.getByRole('radio', { name: /^Common targets/ })).toBeChecked();
     expect(screen.queryByRole('group', { name: 'Models 1' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Defender faction' })).toBeNull();
+    face('One defender');
     await choose('Defender faction', 'Space Marines (Astartes)');
     await choose('Defender unit', 'Intercessor Squad');
     fireEvent.click(screen.getByRole('button', { name: 'Use' }));
     expect(await screen.findByText('From datasheet: Intercessor Squad')).toBeInTheDocument();
+    const tab = () => screen.getByRole('tab', { name: /Defender/ });
+    expect(tab()).toHaveTextContent('Intercessor Squad');
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Result summary' })).toHaveTextContent(
+        /^Against Intercessor Squad/,
+      );
+    });
     goTo('Result');
+    expect(screen.getByText('Against Intercessor Squad')).toBeInTheDocument();
     expect(screen.getByLabelText('Models slain')).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Against common targets' })).toBeNull();
 
-    goTo('Defender');
-    fireEvent.click(screen.getByRole('button', { name: 'Show common targets instead' }));
-    goTo('Result');
-    expect(targets().getAllByRole('rowheader')).toHaveLength(10);
-
-    goTo('Defender');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Intercessor Squad' }));
-    expect(screen.getByRole('group', { name: 'Models 1' })).toBeInTheDocument();
+    face('Common targets');
+    await waitFor(() => {
+      expect(targets().getAllByRole('rowheader')).toHaveLength(10);
+    });
+    expect(tab()).toHaveTextContent('Common targets');
+    // The defender is kept, to go back to.
+    fireEvent.click(screen.getByRole('radio', { name: /^One defender.*Intercessor Squad/ }));
+    await waitFor(() => {
+      expect(screen.getByText('Against Intercessor Squad')).toBeInTheDocument();
+    });
   });
 
   it('says which profile Best chose where it differs from target to target', async () => {
@@ -128,6 +145,59 @@ describe('Mathhammer with no defender chosen', () => {
     fireEvent.change(screen.getByLabelText('D'), { target: { value: 'D7' } });
     goTo('Result');
     expect(await screen.findAllByText(/Bolt rifle damage: can’t read “D7”/)).toHaveLength(1);
+  });
+});
+
+describe('switches for the common targets', () => {
+  const start = () => {
+    const visit = renderWithProviders(<MathhammerPage />);
+    goTo('Defender');
+    return visit;
+  };
+  // 10 shots, S4 AP-1 D1, hitting on 3+ (Heavy against cover), wounding Guardsmen on 3+.
+  const guardsmen = (hit: number, unsaved: number) =>
+    `${(10 * hit * (2 / 3) * unsaved).toFixed(2)} of 10`;
+
+  it('apply to every target, and are named in the result', async () => {
+    start();
+    fireEvent.click(screen.getByRole('checkbox', { name: '-1 to be hit' }));
+    goTo('Result');
+    await waitFor(() => {
+      expect(cells('Guardsmen')[1]).toBe(guardsmen(1 / 2, 5 / 6));
+    });
+    expect(cells('Rhino')[1]).toBe(`${(10 * (1 / 2) * (1 / 6) * (1 / 2)).toFixed(2)} of 10`);
+    expect(screen.getByText('Every target: -1 to be hit')).toBeInTheDocument();
+  });
+
+  it('never make a target’s own protection worse, nor count it twice', async () => {
+    start();
+    fireEvent.change(screen.getByLabelText('FNP'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('InSv'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Damage -'), { target: { value: '1' } });
+    goTo('Result');
+    // Guardsmen: a 5+ invulnerable save beats 6+ after AP, then Feel No Pain 6+.
+    await waitFor(() => {
+      expect(cells('Guardsmen')[1]).toBe(guardsmen(2 / 3, (2 / 3) * (5 / 6)));
+    });
+    // C'tan keep their 4+ invulnerable save and Feel No Pain 5+.
+    const ctan = 10 * (2 / 3) * (1 / 6) * (1 / 2) * (2 / 3);
+    expect(cells('C’tan')[1]).toBe(`${ctan.toFixed(2)} of 16`);
+  });
+
+  it('are kept apart from the one defender’s, remembered, and reset together', () => {
+    const visit = start();
+    const stealth = () => screen.getByRole('checkbox', { name: 'Stealth' });
+    expect(screen.getByRole('button', { name: 'Reset switches' })).toBeDisabled();
+    fireEvent.click(stealth());
+    face('One defender');
+    expect(stealth()).not.toBeChecked();
+    face('Common targets');
+    expect(stealth()).toBeChecked();
+    visit.unmount();
+    start();
+    expect(stealth()).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset switches' }));
+    expect(stealth()).not.toBeChecked();
   });
 });
 
@@ -183,7 +253,7 @@ describe('turning weapons on and off', () => {
   it('works against one defender too, and is remembered', async () => {
     const visit = renderWithProviders(<MathhammerPage />);
     goTo('Defender');
-    fireEvent.click(screen.getByRole('button', { name: 'Enter a target by hand' }));
+    face('One defender');
     goTo('Result');
     fireEvent.click(toggle(/^Bolt rifle/));
     await waitFor(() => {

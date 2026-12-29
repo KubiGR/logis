@@ -91,7 +91,7 @@ test('keeps unsaved Mathhammer changes after the app returns to the foreground',
   await page.route(UPDATE_PATH, (route) => route.fulfill({ json: NEW_VERSION }));
   await page.goto('/mathhammer');
   await page.getByRole('tab', { name: '2. Defender' }).click();
-  await page.getByRole('button', { name: 'Enter a target by hand' }).click();
+  await page.getByRole('radio', { name: /^One defender/ }).click();
   const toughness = page.getByLabel('T', { exact: true });
   await toughness.fill('7');
 

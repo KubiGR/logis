@@ -109,6 +109,31 @@ export interface DefenderForm {
   original: DefenderOriginal | null;
 }
 
+/** What protects every common target, on top of its own rules; kept apart from the defender's. */
+export interface CommonSwitches extends Pick<
+  DefenderForm,
+  | 'stealth'
+  | 'hitModifier'
+  | 'woundModifier'
+  | 'halveDamage'
+  | 'savePenaltiesIgnored'
+  | 'damageReduction'
+> {
+  invuln: number | null;
+  fnp: number | null;
+}
+
+export const NO_COMMON_SWITCHES: CommonSwitches = {
+  stealth: false,
+  hitModifier: 0,
+  woundModifier: 0,
+  halveDamage: false,
+  savePenaltiesIgnored: false,
+  damageReduction: 0,
+  invuln: null,
+  fnp: null,
+};
+
 /** One attacking unit: its weapons and its switches. */
 export interface AttackingUnit {
   key: string;
@@ -134,6 +159,7 @@ export interface MathhammerForm {
   unit: WeaponMods;
   /** What it attacks: the common targets until a defender is chosen or typed, then that one. */
   against: 'common' | 'defender';
+  commonSwitches: CommonSwitches;
   /** The one defender; kept while facing the common targets, to go back to. */
   defender: DefenderForm;
   situation: Situation;
@@ -389,6 +415,7 @@ export function defaultForm(): MathhammerForm {
     ],
     unit: DEFAULT_MODS,
     against: 'common',
+    commonSwitches: NO_COMMON_SWITCHES,
     defender: {
       source: null,
       groups: [
@@ -417,6 +444,11 @@ export function defaultForm(): MathhammerForm {
     defenderCpReroll: false,
   };
 }
+
+/** The defender by its datasheet, or its models when typed: "10 Boyz". */
+export const defenderName = (d: DefenderForm): string =>
+  d.source ??
+  (d.groups.map((g) => `${String(g.models)} ${g.name || 'models'}`).join(' + ') || 'No models');
 
 /** Whether the defender is still the one every setup starts with. */
 export const startingDefender = (d: DefenderForm): boolean =>

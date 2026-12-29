@@ -90,9 +90,13 @@ setup, can be undone until something is changed, and keeps the pasted lists.
 
 ### Defender
 
-- **No defender chosen** (the starting setup): the attackers face the common targets (see Result).
-  Picking a unit or entering a target by hand switches to that one defender; **Show common targets
-  instead** goes back, and the defender is kept to return to.
+- **Common targets or one defender:** two cards at the top of the Defender and Result steps choose
+  what is faced; the starting setup faces the common targets (see Result). The defender is kept
+  while the common targets are faced. The Defender tab, the result's title and the pinned summary
+  name what is faced.
+- **Switches for the common targets** apply to all of them and are kept apart from the defender's:
+  the defender switches below, an invulnerable save, Feel No Pain and Damage −X. A target's own
+  save or rule stays where it is better, and the two never add up. The result names them.
 - Faction, unit, model count, optional leader (same rules as the attacker).
 - Shown: T (attached: bodyguard's highest), Sv, InSv, W per group, keywords.
 - Applied automatically from the datasheet: invulnerable saves; core abilities **Feel No Pain X+**
@@ -147,7 +151,7 @@ roll ignores modifiers that make it worse, other than the attack's own AP).
 - **Weapons:** the phase and every weapon for it, turned on or off beside the result (with one
   defender too). A weapon turned off keeps its values but doesn't attack; pistols fire once the
   models' other guns are off. Turning on a wargear option the unit has none of takes one.
-- **Common targets**, while no defender is chosen: a row each for Guardsmen, MEQ, Gravis, TEQ,
+- **Common targets**, while they are faced: a row each for Guardsmen, MEQ, Gravis, TEQ,
   Rhino, Dreadnought, Land Raider, greater daemon, C'tan and Knight, with the average share
   destroyed, damage, models slain and the chance to wipe it. Their values are fixed in the app,
   taken from 39k.pro's datasheets at their smallest size. The attacker's situation applies to all;

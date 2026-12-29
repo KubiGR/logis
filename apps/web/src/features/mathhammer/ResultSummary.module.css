@@ -17,6 +17,14 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* What the numbers are against, set apart from them. */
+.target {
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--mantine-color-neon-5);
+}
+
 .row {
   display: flex;
   align-items: center;

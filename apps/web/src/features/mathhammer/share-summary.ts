@@ -14,6 +14,7 @@ import {
   originalText,
   unitLabel,
   weaponChanges,
+  type CommonSwitches,
   type MathhammerForm,
 } from './form-state';
 
@@ -115,6 +116,18 @@ export function defenderSummary(d: Defender): { models: string[]; tags: string[]
     ],
   };
 }
+
+/** The switches set for every common target, as labels. */
+export const commonSwitchLabels = (s: CommonSwitches): string[] => [
+  ...(s.stealth ? ['Stealth'] : []),
+  ...(s.hitModifier !== 0 ? [`${signed(s.hitModifier)} to be hit`] : []),
+  ...(s.woundModifier !== 0 ? [`${signed(s.woundModifier)} to be wounded`] : []),
+  ...(s.halveDamage ? ['Halve damage'] : []),
+  ...(s.damageReduction > 0 ? [`Damage −${String(s.damageReduction)}`] : []),
+  ...(s.savePenaltiesIgnored ? ['Save penalties ignored'] : []),
+  ...(s.invuln === null ? [] : [`${String(s.invuln)}++`]),
+  ...(s.fnp === null ? [] : [`FNP ${String(s.fnp)}+`]),
+];
 
 const SITUATION_LABELS: Record<keyof Situation, string> = {
   movedOver3: 'Moved more than 3"',
