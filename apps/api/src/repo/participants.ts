@@ -1,17 +1,16 @@
 import {
   knownDisposition,
   opponentStrengths,
-  outcomeOf,
   type EventCounts,
   type EventPlayer,
   type EventRecord,
-  type EventShadowGame,
   type Player,
   type Team,
 } from '@bcp/shared';
 import { and, count, eq, isNotNull, notInArray, sql } from 'drizzle-orm';
 import type { Fetched } from '../bcp/source';
 import type { Db } from '../db/client';
+import { shadowGamesByPlayer, shadowRoundsOf } from '../lib/shadow-rounds';
 import { armyRules } from './detachment-links';
 import { armyLists, events, games, players, teams, wh40kElo } from '../db/schema';
 import { isRetryableFailure, latestQueueRowsByPlayer, type LatestQueueRow } from './fetch-queue';
@@ -190,40 +189,11 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
       .from(events)
       .where(eq(events.id, eventId)),
   ]);
-  const shadowRounds = new Set(
-    event?.phases.flatMap((phase) =>
-      phase.rounds.filter((round) => round.shadow).map((round) => round.round),
-    ),
+  const shadowRounds = event ? shadowRoundsOf(event) : new Set<number>();
+  const shadowGamesOf = shadowGamesByPlayer(
+    paired.filter((game) => shadowRounds.has(game.round)),
+    new Map(rows.map(({ player }) => [player.id, player.name])),
   );
-  // Events cached before phases were stored can still have BCP's round label.
-  for (const [round, label] of Object.entries(event?.roundLabels ?? {})) {
-    if (label.trim().toLowerCase() === 'shadow round') shadowRounds.add(Number(round));
-  }
-  const names = new Map(rows.map(({ player }) => [player.id, player.name]));
-  const shadowGamesByPlayer = new Map<string, EventShadowGame[]>();
-  const addShadowGame = (game: (typeof paired)[number], playerId: string, side: 'a' | 'b') => {
-    const { round, result, vpA, vpB, gamePointsA, gamePointsB } = game;
-    const opponentId = side === 'a' ? game.b : game.a;
-    const [ownGamePoints, otherGamePoints] =
-      side === 'a' ? [gamePointsA, gamePointsB] : [gamePointsB, gamePointsA];
-    const points: EventShadowGame['points'] =
-      vpA !== null && vpB !== null
-        ? side === 'a'
-          ? [vpA, vpB]
-          : [vpB, vpA]
-        : [ownGamePoints, otherGamePoints];
-    let outcome = outcomeOf(ownGamePoints, otherGamePoints, opponentId !== null);
-    if (opponentId !== null && result !== null) {
-      outcome = result === 'draw' ? 'draw' : result === `${side}_win` ? 'win' : 'loss';
-    }
-    const shadowGame: EventShadowGame = {
-      round,
-      outcome,
-      opponentName: opponentId === null ? null : (names.get(opponentId) ?? 'Unknown player'),
-      points,
-    };
-    shadowGamesByPlayer.set(playerId, [...(shadowGamesByPlayer.get(playerId) ?? []), shadowGame]);
-  };
   const regularGames: typeof paired = [];
   const pairingRecords = new Map<string, EventRecord>();
   const countResult = (playerId: string, outcome: keyof EventRecord) => {
@@ -233,12 +203,7 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
   };
   for (const game of paired) {
     const { a, b, result, round } = game;
-    if (a === b) continue;
-    if (shadowRounds.has(round)) {
-      addShadowGame(game, a, 'a');
-      if (b !== null) addShadowGame(game, b, 'b');
-      continue;
-    }
+    if (a === b || shadowRounds.has(round)) continue;
     regularGames.push(game);
     if (result === null) continue;
     countResult(a, result === 'draw' ? 'draws' : result === 'a_win' ? 'wins' : 'losses');
@@ -266,7 +231,7 @@ export async function listEventPlayers(db: Db, eventId: string): Promise<EventPl
     const strength = strengths.get(row.player.id);
     const { player, teamName, teamPlacing, storedListId } = row;
     const { wins, losses, draws } = records.get(player.id) ?? player;
-    const shadowGames = shadowGamesByPlayer.get(player.id);
+    const shadowGames = shadowGamesOf.get(player.id);
     return {
       bcpId: player.id,
       name: player.name,

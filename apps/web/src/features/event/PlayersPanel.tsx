@@ -1,4 +1,4 @@
-import { tally, type EventDetail, type EventPlayer } from '@bcp/shared';
+import { type EventDetail, type EventPlayer } from '@bcp/shared';
 import {
   Badge,
   Button,
@@ -55,6 +55,7 @@ import {
   lossLabel,
   lossOptions,
   missingListCountFor,
+  overallRecord,
   regionsOf,
   type PlayerGroup,
 } from './players-filter';
@@ -613,15 +614,7 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
   const winRate = player.opponents?.winRate ?? null;
   const strength = player.opponents;
   const shadowGames = player.shadowGames ?? [];
-  const shadowRecord = tally(shadowGames.map(({ outcome }) => ({ outcome, points: null })));
-  const overallRecord =
-    shadowRecord.wins + shadowRecord.losses + shadowRecord.draws > 0
-      ? formatRecord({
-          wins: player.wins + shadowRecord.wins,
-          losses: player.losses + shadowRecord.losses,
-          draws: player.draws + shadowRecord.draws,
-        })
-      : null;
+  const overall = overallRecord(player);
   return (
     <Card
       className={classes.playerCard}
@@ -651,9 +644,9 @@ function PlayerCard({ eventId, player, search, showRecord = false, onOpen }: Pla
             {groupLabel(player.group)}
           </Text>
         )}
-        {overallRecord !== null && (
+        {overall !== null && (
           <Text size="sm" fw={600}>
-            Overall {overallRecord}
+            Overall {overall}
           </Text>
         )}
         {shadowGames.length > 0 && (

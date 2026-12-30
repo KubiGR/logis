@@ -8,7 +8,7 @@ import { Card, CardGroup, scoreboardClasses } from '../../components/Scoreboard'
 import { formatIsoDay, plural } from '../../lib/format';
 import { listPath, openHere } from '../../lib/open-link';
 import { sortRows, type SortDir } from '../../lib/table-sort';
-import { formatRecord } from '../event/players-filter';
+import { formatRecord, overallRecord } from '../event/players-filter';
 import { PlayerName } from '../rankings/PlayerName';
 import { RankBadge } from '../rankings/RankBadge';
 import classes from './FoundPlayers.module.css';
@@ -67,6 +67,10 @@ export function recordGroupLabel(record: { losses: number; draws: number }, play
   const draws = record.draws === 0 ? '' : `, ${plural(record.draws, 'draw')}`;
   return `${losses}${draws} · ${plural(players, 'player')}`;
 }
+
+/** Whether a player won through a Shadow Round (a bye goes through too). */
+export const wonShadowRound = (player: FoundPlayer) =>
+  player.shadowGames?.some(({ outcome }) => outcome === 'win' || outcome === 'bye') ?? false;
 
 /** Players in order, cut into runs of the same record. */
 function byRecord(players: FoundPlayer[]): FoundPlayer[][] {
@@ -138,6 +142,7 @@ interface ResultCardProps {
 /** One player's result: who, where, what they brought, and their list; a click opens the list. */
 function ResultCard({ player, showRecord = false, onOpen }: ResultCardProps) {
   const placing = placingLine(player);
+  const overall = overallRecord(player);
   return (
     <Card
       dense
@@ -153,6 +158,12 @@ function ResultCard({ player, showRecord = false, onOpen }: ResultCardProps) {
         <Text size="sm" c="dimmed" className={classes.badges}>
           <RankBadge userId={player.bcpUserId} />
         </Text>
+        {overall !== null && (
+          <Text size="xs">
+            Overall {overall}
+            {wonShadowRound(player) && ' · won a Shadow Round'}
+          </Text>
+        )}
       </div>
       <div className={classes.cardEvent}>
         <Text size="sm" className={classes.eventName} title={player.eventName}>

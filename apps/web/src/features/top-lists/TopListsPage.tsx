@@ -16,6 +16,7 @@ import {
   FoundPlayerCards,
   FoundSortSelect,
   sortFound,
+  wonShadowRound,
   type FoundPlayer,
   type SortKey,
 } from './FoundPlayers';
@@ -68,6 +69,9 @@ export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
     setOpenKey({ eventId: player.eventId, bcpId: player.bcpId });
   };
   const maxLosses = search.maxLosses ?? 1;
+  const throughShadowRound = found.some(
+    (player) => player.losses > maxLosses && wonShadowRound(player),
+  );
   const notLoaded = results.data ? results.data.eventsInRange - results.data.eventsLoaded : 0;
 
   return (
@@ -176,6 +180,12 @@ export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
             aria-busy={results.isFetching}
           >
             <Stack gap="lg">
+              {throughShadowRound && (
+                <Text size="sm" c="dimmed">
+                  Players who won a Shadow Round are included even with more losses. Records count
+                  regular rounds; Overall adds the Shadow Rounds.
+                </Text>
+              )}
               {notLoaded > 0 && (
                 <Text size="sm" c="dimmed">
                   {plural(notLoaded, 'big event')} in this range{' '}
