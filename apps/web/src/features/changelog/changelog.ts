@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-30-shadow-round-winners-first',
+    date: '2026-12-30',
+    title: 'Shadow Round winners come first in Top lists',
+    body: 'Sorted by best record, players who won a Shadow Round now lead the results under their own heading, since that took them into the championship bracket.',
+  },
+  {
     id: '2026-12-30-top-lists-shadow-round-winners',
     date: '2026-12-30',
     title: 'Shadow Round winners in Top lists',

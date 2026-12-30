@@ -76,7 +76,8 @@ listed until BCP creates it (expect 6.5).
 - Top lists also filters on the regular-round record, with one exception (2026-12-30): a player who
   won a Shadow Round is included at X-1 or better and every looser limit, whatever their losses.
   Winning WCW's round 4.5 leads to the 32-player championship bracket, and those 32 placed 1–32,
-  so a 5-3 there (6-3 overall) beats a 7-1 outside it. X-0 only stays strict. Cards show the
+  so a 5-3 there (6-3 overall) beats a 7-1 outside it. By best record these
+  players come first, under headings of their own. X-0 only stays strict. Cards show the
   Overall record, and the page says why players with more losses are listed.
 - In individual events with a pod phase, Players & lists defaults to Placing once results are
   available. Consecutive players with the same regular-round record share a compact heading

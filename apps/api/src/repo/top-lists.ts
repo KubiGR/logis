@@ -103,10 +103,10 @@ async function findShadowGames(
  * `minRounds` games when set (a player who dropped, or an event still running, falls short), who
  * went X-n or better in regular rounds, or won a Shadow Round (unless only X-0 is asked for): at
  * WCW that leads to the championship bracket, whose 32 players place above everyone else whatever
- * they lose in it. Filtered by faction (the guessed army counts), disposition and detachment (only read lists).
- * Best record first: fewest losses (X-0, then X-1, like the record filter), then most wins, then
- * most draws; then newest event; at most TOP_LISTS_LIMIT. One query for the qualifying players; list states only for the
- * rows returned.
+ * they lose in it. Filtered by faction (the guessed army counts), disposition and detachment (only
+ * read lists). Shadow Round winners first, then the best record: fewest losses (X-0, then X-1, like
+ * the record filter), then most wins, then most draws; then newest event; at most TOP_LISTS_LIMIT.
+ * One query for the qualifying players; list states only for the rows returned.
  */
 export async function searchTopLists(
   db: Db,
@@ -211,9 +211,10 @@ export async function searchTopLists(
           gte(sql`${players.wins} + ${players.losses} + ${players.draws}`, query.minRounds ?? 1),
         ),
       )
-      // Best record first: fewest losses, then most wins, then most draws; on the same record the
-      // higher wh40k-elo first (unrated last), then newest.
+      // Shadow Round winners first; then the best record: fewest losses, then most wins, then most
+      // draws; on the same record the higher wh40k-elo first (unrated last), then newest.
       .orderBy(
+        ...(shadowWinners.length === 0 ? [] : [desc(inArray(players.id, shadowWinners))]),
         players.losses,
         desc(players.wins),
         desc(players.draws),

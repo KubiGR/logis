@@ -153,7 +153,7 @@ describe('TopListsPage', () => {
     const base = response();
     const ada = base.players[0];
     if (ada === undefined) throw new Error('no player');
-    const note = /Players who won a Shadow Round are included/;
+    const note = /Players who won a Shadow Round come first/;
     stubFetchRoutes({
       'GET /api/players/search': {
         ...base,
@@ -167,6 +167,7 @@ describe('TopListsPage', () => {
             losses: 3,
             shadowGames: [{ round: 4.5, outcome: 'win', points: [90, 40], opponentName: 'Ben' }],
           },
+          { ...ada, bcpId: 'PL-TIM', name: 'Tim Threeloss', wins: 5, losses: 3 },
         ],
       },
     });
@@ -176,6 +177,15 @@ describe('TopListsPage', () => {
     expect(card.getByText('Overall 6-3-0 · won a Shadow Round')).toBeInTheDocument();
     expect(within(cardOf('Ada Archer')).queryByText(/Overall/)).toBeNull();
     expect(screen.getByText(note)).toBeInTheDocument();
+    // First under Best record, in a group of their own even beside the same record.
+    expect(names()).toEqual(['Flo Finalist', 'Ada Archer', 'Tim Threeloss']);
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual([
+      '5-3-0Won a Shadow Round · 3 losses · 1 player',
+      '4-1-0One loss · 1 player',
+      '5-3-03 losses · 1 player',
+    ]);
     unmount();
 
     // Nobody needed it: no note.
