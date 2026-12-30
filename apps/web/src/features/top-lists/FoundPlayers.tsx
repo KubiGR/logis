@@ -12,7 +12,7 @@ import { formatRecord, overallRecord } from '../event/players-filter';
 import { PlayerName } from '../rankings/PlayerName';
 import { RankBadge } from '../rankings/RankBadge';
 import classes from './FoundPlayers.module.css';
-import { FOUND_PLAYER_SORT, placingLine } from './player-sort';
+import { FOUND_PLAYER_SORT, placingLine, wonShadowRound } from './player-sort';
 
 /** A player found by the search (Top lists, Meta's players): one event's result. */
 export type FoundPlayer = PlayerSearchResponse['players'][number];
@@ -68,16 +68,16 @@ export function recordGroupLabel(record: { losses: number; draws: number }, play
   return `${losses}${draws} · ${plural(players, 'player')}`;
 }
 
-/** Whether a player won through a Shadow Round (a bye goes through too). */
-export const wonShadowRound = (player: FoundPlayer) =>
-  player.shadowGames?.some(({ outcome }) => outcome === 'win' || outcome === 'bye') ?? false;
-
-/** Players in order, cut into runs of the same record. */
+/** Players in order, cut into runs of the same record, Shadow Round winners apart. */
 function byRecord(players: FoundPlayer[]): FoundPlayer[][] {
   const groups: FoundPlayer[][] = [];
   for (const player of players) {
     const last = groups.at(-1);
-    if (last?.[0] !== undefined && formatRecord(last[0]) === formatRecord(player)) {
+    if (
+      last?.[0] !== undefined &&
+      formatRecord(last[0]) === formatRecord(player) &&
+      wonShadowRound(last[0]) === wonShadowRound(player)
+    ) {
       last.push(player);
     } else {
       groups.push([player]);
@@ -117,12 +117,14 @@ export function FoundPlayerCards({
     const [first] = group;
     if (first === undefined) return null;
     const record = formatRecord(first);
+    const won = wonShadowRound(first);
+    const label = recordGroupLabel(first, group.length);
     return (
       <CardGroup
         dense
-        key={record}
+        key={won ? `${record} shadow` : record}
         label={record}
-        description={recordGroupLabel(first, group.length)}
+        description={won ? `Won a Shadow Round · ${label}` : label}
       >
         {group.map((player) => (
           <ResultCard key={`${player.eventId}:${player.bcpId}`} player={player} onOpen={onOpen} />

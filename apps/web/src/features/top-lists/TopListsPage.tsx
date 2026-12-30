@@ -16,10 +16,10 @@ import {
   FoundPlayerCards,
   FoundSortSelect,
   sortFound,
-  wonShadowRound,
   type FoundPlayer,
   type SortKey,
 } from './FoundPlayers';
+import { wonShadowRound } from './player-sort';
 import { useDateWindow } from '../updates/updates-queries';
 import { topListsQuery, type TopListsSearch } from './top-lists-queries';
 import { UpdatePicker } from '../updates/UpdatePicker';
@@ -69,9 +69,7 @@ export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
     setOpenKey({ eventId: player.eventId, bcpId: player.bcpId });
   };
   const maxLosses = search.maxLosses ?? 1;
-  const throughShadowRound = found.some(
-    (player) => player.losses > maxLosses && wonShadowRound(player),
-  );
+  const hasShadowWinners = found.some(wonShadowRound);
   const notLoaded = results.data ? results.data.eventsInRange - results.data.eventsLoaded : 0;
 
   return (
@@ -180,10 +178,10 @@ export function TopListsPage({ search, onSearchChange }: TopListsPageProps) {
             aria-busy={results.isFetching}
           >
             <Stack gap="lg">
-              {throughShadowRound && (
+              {hasShadowWinners && maxLosses > 0 && (
                 <Text size="sm" c="dimmed">
-                  Players who won a Shadow Round are included even with more losses. Records count
-                  regular rounds; Overall adds the Shadow Rounds.
+                  Players who won a Shadow Round come first by best record, even with more losses.
+                  Records count regular rounds; Overall adds the Shadow Rounds.
                 </Text>
               )}
               {notLoaded > 0 && (

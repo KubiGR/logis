@@ -146,6 +146,9 @@ describe('searchTopLists', () => {
       shadowGames: [{ round: 4.5, outcome: 'win', points: [90, 40] }],
     });
 
+    // They come first, above fewer losses, so the 500 limit never cuts them off.
+    expect(ids[0]).toBe('PL-ADA');
+
     expect((await search(0)).map((p) => p.bcpId)).not.toContain('PL-ADA');
   });
 
