@@ -1,7 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../db/client';
-import { armyLists, factionDetachments, events, players, wh40kElo } from '../db/schema';
+import { armyLists, factionDetachments, events, games, players, wh40kElo } from '../db/schema';
 import { createTestDb, resetDb } from '../db/test-db';
 import { syncEvent } from '../sync/jobs';
 import { ALL_EVENTS, sampleSource } from '../test/helpers';
@@ -83,6 +83,70 @@ describe('searchTopLists', () => {
     const ids = (await searchTopLists(db, query(), ALL_EVENTS, TODAY)).players.map((p) => p.bcpId);
     expect(ids).toContain('PL-ADA');
     expect(ids).not.toContain('PL-BEN');
+  });
+
+  it('keeps who won a Shadow Round at X-1 or better, whatever they lost after it', async () => {
+    // As at WCW 2026: winning round 4.5 leads to the championship bracket, so 5-3 there (6-3 with
+    // the Shadow Round) placed above 7-1 outside it.
+    await db
+      .update(events)
+      .set({
+        phases: [
+          {
+            phase: 1,
+            label: 'Group Phase',
+            type: 'group_phase',
+            rounds: [{ round: 4.5, label: 'Shadow Round', status: 'done', shadow: true }],
+            qualifiersPerGroup: 4,
+            shadowAfterRound: 4,
+          },
+        ],
+      })
+      .where(eq(events.id, 'EVTTEAM0001'));
+    await db.insert(games).values([
+      {
+        id: 'SHADOW',
+        eventId: 'EVTTEAM0001',
+        round: 4.5,
+        playerAId: 'PL-ADA',
+        playerBId: 'PL-BEN',
+        gamePointsA: 90,
+        gamePointsB: 40,
+        result: 'a_win',
+        raw: {},
+      },
+      {
+        id: 'SHADOW-UNPLAYED',
+        eventId: 'EVTTEAM0001',
+        round: 4.5,
+        playerAId: 'PL-CARA',
+        playerBId: 'PL-DAN',
+        raw: {},
+      },
+    ]);
+    await record('PL-ADA', 5, 3, 0);
+    await record('PL-BEN', 5, 3, 0);
+    await record('PL-CARA', 5, 3, 0);
+    await record('PL-DAN', 7, 1, 0);
+    const search = async (maxLosses: number) =>
+      (await searchTopLists(db, query({ maxLosses, minRounds: 1 }), ALL_EVENTS, TODAY)).players;
+
+    const found = await search(1);
+    const ids = found.map((p) => p.bcpId);
+    expect(ids).toContain('PL-ADA');
+    expect(ids).toContain('PL-DAN');
+    // Losing the Shadow Round, or not having a result yet, doesn't count.
+    expect(ids).not.toContain('PL-BEN');
+    expect(ids).not.toContain('PL-CARA');
+    // The regular record stays; the Shadow Round game comes along to show the overall one.
+    expect(found.find((p) => p.bcpId === 'PL-ADA')).toMatchObject({
+      wins: 5,
+      losses: 3,
+      draws: 0,
+      shadowGames: [{ round: 4.5, outcome: 'win', points: [90, 40] }],
+    });
+
+    expect((await search(0)).map((p) => p.bcpId)).not.toContain('PL-ADA');
   });
 
   it('sorts fewest losses first, then most wins, then most draws', async () => {

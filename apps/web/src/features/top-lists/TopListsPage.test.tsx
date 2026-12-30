@@ -149,6 +149,42 @@ describe('TopListsPage', () => {
     ]);
   });
 
+  it('says why a player with more losses is there: they won a Shadow Round', async () => {
+    const base = response();
+    const ada = base.players[0];
+    if (ada === undefined) throw new Error('no player');
+    const note = /Players who won a Shadow Round are included/;
+    stubFetchRoutes({
+      'GET /api/players/search': {
+        ...base,
+        players: [
+          ada,
+          {
+            ...ada,
+            bcpId: 'PL-FLO',
+            name: 'Flo Finalist',
+            wins: 5,
+            losses: 3,
+            shadowGames: [{ round: 4.5, outcome: 'win', points: [90, 40], opponentName: 'Ben' }],
+          },
+        ],
+      },
+    });
+    const { unmount } = renderWithRouter(<TopListsPage search={{}} onSearchChange={vi.fn()} />);
+    await screen.findByText('Flo Finalist');
+    const card = within(cardOf('Flo Finalist'));
+    expect(card.getByText('Overall 6-3-0 · won a Shadow Round')).toBeInTheDocument();
+    expect(within(cardOf('Ada Archer')).queryByText(/Overall/)).toBeNull();
+    expect(screen.getByText(note)).toBeInTheDocument();
+    unmount();
+
+    // Nobody needed it: no note.
+    stubFetchRoutes({ 'GET /api/players/search': base });
+    renderWithRouter(<TopListsPage search={{}} onSearchChange={vi.fn()} />);
+    await screen.findByText('Ada Archer');
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
   it('shows each event’s size next to its date, standing out more the bigger it is', async () => {
     stubFetchRoutes({ 'GET /api/players/search': response() });
     renderWithRouter(<TopListsPage search={{}} onSearchChange={vi.fn()} />);

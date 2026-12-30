@@ -1,4 +1,4 @@
-import { qualifiesForMaxLosses, type EventPlayer } from '@bcp/shared';
+import { qualifiesForMaxLosses, tally, type EventPlayer } from '@bcp/shared';
 
 /** An empty list means no filter; otherwise any listed value matches. */
 export interface PlayerFilter {
@@ -99,6 +99,21 @@ export function detachmentsOf(
 
 export function formatRecord(player: Pick<EventPlayer, 'wins' | 'losses' | 'draws'>): string {
   return `${player.wins}-${player.losses}-${player.draws}`;
+}
+
+/** The record with completed Shadow Round games added; null when the player has none. */
+export function overallRecord(
+  player: Pick<EventPlayer, 'wins' | 'losses' | 'draws' | 'shadowGames'>,
+): string | null {
+  const shadow = tally(
+    (player.shadowGames ?? []).map(({ outcome }) => ({ outcome, points: null })),
+  );
+  if (shadow.wins + shadow.losses + shadow.draws === 0) return null;
+  return formatRecord({
+    wins: player.wins + shadow.wins,
+    losses: player.losses + shadow.losses,
+    draws: player.draws + shadow.draws,
+  });
 }
 
 /** Offered result filters: X-0 up to X-(rounds-1), never more than X-5. */

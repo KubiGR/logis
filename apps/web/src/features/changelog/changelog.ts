@@ -14,6 +14,12 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    id: '2026-12-30-top-lists-shadow-round-winners',
+    date: '2026-12-30',
+    title: 'Shadow Round winners in Top lists',
+    body: 'Winning a Shadow Round now keeps a player in Top lists at X-1 or better, even with more losses in the championship bracket after it. Their card shows the overall record, such as 6-3-0.',
+  },
+  {
     id: '2026-12-29-mathhammer-common-target-switches',
     date: '2026-12-29',
     title: 'Switches for common targets in Mathhammer',

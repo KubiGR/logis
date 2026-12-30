@@ -4,13 +4,15 @@ import {
   TOP_LISTS_LIMIT,
   type EventSizeRule,
   UNKNOWN_FILTER,
+  type EventShadowGame,
   type PlayerSearchQuery,
   type PlayerSearchResponse,
   type TopListPlayer,
 } from '@bcp/shared';
-import { and, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { armyLists, events, players, teams, wh40kElo } from '../db/schema';
+import { armyLists, events, games, players, teams, wh40kElo } from '../db/schema';
+import { shadowGamesByPlayer, shadowRoundsOf } from '../lib/shadow-rounds';
 import { latestQueueRowsByPlayer } from './fetch-queue';
 import { armyRules, foreignDetachmentCheck } from './detachment-links';
 import { fieldElos } from './field-elo';
@@ -52,10 +54,56 @@ const anyOf = (chosen: string[], value: string | null) =>
 const sorted = (values: Iterable<string>) =>
   [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
+/** The Shadow Round games of these events, by player; `phases` and `roundLabels` name the rounds. */
+async function findShadowGames(
+  db: Db,
+  searched: ({ id: string } & Parameters<typeof shadowRoundsOf>[0])[],
+): Promise<Map<string, EventShadowGame[]>> {
+  const withShadowRounds = searched.flatMap((event) => {
+    const rounds = [...shadowRoundsOf(event)];
+    return rounds.length === 0 ? [] : [{ id: event.id, rounds }];
+  });
+  if (withShadowRounds.length === 0) return new Map();
+  const [shadowGames, named] = await Promise.all([
+    db
+      .select({
+        a: games.playerAId,
+        b: games.playerBId,
+        result: games.result,
+        round: games.round,
+        vpA: games.vpA,
+        vpB: games.vpB,
+        gamePointsA: games.gamePointsA,
+        gamePointsB: games.gamePointsB,
+      })
+      .from(games)
+      .where(
+        or(
+          ...withShadowRounds.map(({ id, rounds }) =>
+            and(eq(games.eventId, id), inArray(games.round, rounds)),
+          ),
+        ),
+      )
+      .orderBy(games.round),
+    db
+      .select({ id: players.id, name: players.name })
+      .from(players)
+      .where(
+        inArray(
+          players.eventId,
+          withShadowRounds.map(({ id }) => id),
+        ),
+      ),
+  ]);
+  return shadowGamesByPlayer(shadowGames, new Map(named.map(({ id, name }) => [id, name])));
+}
+
 /**
  * Players of big events starting in the range (default: the last 90 days) who played at least
  * `minRounds` games when set (a player who dropped, or an event still running, falls short), who
- * went X-n or better, filtered by faction (the guessed army counts), disposition and detachment (only read lists).
+ * went X-n or better in regular rounds, or won a Shadow Round (unless only X-0 is asked for): at
+ * WCW that leads to the championship bracket, whose 32 players place above everyone else whatever
+ * they lose in it. Filtered by faction (the guessed army counts), disposition and detachment (only read lists).
  * Best record first: fewest losses (X-0, then X-1, like the record filter), then most wins, then
  * most draws; then newest event; at most TOP_LISTS_LIMIT. One query for the qualifying players; list states only for the
  * rows returned.
@@ -78,6 +126,8 @@ export async function searchTopLists(
         roundCount: events.roundCount,
         playerCount: events.playerCount,
         isTeamEvent: events.isTeamEvent,
+        phases: events.phases,
+        roundLabels: events.roundLabels,
       })
       .from(events)
       .where(
@@ -102,6 +152,12 @@ export async function searchTopLists(
       eventsLoaded: 0,
     };
   }
+
+  const shadowGamesOf = await findShadowGames(db, inRange);
+  const shadowWinners = [...shadowGamesOf].flatMap(([playerId, played]) =>
+    played.some(({ outcome }) => outcome === 'win' || outcome === 'bye') ? [playerId] : [],
+  );
+  const withinLosses = lte(players.losses, query.maxLosses);
 
   const [loaded, rows, foreign] = await Promise.all([
     db
@@ -148,7 +204,9 @@ export async function searchTopLists(
       .where(
         and(
           inArray(players.eventId, ids),
-          lte(players.losses, query.maxLosses),
+          query.maxLosses === 0 || shadowWinners.length === 0
+            ? withinLosses
+            : or(withinLosses, inArray(players.id, shadowWinners)),
           // qualifiesForMaxLosses: at least one game played; with a minimum, that many.
           gte(sql`${players.wins} + ${players.losses} + ${players.draws}`, query.minRounds ?? 1),
         ),
@@ -193,36 +251,40 @@ export async function searchTopLists(
     ),
   );
   const result: TopListPlayer[] = page.map(
-    ({ row, faction, factionGuessed, disposition, detachments }) => ({
-      bcpId: row.id,
-      name: row.name,
-      bcpUserId: row.bcpUserId,
-      teamName: row.teamName,
-      teamId: row.teamId,
-      teamPlacing: row.teamPlacing,
-      teamRecord: teamRecordOf(row),
-      faction,
-      factionGuessed,
-      parentFaction: row.parentFaction,
-      placing: row.placing,
-      wins: row.wins,
-      losses: row.losses,
-      draws: row.draws,
-      dropped: row.dropped,
-      disposition,
-      detachments,
-      group: row.group,
-      region: row.region,
-      pod: row.pod,
-      countryCode: row.countryCode,
-      ...listStateOf(row.listId, row.storedListId, queues.get(row.eventId)?.get(row.id)),
-      eventId: row.eventId,
-      eventName: row.eventName,
-      eventStartDate: row.eventStartDate.toISOString(),
-      eventPlayerCount: row.eventPlayerCount,
-      eventTeamCount: row.eventTeamCount,
-      eventFieldElo: roundedElo(strengths.get(row.eventId)),
-    }),
+    ({ row, faction, factionGuessed, disposition, detachments }) => {
+      const shadowGames = shadowGamesOf.get(row.id);
+      return {
+        bcpId: row.id,
+        name: row.name,
+        bcpUserId: row.bcpUserId,
+        teamName: row.teamName,
+        teamId: row.teamId,
+        teamPlacing: row.teamPlacing,
+        teamRecord: teamRecordOf(row),
+        faction,
+        factionGuessed,
+        parentFaction: row.parentFaction,
+        placing: row.placing,
+        wins: row.wins,
+        losses: row.losses,
+        draws: row.draws,
+        dropped: row.dropped,
+        disposition,
+        detachments,
+        group: row.group,
+        region: row.region,
+        pod: row.pod,
+        countryCode: row.countryCode,
+        ...listStateOf(row.listId, row.storedListId, queues.get(row.eventId)?.get(row.id)),
+        eventId: row.eventId,
+        eventName: row.eventName,
+        eventStartDate: row.eventStartDate.toISOString(),
+        eventPlayerCount: row.eventPlayerCount,
+        eventTeamCount: row.eventTeamCount,
+        eventFieldElo: roundedElo(strengths.get(row.eventId)),
+        ...(shadowGames && { shadowGames }),
+      };
+    },
   );
 
   return {
